@@ -12,7 +12,7 @@ const ICONS = {
 const TABS = [
   { href: "/app", label: "Calendar", icon: ICONS.cal, match: (p: string) => p === "/app" },
   { href: "/app/clients", label: "Clients", icon: ICONS.cli, match: (p: string) => p.startsWith("/app/clients") },
-  { href: "/app/setup", label: "Setup", icon: ICONS.set, match: (p: string) => p.startsWith("/app/setup") || p.startsWith("/app/share") },
+  { href: "/app/setup", label: "Setup", icon: ICONS.set, match: (p: string) => p.startsWith("/app/setup") || p.startsWith("/app/share") || p.startsWith("/app/photos") },
 ];
 
 export function TabBar() {

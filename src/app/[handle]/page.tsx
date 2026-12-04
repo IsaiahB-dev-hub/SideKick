@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- photos come from Supabase Storage at a per-project address */
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -12,6 +13,7 @@ import { canTakePayments } from "@/lib/stripe";
 import { firstName, initials } from "@/lib/text";
 import { fmtDay, fmtDuration, fmtTime, isDay, weekdayOf } from "@/lib/time";
 import { policyText } from "@/lib/types";
+import { photoUrl } from "@/lib/photos";
 
 type Params = { handle: string };
 type Search = { service?: string; day?: string; time?: string; err?: string; name?: string; phone?: string; email?: string; note?: string };
@@ -31,6 +33,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const pb = await loadPublicBusiness(handle);
   if (!pb) notFound();
   const { business: b, services } = pb;
+  const photos = pb.photos ?? [];
   // Only promise deposits once the pro can actually take card payments.
   const policy = policyText(canTakePayments(b) ? b : { ...b, deposit_value: 0 });
   const pro = firstName(b.pro_name);
@@ -42,7 +45,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     return (
       <div className="app">
         <section className="hero">
-          <div className="av">{initials(b.pro_name)}</div>
+          {b.avatar_path ? (
+            <img className="avatar-img" src={photoUrl(b.avatar_path)} alt={b.pro_name} width={72} height={72} />
+          ) : (
+            <div className="av">{initials(b.pro_name)}</div>
+          )}
           <h1>{b.business_name}</h1>
           <p>with {b.pro_name}{b.city ? ` · ${b.city}` : ""}</p>
         </section>
@@ -62,6 +69,23 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             </div>
           ) : (
             <p className="mut">No services listed yet.</p>
+          )}
+          {photos.length > 0 && (
+            <>
+              <h2 className="mt24">{pro}&rsquo;s work</h2>
+              <div className="gallery">
+                {photos.map((p) => {
+                  const look = services.find((s) => s.id === p.service_id);
+                  return (
+                    <figure key={p.id}>
+                      <img src={photoUrl(p.path)} alt={p.caption || `Work by ${b.pro_name}`} loading="lazy" />
+                      {look && <Link className="look" href={`${base}?service=${look.id}`}>Book this look</Link>}
+                      {p.caption && <figcaption>{p.caption}</figcaption>}
+                    </figure>
+                  );
+                })}
+              </div>
+            </>
           )}
           <div className="card mt16"><b>Booking policy</b><p className="sm mut">{policy}</p></div>
           {b.phone && <p className="mut sm mt16">Questions? Call or text <a href={`tel:${b.phone}`}>{b.phone}</a>.</p>}

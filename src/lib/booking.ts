@@ -1,4 +1,5 @@
 import { stripeReason } from "@/lib/stripe";
+import { MAX_PHOTOS, type Photo } from "@/lib/photos";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -14,16 +15,18 @@ import { siteUrl } from "@/lib/env";
 export const BOOKING_DAYS = 21;
 export const LEAD_MINUTES = 30;
 
-export type PublicBusiness = { business: Business; services: Service[]; hours: HoursMap };
+export type PublicBusiness = { business: Business; services: Service[]; hours: HoursMap; photos?: Photo[] };
 
 export async function loadPublicBusiness(handle: string, db: SupabaseClient = createAdminClient()): Promise<PublicBusiness | null> {
   const { data: business } = await db.from("businesses").select("*").eq("handle", handle.toLowerCase()).not("onboarded_at", "is", null).maybeSingle();
   if (!business) return null;
-  const [{ data: services }, { data: hours }] = await Promise.all([
+  const [{ data: services }, { data: hours }, { data: photos }] = await Promise.all([
     db.from("services").select("*").eq("business_id", business.id).eq("active", true).order("sort"),
     db.from("working_hours").select("weekday, open_min, close_min").eq("business_id", business.id),
+    // Photos are optional: if the photos update isn't installed yet this just comes back empty.
+    db.from("photos").select("*").eq("business_id", business.id).order("sort").order("created_at", { ascending: false }).limit(MAX_PHOTOS),
   ]);
-  return { business: business as Business, services: (services ?? []) as Service[], hours: hoursMap(hours ?? []) };
+  return { business: business as Business, services: (services ?? []) as Service[], hours: hoursMap(hours ?? []), photos: (photos ?? []) as Photo[] };
 }
 
 type Busy = { appts: { s: number; e: number }[]; blocks: { s: number; e: number }[] };

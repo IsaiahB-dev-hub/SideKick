@@ -22,6 +22,7 @@ export type Business = {
   stripe_subscription_id: string | null;
   subscription_status: string;
   onboarded_at: string | null;
+  avatar_path?: string | null;
 };
 
 export type Service = {
