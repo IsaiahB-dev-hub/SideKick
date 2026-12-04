@@ -8,6 +8,17 @@ import { ensurePrice, ensureStripeAccount, stripeReason, isStripeConfigured, onb
 
 const NOT_READY = "Billing isn't switched on yet. Add your Stripe keys first (SETUP.md, Stripe section).";
 
+/** The platform customer (cus_...) that pays for this shop's SideKick plan, from its subscription. */
+async function planCustomer(subscriptionId: string | null) {
+  if (!subscriptionId) return null;
+  try {
+    const sub = await stripe().subscriptions.retrieve(subscriptionId);
+    return typeof sub.customer === "string" ? sub.customer : sub.customer.id;
+  } catch {
+    return null;
+  }
+}
+
 /** Sends the pro to Stripe Checkout to start (or switch to) a SideKick plan. */
 export async function subscribeAction(form: FormData) {
   const { user, business: b } = await requireBusiness();
@@ -24,14 +35,15 @@ export async function subscribeAction(form: FormData) {
 
   let url: string | null = null;
   try {
-    const account = await ensureStripeAccount(b, user.email ?? "");
+    // Reuse the Stripe customer from an earlier SideKick plan, if any; otherwise Checkout makes one.
+    const customer = await planCustomer(b.stripe_subscription_id);
     const items = [{ price: await ensurePrice(plan.id, period), quantity: 1 }];
     if (plan.extraChair && chairs > plan.extraChair.included) {
       items.push({ price: await ensurePrice("extra_chair", period), quantity: chairs - plan.extraChair.included });
     }
     const session = await stripe().checkout.sessions.create({
       mode: "subscription",
-      customer_account: account,
+      ...(customer ? { customer } : { customer_email: user.email ?? undefined }),
       line_items: items,
       allow_promotion_codes: true,
       subscription_data: { metadata: { business_id: b.id, plan: plan.id } },
@@ -51,11 +63,13 @@ export async function subscribeAction(form: FormData) {
 /** Opens Stripe's billing page where the pro can change plan, update their card or cancel. */
 export async function billingPortalAction() {
   const { business: b } = await requireBusiness();
-  if (!isStripeConfigured || !b.stripe_account_id) redirect("/app/setup");
+  if (!isStripeConfigured || !b.stripe_subscription_id) redirect("/app/setup");
   let url: string | null = null;
   try {
+    const customer = await planCustomer(b.stripe_subscription_id);
+    if (!customer) throw new Error("No SideKick plan found for this shop yet.");
     const session = await stripe().billingPortal.sessions.create({
-      customer_account: b.stripe_account_id,
+      customer,
       configuration: await portalConfiguration(),
       return_url: `${siteUrl()}/app/setup`,
     });
