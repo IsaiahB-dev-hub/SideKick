@@ -1,0 +1,218 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { clipToDay, openSlots, type Interval } from "@/lib/availability";
+import { addDays, zonedParts, zonedToUtc } from "@/lib/time";
+
+import { digitsOnly } from "@/lib/text";
+import { hoursMap, type Business, type HoursMap, type Service } from "@/lib/types";
+
+/** How far ahead clients can book, and how soon. */
+export const BOOKING_DAYS = 21;
+export const LEAD_MINUTES = 30;
+
+export type PublicBusiness = { business: Business; services: Service[]; hours: HoursMap };
+
+export async function loadPublicBusiness(handle: string, db: SupabaseClient = createAdminClient()): Promise<PublicBusiness | null> {
+  const { data: business } = await db.from("businesses").select("*").eq("handle", handle.toLowerCase()).not("onboarded_at", "is", null).maybeSingle();
+  if (!business) return null;
+  const [{ data: services }, { data: hours }] = await Promise.all([
+    db.from("services").select("*").eq("business_id", business.id).eq("active", true).order("sort"),
+    db.from("working_hours").select("weekday, open_min, close_min").eq("business_id", business.id),
+  ]);
+  return { business: business as Business, services: (services ?? []) as Service[], hours: hoursMap(hours ?? []) };
+}
+
+type Busy = { appts: { s: number; e: number }[]; blocks: { s: number; e: number }[] };
+
+async function loadBusy(db: SupabaseClient, businessId: string, fromMs: number, toMs: number, excludeId?: string): Promise<Busy> {
+  const from = new Date(fromMs).toISOString();
+  const to = new Date(toMs).toISOString();
+  let q = db
+    .from("appointments")
+    .select("id, starts_at, blocked_until")
+    .eq("business_id", businessId)
+    .in("status", ["booked", "done"])
+    .lt("starts_at", to)
+    .gt("blocked_until", from);
+  if (excludeId) q = q.neq("id", excludeId);
+  const [{ data: appts }, { data: blocks }] = await Promise.all([
+    q,
+    db.from("time_blocks").select("starts_at, ends_at").eq("business_id", businessId).lt("starts_at", to).gt("ends_at", from),
+  ]);
+  return {
+    appts: (appts ?? []).map((a) => ({ s: Date.parse(a.starts_at), e: Date.parse(a.blocked_until) })),
+    blocks: (blocks ?? []).map((b) => ({ s: Date.parse(b.starts_at), e: Date.parse(b.ends_at) })),
+  };
+}
+
+function dayInput(b: Business, hours: HoursMap, durationMin: number, day: string, busy: Busy, now: Date) {
+  const tz = b.timezone;
+  const start = zonedToUtc(day, 0, tz).getTime();
+  const end = zonedToUtc(addDays(day, 1), 0, tz).getTime();
+  const clip = (xs: { s: number; e: number }[]) => xs.map((x) => clipToDay(x.s, x.e, start, end)).filter(Boolean) as Interval[];
+  const nowZ = zonedParts(now, tz);
+  const weekday = zonedParts(new Date(start + 12 * 3600e3), tz).weekday;
+  return {
+    hours: hours[weekday] ?? null,
+    durationMin,
+    bufferMin: b.buffer_minutes,
+    appointments: clip(busy.appts),
+    blocks: clip(busy.blocks),
+    nowMinutes: day === nowZ.day ? nowZ.minutes : undefined,
+    leadMinutes: LEAD_MINUTES,
+  };
+}
+
+/** Open start times (minutes after local midnight) for each of the next BOOKING_DAYS days. */
+export async function availability(pb: PublicBusiness, durationMin: number, opts: { excludeId?: string; now?: Date } = {}) {
+  const db = createAdminClient();
+  const now = opts.now ?? new Date();
+  const tz = pb.business.timezone;
+  const today = zonedParts(now, tz).day;
+  const days = Array.from({ length: BOOKING_DAYS }, (_, i) => addDays(today, i));
+  const busy = await loadBusy(db, pb.business.id, zonedToUtc(today, 0, tz).getTime(), zonedToUtc(addDays(today, BOOKING_DAYS), 0, tz).getTime(), opts.excludeId);
+  const out: Record<string, number[]> = {};
+  for (const d of days) out[d] = openSlots(dayInput(pb.business, pb.hours, durationMin, d, busy, now));
+  return { today, days, slots: out };
+}
+
+async function slotIsOpen(pb: PublicBusiness, durationMin: number, day: string, minutes: number, excludeId?: string) {
+  const db = createAdminClient();
+  const tz = pb.business.timezone;
+  const now = new Date();
+  const today = zonedParts(now, tz).day;
+  if (day < today || day > addDays(today, BOOKING_DAYS)) return false;
+  const busy = await loadBusy(db, pb.business.id, zonedToUtc(day, 0, tz).getTime(), zonedToUtc(addDays(day, 1), 0, tz).getTime(), excludeId);
+  return openSlots(dayInput(pb.business, pb.hours, durationMin, day, busy, now)).includes(minutes);
+}
+
+export type BookResult = { ok: true; token: string } | { ok: false; error: string; taken?: boolean };
+
+const TAKEN = "Someone just took that time. Pick another.";
+
+export async function bookOnline(input: {
+  handle: string;
+  serviceId: string;
+  day: string;
+  minutes: number;
+  name: string;
+  phone: string;
+  email: string;
+  note: string;
+  source?: "online" | "instagram" | "facebook";
+}): Promise<BookResult> {
+  const pb = await loadPublicBusiness(input.handle);
+  if (!pb) return { ok: false, error: "This booking page doesn't exist anymore." };
+  const svc = pb.services.find((s) => s.id === input.serviceId);
+  if (!svc) return { ok: false, error: "That service isn't offered anymore." };
+  if (!(await slotIsOpen(pb, svc.duration_min, input.day, input.minutes))) return { ok: false, error: TAKEN, taken: true };
+
+  const db = createAdminClient();
+  const b = pb.business;
+  const client = await findOrCreateClient(db, b.id, input.name, input.phone, input.email, input.note);
+  if (!client) return { ok: false, error: "Couldn't save your details. Try again." };
+
+  const startsAt = zonedToUtc(input.day, input.minutes, b.timezone);
+  const endsAt = new Date(startsAt.getTime() + svc.duration_min * 60e3);
+  const blockedUntil = new Date(endsAt.getTime() + b.buffer_minutes * 60e3);
+  const { data, error } = await db
+    .from("appointments")
+    .insert({
+      business_id: b.id,
+      client_id: client.id,
+      service_id: svc.id,
+      service_name: svc.name,
+      starts_at: startsAt.toISOString(),
+      ends_at: endsAt.toISOString(),
+      blocked_until: blockedUntil.toISOString(),
+      price_cents: svc.price_cents,
+      // Recorded now; it's collected once Stripe is connected.
+      deposit_cents: 0,
+      status: "booked",
+      source: input.source ?? "online",
+      client_note: input.note.slice(0, 500),
+    })
+    .select("manage_token")
+    .single();
+  if (error) {
+    if (client.created) await db.from("clients").delete().eq("id", client.id);
+    if (error.code === "23P01") return { ok: false, error: TAKEN, taken: true };
+    return { ok: false, error: "Couldn't book that. Try again." };
+  }
+  return { ok: true, token: data.manage_token as string };
+}
+
+export async function findOrCreateClient(db: SupabaseClient, businessId: string, name: string, phone: string, email: string, note = "") {
+  const digits = digitsOnly(phone);
+  if (digits) {
+    const { data: found } = await db.from("clients").select("id, email").eq("business_id", businessId).eq("phone_digits", digits).maybeSingle();
+    if (found) {
+      if (email && !found.email) await db.from("clients").update({ email }).eq("id", found.id);
+      return { id: found.id as string, created: false };
+    }
+  }
+  const { data, error } = await db
+    .from("clients")
+    .insert({ business_id: businessId, name: name.trim(), phone: phone.trim(), phone_digits: digits, email: email.trim(), notes: note.trim() })
+    .select("id")
+    .single();
+  if (error) {
+    // Two bookings racing with the same phone: use the one that won.
+    if (error.code === "23505" && digits) {
+      const { data: again } = await db.from("clients").select("id").eq("business_id", businessId).eq("phone_digits", digits).maybeSingle();
+      return again ? { id: again.id as string, created: false } : null;
+    }
+    return null;
+  }
+  return { id: data.id as string, created: true };
+}
+
+export async function loadByToken(token: string) {
+  if (!/^[a-f0-9]{32,80}$/.test(token)) return null;
+  const db = createAdminClient();
+  const { data: appt } = await db.from("appointments").select("*, clients(name, phone, email)").eq("manage_token", token).maybeSingle();
+  if (!appt) return null;
+  const { data: business } = await db.from("businesses").select("handle").eq("id", appt.business_id).single();
+  const pb = business ? await loadPublicBusiness(business.handle, db) : null;
+  if (!pb) return null;
+  return { appt, pb };
+}
+
+/** Hours until the appointment starts. */
+export function hoursUntil(startsAt: string, now = Date.now()) {
+  return (Date.parse(startsAt) - now) / 3600e3;
+}
+
+export async function cancelByToken(token: string): Promise<{ ok: boolean; error?: string }> {
+  const r = await loadByToken(token);
+  if (!r || r.appt.status !== "booked") return { ok: false, error: "This booking can't be changed anymore." };
+  if (hoursUntil(r.appt.starts_at) < 0) return { ok: false, error: "This appointment has already started." };
+  const db = createAdminClient();
+  const { error } = await db.from("appointments").update({ status: "cancelled" }).eq("id", r.appt.id).eq("status", "booked");
+  return error ? { ok: false, error: "Couldn't cancel. Try again." } : { ok: true };
+}
+
+export async function rescheduleByToken(token: string, day: string, minutes: number): Promise<{ ok: boolean; error?: string }> {
+  const r = await loadByToken(token);
+  if (!r || r.appt.status !== "booked") return { ok: false, error: "This booking can't be changed anymore." };
+  const { appt, pb } = r;
+  if (hoursUntil(appt.starts_at) < pb.business.cancel_window_hours)
+    return { ok: false, error: `It's inside the ${pb.business.cancel_window_hours}-hour window, so contact the shop to move it.` };
+  const dur = Math.round((Date.parse(appt.ends_at) - Date.parse(appt.starts_at)) / 60e3);
+  if (!(await slotIsOpen(pb, dur, day, minutes, appt.id))) return { ok: false, error: TAKEN };
+  const startsAt = zonedToUtc(day, minutes, pb.business.timezone);
+  const endsAt = new Date(startsAt.getTime() + dur * 60e3);
+  const db = createAdminClient();
+  const { error } = await db
+    .from("appointments")
+    .update({
+      starts_at: startsAt.toISOString(),
+      ends_at: endsAt.toISOString(),
+      blocked_until: new Date(endsAt.getTime() + pb.business.buffer_minutes * 60e3).toISOString(),
+    })
+    .eq("id", appt.id);
+  if (error) return { ok: false, error: error.code === "23P01" ? TAKEN : "Couldn't move it. Try again." };
+  return { ok: true };
+}
+

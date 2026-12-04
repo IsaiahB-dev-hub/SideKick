@@ -1,0 +1,49 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { bookOnline, cancelByToken, rescheduleByToken } from "@/lib/booking";
+import { isDay } from "@/lib/time";
+
+function str(f: FormData, k: string, max = 200) {
+  return String(f.get(k) ?? "").trim().slice(0, max);
+}
+
+export async function bookAction(form: FormData) {
+  const handle = str(form, "handle", 40);
+  const serviceId = str(form, "service", 40);
+  const day = str(form, "day", 10);
+  const minutes = Number(form.get("time"));
+  const name = str(form, "name", 80);
+  const phone = str(form, "phone", 30);
+  const email = str(form, "email", 120);
+  const note = str(form, "note", 500);
+  function back(err: string, step?: "time"): never {
+    const p = new URLSearchParams({ service: serviceId, day });
+    if (step !== "time") p.set("time", String(minutes));
+    p.set("err", err);
+    for (const k of ["name", "phone", "email", "note"] as const) if (str(form, k)) p.set(k, str(form, k));
+    redirect(`/${handle}?${p}`);
+  }
+  if (!isDay(day) || !Number.isInteger(minutes)) back("Pick a time first.", "time");
+  if (name.length < 2) back("Add your name.");
+  if (phone.replace(/\D/g, "").length < 10) back("Add a mobile number with area code, for your reminders.");
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) back("That email doesn't look right.");
+
+  const r = await bookOnline({ handle, serviceId, day, minutes, name, phone, email, note });
+  if (!r.ok) back(r.error, r.taken ? "time" : undefined);
+  else redirect(`/b/${r.token}?new=1`);
+}
+
+export async function cancelAction(form: FormData) {
+  const token = String(form.get("token") ?? "");
+  const r = await cancelByToken(token);
+  redirect(`/b/${token}?${r.ok ? "cancelled=1" : "err=" + encodeURIComponent(r.error ?? "")}`);
+}
+
+export async function rescheduleAction(form: FormData) {
+  const token = String(form.get("token") ?? "");
+  const day = String(form.get("day") ?? "");
+  const minutes = Number(form.get("time"));
+  const r = isDay(day) && Number.isInteger(minutes) ? await rescheduleByToken(token, day, minutes) : { ok: false, error: "Pick a time first." };
+  redirect(`/b/${token}?${r.ok ? "moved=1" : "err=" + encodeURIComponent(r.error ?? "")}`);
+}

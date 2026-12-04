@@ -1,0 +1,308 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { requireBusiness } from "@/lib/data";
+import { loadServicesAndHours } from "@/lib/pro-data";
+import { money } from "@/lib/money";
+import { firstName } from "@/lib/text";
+import { addDays, DAY_LONG, DAY_SHORT, fmtDay, fmtShortTime, fmtTime, isDay, toHHMM, weekdayOf, weekStart, zonedParts, zonedToUtc } from "@/lib/time";
+import { hoursMap, type Appointment, type TimeBlock } from "@/lib/types";
+import { createAppointmentAction, createBlockAction, deleteBlockAction, moveAppointmentAction, setStatusAction } from "@/lib/actions/calendar";
+
+export const metadata: Metadata = { title: "Calendar" };
+
+type Search = { day?: string; view?: string; appt?: string; new?: string; block?: string; blk?: string; err?: string; name?: string; phone?: string };
+type Row = Appointment & { clients: { name: string; phone: string } | null };
+
+const STATUS_LABEL: Record<string, string> = { booked: "Booked", done: "Done", no_show: "No-show", cancelled: "Cancelled" };
+
+export default async function Calendar({ searchParams }: { searchParams: Promise<Search> }) {
+  const sp = await searchParams;
+  const { supabase, business: b } = await requireBusiness();
+  const tz = b.timezone;
+  const now = new Date();
+  const nowZ = zonedParts(now, tz);
+  const today = nowZ.day;
+  const day = isDay(sp.day) ? sp.day : today;
+  const week = sp.view === "week";
+  const days = week ? Array.from({ length: 7 }, (_, i) => addDays(weekStart(day), i)) : [day];
+  const rangeStart = zonedToUtc(days[0], 0, tz);
+  const rangeEnd = zonedToUtc(addDays(days[days.length - 1], 1), 0, tz);
+
+  const [{ services, hours }, { data: apptRows }, { data: blockRows }] = await Promise.all([
+    loadServicesAndHours(supabase, b.id),
+    supabase
+      .from("appointments")
+      .select("*, clients(name, phone)")
+      .eq("business_id", b.id)
+      .neq("status", "cancelled")
+      .lt("starts_at", rangeEnd.toISOString())
+      .gt("ends_at", rangeStart.toISOString())
+      .order("starts_at"),
+    supabase.from("time_blocks").select("*").eq("business_id", b.id).lt("starts_at", rangeEnd.toISOString()).gt("ends_at", rangeStart.toISOString()),
+  ]);
+  const appts = (apptRows ?? []) as Row[];
+  const blocks = (blockRows ?? []) as TimeBlock[];
+  const hm = hoursMap(hours);
+
+  // Local position of each appointment and block.
+  const place = (iso: string) => zonedParts(new Date(iso), tz);
+  const placed = appts.map((a) => {
+    const s = place(a.starts_at);
+    const dur = Math.round((Date.parse(a.ends_at) - Date.parse(a.starts_at)) / 60e3);
+    const buf = Math.round((Date.parse(a.blocked_until) - Date.parse(a.ends_at)) / 60e3);
+    return { a, day: s.day, start: s.minutes, dur, buf };
+  });
+  const placedBlocks = blocks.map((k) => {
+    const s = place(k.starts_at);
+    const mins = Math.round((Date.parse(k.ends_at) - Date.parse(k.starts_at)) / 60e3);
+    return { k, day: s.day, start: s.minutes, end: Math.min(1440, s.minutes + mins) };
+  });
+
+  // Visible hours: the widest working day, stretched to fit anything booked outside it.
+  let r0 = 1440, r1 = 0;
+  for (const d of [0, 1, 2, 3, 4, 5, 6]) { const h = hm[d]; if (h) { r0 = Math.min(r0, h.open); r1 = Math.max(r1, h.close); } }
+  if (r0 >= r1) { r0 = 540; r1 = 1080; }
+  for (const p of placed) { r0 = Math.min(r0, p.start); r1 = Math.max(r1, p.start + p.dur); }
+  r0 = Math.floor(r0 / 60) * 60;
+  r1 = Math.min(1440, Math.ceil(r1 / 60) * 60);
+  const px = week ? 0.8 : 1.3;
+  const H = (r1 - r0) * px;
+
+  const live = placed.filter((p) => p.a.status !== "cancelled");
+  const onBooks = live.reduce((s, p) => s + (p.a.status === "no_show" ? p.a.fee_cents : p.a.price_cents + p.a.tip_cents), 0);
+  const nBooked = live.filter((p) => p.a.status !== "no_show").length;
+
+  const q = (extra: Record<string, string> = {}) => {
+    const p = new URLSearchParams();
+    if (day !== today) p.set("day", day);
+    if (week) p.set("view", "week");
+    for (const [k, v] of Object.entries(extra)) p.set(k, v);
+    return `/app${p.size ? "?" + p : ""}`;
+  };
+  const moveBy = week ? 7 : 1;
+  const title = week
+    ? `${fmtDay(days[0], { month: "short", day: "numeric" })} to ${fmtDay(days[6], { month: "short", day: "numeric" })}`
+    : `${day === today ? "Today" : DAY_LONG[weekdayOf(day)]}, ${fmtDay(day, { month: "short", day: "numeric" })}`;
+
+  const sel = sp.appt ? placed.find((p) => p.a.id === sp.appt) : undefined;
+  const selBlock = sp.blk ? placedBlocks.find((p) => p.k.id === sp.blk) : undefined;
+  const hidden = (
+    <>
+      <input type="hidden" name="return_day" value={day} />
+      <input type="hidden" name="return_view" value={week ? "week" : "day"} />
+    </>
+  );
+
+  const hourLines: number[] = [];
+  for (let m = r0; m <= r1; m += 60) hourLines.push(m);
+
+  return (
+    <>
+      <div className="calhead">
+        <div className="row">
+          <h1 className="ct sp">{title}</h1>
+          <Link className="btn sm" href={q({ new: toHHMM(Math.max(r0, 540)) })}>+ New</Link>
+        </div>
+        <div className="row mt8">
+          <div className="navrow">
+            <Link className="ib" href={`/app?day=${addDays(day, -moveBy)}${week ? "&view=week" : ""}`} aria-label="Previous">‹</Link>
+            <Link className="btn ghost sm" href={week ? "/app?view=week" : "/app"}>Today</Link>
+            <Link className="ib" href={`/app?day=${addDays(day, moveBy)}${week ? "&view=week" : ""}`} aria-label="Next">›</Link>
+          </div>
+          <span className="sp" />
+          <div className="seg">
+            <Link href={`/app?day=${day}`} className={week ? "" : "on"}>Day</Link>
+            <Link href={`/app?day=${day}&view=week`} className={week ? "on" : ""}>Week</Link>
+          </div>
+        </div>
+        <div className="stats">
+          <span><b>{nBooked}</b> appointment{nBooked === 1 ? "" : "s"}</span>
+          <span><b>{money(onBooks)}</b> on the books</span>
+          <Link href={q({ block: "1" })} className="mut">Block time</Link>
+        </div>
+        {week && (
+          <div className="wkdays">
+            <span />
+            {days.map((d) => (
+              <Link key={d} href={`/app?day=${d}`} className={d === today ? "tdy" : ""} style={{ display: "flex", flexDirection: "column", alignItems: "center", fontSize: 12, color: "var(--mut)", textDecoration: "none" }}>
+                {DAY_SHORT[weekdayOf(d)]}<b>{Number(d.slice(8))}</b>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {sp.err && !sel && !sp.new && !sp.block && <p className="err" style={{ margin: "12px 16px" }} role="alert">{sp.err}</p>}
+
+      <div className={`grid${week ? " wk" : ""}`}>
+        <div className="times" style={{ height: H }}>
+          {hourLines.slice(1, -1).map((m) => <span key={m} style={{ top: (m - r0) * px }}>{fmtShortTime(m)}</span>)}
+        </div>
+        <div className="cols" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+          {days.map((d) => {
+            const h = hm[weekdayOf(d)];
+            const cells: number[] = [];
+            if (h) for (let m = Math.max(r0, h.open); m < Math.min(r1, h.close); m += 30) cells.push(m);
+            return (
+              <div className="col" key={d} style={{ height: H }}>
+                {hourLines.map((m) => <div key={m} className="hl" style={{ top: (m - r0) * px }} />)}
+                {!h && (<><div className="off" style={{ top: 0, height: H }} />{!week && <div className="closed">Closed</div>}</>)}
+                {h && h.open > r0 && <div className="off" style={{ top: 0, height: (h.open - r0) * px }} />}
+                {h && h.close < r1 && <div className="off" style={{ top: (h.close - r0) * px, height: (r1 - h.close) * px }} />}
+                {cells.map((m) => (
+                  <Link key={m} className="cell" href={`/app?day=${d}${week ? "&view=week" : ""}&new=${toHHMM(m)}`} style={{ top: (m - r0) * px, height: 30 * px }} aria-label={`Book ${fmtTime(m)}, ${fmtDay(d)}`} />
+                ))}
+                {placedBlocks.filter((p) => p.day === d).map((p) => (
+                  <Link key={p.k.id} className="blk" href={q({ blk: p.k.id })} style={{ top: (p.start - r0) * px, height: Math.max(14, (p.end - p.start) * px - 2) }}>{p.k.label}</Link>
+                ))}
+                {live.filter((p) => p.day === d).map((p) => {
+                  const hh = p.dur * px - 2;
+                  const name = p.a.clients?.name ?? "Client";
+                  return (
+                    <div key={p.a.id}>
+                      {p.buf > 0 && <div className="buf" style={{ top: (p.start + p.dur - r0) * px, height: p.buf * px }} />}
+                      <Link className={`ap ${p.a.status === "no_show" ? "noshow" : p.a.status}`} href={q({ appt: p.a.id })} style={{ top: (p.start - r0) * px, height: hh }}>
+                        <b>{week ? fmtTime(p.start).replace(/ (AM|PM)/, "") : fmtTime(p.start)}</b> {week ? firstName(name) : name}
+                        {!week && hh > 36 && (
+                          <div className="mut">{p.a.service_name} · {money(p.a.price_cents)}{p.a.status === "no_show" ? " · no-show" : p.a.source === "online" ? " · online" : ""}</div>
+                        )}
+                      </Link>
+                    </div>
+                  );
+                })}
+                {d === today && nowZ.minutes > r0 && nowZ.minutes < r1 && <div className="now" style={{ top: (nowZ.minutes - r0) * px }} />}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <p className="hint">Tap any empty time to book someone. Tap a booking to check it out, mark a no-show or move it.</p>
+
+      {sel && (
+        <Sheet close={q()} title={sel.a.clients?.name ?? "Client"}>
+          <p className="mut" style={{ marginTop: -6 }}>
+            {sel.a.service_name} · {fmtDay(sel.day, { weekday: "long", month: "short", day: "numeric" })} at {fmtTime(sel.start)}
+          </p>
+          <div className="kv">
+            <span>Status</span><b>{STATUS_LABEL[sel.a.status]}</b>
+            <span>Price</span><b>{money(sel.a.price_cents)}</b>
+            {sel.a.tip_cents > 0 && (<><span>Tip</span><b>{money(sel.a.tip_cents)}</b></>)}
+            <span>Phone</span><b>{sel.a.clients?.phone ? <a href={`tel:${sel.a.clients.phone}`}>{sel.a.clients.phone}</a> : "None"}</b>
+            <span>Booked</span><b>{sel.a.source === "pro" ? "By you" : sel.a.source === "online" ? "Online" : "From DM"}</b>
+          </div>
+          {sel.a.client_note && <div className="note">{sel.a.client_note}</div>}
+          {sp.err && <p className="err" role="alert">{sp.err}</p>}
+          {sel.a.status === "booked" ? (
+            <div className="acts">
+              <form action={setStatusAction} className="formrow">
+                {hidden}
+                <input type="hidden" name="id" value={sel.a.id} />
+                <input type="hidden" name="status" value="done" />
+                <input name="tip" type="number" inputMode="decimal" min={0} step="0.01" placeholder="Tip $ (optional)" aria-label="Tip in dollars" />
+                <button className="btn" style={{ background: "var(--mint)", color: "var(--accInk)" }}>Mark done</button>
+              </form>
+              <form action={moveAppointmentAction} className="formrow3">
+                {hidden}
+                <input type="hidden" name="id" value={sel.a.id} />
+                <input name="day" type="date" defaultValue={sel.day} aria-label="New date" required />
+                <input name="time" type="time" step={900} defaultValue={toHHMM(sel.start)} aria-label="New time" required />
+                <button className="btn ghost">Move</button>
+              </form>
+              <div className="g2">
+                <form action={setStatusAction}>
+                  {hidden}
+                  <input type="hidden" name="id" value={sel.a.id} />
+                  <input type="hidden" name="status" value="no_show" />
+                  <button className="btn warn block">No-show</button>
+                </form>
+                <form action={setStatusAction}>
+                  {hidden}
+                  <input type="hidden" name="id" value={sel.a.id} />
+                  <input type="hidden" name="status" value="cancelled" />
+                  <button className="btn warn block">Cancel it</button>
+                </form>
+              </div>
+              <Link className="btn ghost block" href={`/app/clients/${sel.a.client_id}`} style={{ justifyContent: "center" }}>Client profile</Link>
+            </div>
+          ) : (
+            <div className="acts">
+              <form action={setStatusAction}>
+                {hidden}
+                <input type="hidden" name="id" value={sel.a.id} />
+                <input type="hidden" name="status" value="booked" />
+                <button className="btn ghost block">Undo: set back to booked</button>
+              </form>
+              <Link className="btn ghost block" href={`/app/clients/${sel.a.client_id}`} style={{ justifyContent: "center" }}>Client profile</Link>
+            </div>
+          )}
+        </Sheet>
+      )}
+
+      {selBlock && (
+        <Sheet close={q()} title={selBlock.k.label}>
+          <p className="mut">{fmtDay(selBlock.day, { weekday: "long", month: "short", day: "numeric" })}, {fmtTime(selBlock.start)} to {fmtTime(selBlock.end)}</p>
+          <form action={deleteBlockAction} className="acts">
+            {hidden}
+            <input type="hidden" name="id" value={selBlock.k.id} />
+            <button className="btn warn block">Remove this block</button>
+          </form>
+        </Sheet>
+      )}
+
+      {sp.new && (
+        <Sheet close={q()} title="New booking">
+          {sp.err && <p className="err" role="alert">{sp.err}</p>}
+          <form action={createAppointmentAction}>
+            {hidden}
+            <label className="f" htmlFor="n-name">Client name</label>
+            <input id="n-name" name="name" required autoComplete="off" defaultValue={sp.name} />
+            <label className="f" htmlFor="n-phone">Mobile number</label>
+            <input id="n-phone" name="phone" type="tel" inputMode="tel" defaultValue={sp.phone} placeholder="Matches an existing client if they've booked before" />
+            <label className="f" htmlFor="n-svc">Service</label>
+            <select id="n-svc" name="service" required>
+              {services.map((s) => <option key={s.id} value={s.id}>{s.name} · {money(s.price_cents)}</option>)}
+            </select>
+            <div className="g2">
+              <div><label className="f" htmlFor="n-day">Date</label><input id="n-day" name="day" type="date" defaultValue={day} required /></div>
+              <div><label className="f" htmlFor="n-time">Time</label><input id="n-time" name="time" type="time" step={900} defaultValue={/^\d\d:\d\d$/.test(sp.new) ? sp.new : "09:00"} required /></div>
+            </div>
+            <button className="btn block mt16">Book it</button>
+          </form>
+          <Link className="btn ghost block mt8" href={q({ block: "1" })} style={{ justifyContent: "center" }}>Block this time off instead</Link>
+        </Sheet>
+      )}
+
+      {sp.block && (
+        <Sheet close={q()} title="Block time off">
+          {sp.err && <p className="err" role="alert">{sp.err}</p>}
+          <form action={createBlockAction}>
+            {hidden}
+            <label className="f" htmlFor="b-label">Label</label>
+            <input id="b-label" name="label" placeholder="Lunch" />
+            <label className="f" htmlFor="b-day">Date</label>
+            <input id="b-day" name="day" type="date" defaultValue={day} required />
+            <div className="g2">
+              <div><label className="f" htmlFor="b-from">From</label><input id="b-from" name="from" type="time" step={900} defaultValue="13:00" required /></div>
+              <div><label className="f" htmlFor="b-to">To</label><input id="b-to" name="to" type="time" step={900} defaultValue="14:00" required /></div>
+            </div>
+            <button className="btn block mt16">Block it</button>
+          </form>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+function Sheet({ close, title, children }: { close: string; title: string; children: React.ReactNode }) {
+  return (
+    <div className="scrim" role="dialog" aria-modal="true" aria-label={title}>
+      <Link href={close} scroll={false} aria-label="Close" style={{ position: "absolute", inset: 0 }} />
+      <div className="sheet">
+        <div className="grab" />
+        <Link className="x" href={close} scroll={false} aria-label="Close">×</Link>
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}
