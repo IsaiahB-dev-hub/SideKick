@@ -89,7 +89,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           )}
           <div className="card mt16"><b>Booking policy</b><p className="sm mut">{policy}</p></div>
           {b.phone && <p className="mut sm mt16">Questions? Call or text <a href={`tel:${b.phone}`}>{b.phone}</a>.</p>}
-          <div className="foot"><Image src="/brand/mark.png" alt="" width={56} height={56} /></div>
+          <div className="foot"><Image src="/brand/icon-192.png" alt="SideKick" width={44} height={44} /></div>
           <p className="foot mut" style={{ marginTop: 0 }}>Booked with SideKick. No account needed and no booking fee. The price you see is the price you pay {pro}.</p>
         </section>
       </div>
