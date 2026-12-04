@@ -64,6 +64,10 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <p className="sm" style={{ margin: 0 }}><b>{link.replace(/^https?:\/\//, "")}</b></p>
         <Link className="btn sm mt8" href="/app/share">Share link and QR code</Link>
       </Section>
+      <Section title="Photos">
+        <p className="sm mut" style={{ margin: 0 }}>Add a profile photo and pictures of your work. They show on your booking page, and clients can tap &ldquo;Book this look&rdquo;.</p>
+        <Link className="btn sm mt8" href="/app/photos">Manage photos</Link>
+      </Section>
       <Section title="Your shop" edit="shop">
         <div className="sm">{b.business_name} · {b.pro_name}</div>
         <div className="sm mut">{[b.city, b.phone, b.timezone.replace(/_/g, " ")].filter(Boolean).join(" · ")}</div>
