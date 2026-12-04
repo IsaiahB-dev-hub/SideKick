@@ -22,6 +22,25 @@ export default function Home() {
           <Image className="mascot" src="/brand/mark.png" alt="" width={170} height={170} />
         </section>
         <section className="pad">
+          <h2 style={{ margin: "4px 0 12px" }}>Everything you need to stay booked</h2>
+          <div className="features">
+            {[
+              ["Your own booking link", "Clients pick a service and an open time and book in seconds. Share it in your bio or print the QR code."],
+              ["Deposits and no-show fees", "Collect a deposit at booking and charge no-shows in one tap. The money goes straight to your Stripe. We never touch it."],
+              ["Calendar that can't double-book", "Day and week views, blocked time, and cleanup buffers. Two people can't grab the same slot."],
+              ["Clients and history", "Every client's visits, spend and private notes, in one place."],
+              ["Works like an app", "Add it to your phone's home screen. No download needed."],
+              ["One flat price", "No commission, no booking fees, no cut of new clients. Ever."],
+            ].map(([t, d]) => (
+              <div className="card" key={t}>
+                <b>{t}</b>
+                <p className="mut sm" style={{ margin: "6px 0 0" }}>{d}</p>
+              </div>
+            ))}
+          </div>
+          <Link href="/signup" className="btn mt16">Start free</Link>
+        </section>
+        <section className="pad">
           <Pricing />
           <p className="foot mut">© SideKick</p>
         </section>
