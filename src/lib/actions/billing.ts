@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireBusiness } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { PLANS, type PlanId } from "@/lib/plans";
-import { ensurePrice, ensureStripeAccount, isStripeConfigured, onboardingLink, portalConfiguration, stripe, type Period } from "@/lib/stripe";
+import { ensurePrice, ensureStripeAccount, stripeReason, isStripeConfigured, onboardingLink, portalConfiguration, stripe, type Period } from "@/lib/stripe";
 
 const NOT_READY = "Billing isn't switched on yet. Add your Stripe keys first (SETUP.md, Stripe section).";
 
@@ -42,8 +42,10 @@ export async function subscribeAction(form: FormData) {
     url = session.url;
   } catch (e) {
     console.error("subscribe failed", e);
+    const why = stripeReason(e);
+    redirect(`/app/setup?err=${encodeURIComponent(why ? `Couldn't open checkout. Stripe said: ${why}` : "Couldn't open checkout. Try again in a minute.")}`);
   }
-  redirect(url ?? `/app/setup?err=${encodeURIComponent("Couldn't open checkout. Try again in a minute.")}`);
+  redirect(url!);
 }
 
 /** Opens Stripe's billing page where the pro can change plan, update their card or cancel. */
@@ -60,8 +62,10 @@ export async function billingPortalAction() {
     url = session.url;
   } catch (e) {
     console.error("portal failed", e);
+    const why = stripeReason(e);
+    redirect(`/app/setup?err=${encodeURIComponent(why ? `Couldn't open billing. Stripe said: ${why}` : "Couldn't open billing. Try again in a minute.")}`);
   }
-  redirect(url ?? `/app/setup?err=${encodeURIComponent("Couldn't open billing. Try again in a minute.")}`);
+  redirect(url!);
 }
 
 /** Starts or continues Stripe onboarding so the pro can take deposits. */

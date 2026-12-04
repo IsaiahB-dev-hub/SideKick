@@ -1,3 +1,4 @@
+import { stripeReason } from "@/lib/stripe";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -163,7 +164,8 @@ export async function bookOnline(input: {
     } catch (e) {
       console.error("checkout failed", e);
       await db.from("appointments").delete().eq("id", data.id);
-      return { ok: false, error: "Card payments aren't working right now. Try again in a minute, or contact the shop." };
+      const why = stripeReason(e);
+      return { ok: false, error: `Card payments aren't working right now. Try again in a minute, or contact the shop.${why ? ` (Stripe said: ${why})` : ""}` };
     }
   }
   return { ok: true, token: data.manage_token as string };
