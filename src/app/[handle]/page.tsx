@@ -1,0 +1,135 @@
+import Link from "next/link";
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { availability, loadPublicBusiness } from "@/lib/booking";
+import { bookAction } from "@/lib/actions/book";
+import { SlotPicker } from "@/components/SlotPicker";
+import { isSupabaseConfigured } from "@/lib/env";
+import { money, depositFor } from "@/lib/money";
+import { firstName, initials } from "@/lib/text";
+import { fmtDay, fmtDuration, fmtTime, isDay, weekdayOf } from "@/lib/time";
+import { policyText } from "@/lib/types";
+
+type Params = { handle: string };
+type Search = { service?: string; day?: string; time?: string; err?: string; name?: string; phone?: string; email?: string; note?: string };
+
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  const { handle } = await params;
+  if (!isSupabaseConfigured) return {};
+  const pb = await loadPublicBusiness(handle);
+  if (!pb) return { title: "Not found" };
+  return { title: `Book with ${pb.business.business_name}`, description: `Book online with ${pb.business.pro_name}${pb.business.city ? " in " + pb.business.city : ""}.` };
+}
+
+export default async function BookingPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Search> }) {
+  const { handle } = await params;
+  const sp = await searchParams;
+  if (!isSupabaseConfigured || !/^[a-z0-9-]{2,30}$/i.test(handle)) notFound();
+  const pb = await loadPublicBusiness(handle);
+  if (!pb) notFound();
+  const { business: b, services } = pb;
+  const pro = firstName(b.pro_name);
+  const svc = services.find((s) => s.id === sp.service);
+  const base = `/${b.handle}`;
+
+  // Step 1: pick a service
+  if (!svc) {
+    return (
+      <div className="app">
+        <section className="hero">
+          <div className="av">{initials(b.pro_name)}</div>
+          <h1>{b.business_name}</h1>
+          <p>with {b.pro_name}{b.city ? ` · ${b.city}` : ""}</p>
+        </section>
+        <section className="pad">
+          <h2>Services</h2>
+          {services.length ? (
+            <div className="list">
+              {services.map((s) => {
+                const dep = depositFor(s.price_cents, b);
+                return (
+                  <Link key={s.id} className="svc" href={`${base}?service=${s.id}`}>
+                    <span><b>{s.name}</b><span className="mut sm">{fmtDuration(s.duration_min)}{dep ? ` · ${money(dep)} deposit` : ""}</span></span>
+                    <span className="pr">{money(s.price_cents)}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="mut">No services listed yet.</p>
+          )}
+          <div className="card mt16"><b>Booking policy</b><p className="sm mut">{policyText(b)}</p></div>
+          {b.phone && <p className="mut sm mt16">Questions? Call or text <a href={`tel:${b.phone}`}>{b.phone}</a>.</p>}
+          <div className="foot"><Image src="/brand/mark.png" alt="" width={56} height={56} /></div>
+          <p className="foot mut" style={{ marginTop: 0 }}>Booked with SideKick. No account needed and no booking fee. The price you see is the price you pay {pro}.</p>
+        </section>
+      </div>
+    );
+  }
+
+  const time = sp.time !== undefined ? Number(sp.time) : NaN;
+  const av = await availability(pb, svc.duration_min);
+  const day = isDay(sp.day) && av.days.includes(sp.day) ? sp.day : av.days.find((d) => av.slots[d].length) ?? av.today;
+  const slotOpen = Number.isInteger(time) && (av.slots[day] ?? []).includes(time);
+
+  // Step 2: pick a time
+  if (!slotOpen) {
+    const closed = new Set(av.days.filter((d) => !pb.hours[weekdayOf(d)]));
+    return (
+      <div className="app">
+        <main className="pad">
+          <Link className="back" href={base}>‹ Back</Link>
+          <h1>Pick a time</h1>
+          <p className="mut">{svc.name} · {fmtDuration(svc.duration_min)} · {money(svc.price_cents)}</p>
+          {sp.err && <p className="err" role="alert">{sp.err}</p>}
+          <SlotPicker
+            days={av.days}
+            slots={av.slots}
+            selected={day}
+            closedDays={closed}
+            dayHref={(d) => `${base}?service=${svc.id}&day=${d}`}
+            slotHref={(t) => `${base}?service=${svc.id}&day=${day}&time=${t}`}
+          />
+          <p className="mut sm mt24">These are live from {pro}&rsquo;s calendar.</p>
+        </main>
+      </div>
+    );
+  }
+
+  // Step 3: details and confirm
+  const dep = depositFor(svc.price_cents, b);
+  return (
+    <div className="app">
+      <main className="pad">
+        <Link className="back" href={`${base}?service=${svc.id}&day=${day}`}>‹ Back</Link>
+        <h1>Your details</h1>
+        <p className="mut">{svc.name} · {fmtDay(day, { weekday: "long", month: "short", day: "numeric" })} at {fmtTime(time)}</p>
+        {sp.err && <p className="err" role="alert">{sp.err}</p>}
+        <form action={bookAction}>
+          <input type="hidden" name="handle" value={b.handle} />
+          <input type="hidden" name="service" value={svc.id} />
+          <input type="hidden" name="day" value={day} />
+          <input type="hidden" name="time" value={time} />
+          <label className="f" htmlFor="bN">Name</label>
+          <input id="bN" name="name" autoComplete="name" required minLength={2} defaultValue={sp.name} placeholder="First and last name" />
+          <label className="f" htmlFor="bP">Mobile number</label>
+          <input id="bP" name="phone" type="tel" inputMode="tel" autoComplete="tel" required defaultValue={sp.phone} placeholder="For your reminders" />
+          <label className="f" htmlFor="bE">Email (optional)</label>
+          <input id="bE" name="email" type="email" autoComplete="email" defaultValue={sp.email} />
+          <label className="f" htmlFor="bT">Anything {pro} should know? (optional)</label>
+          <textarea id="bT" name="note" maxLength={500} defaultValue={sp.note} placeholder="Same as last time, bring a photo, etc." />
+          <div className="card mt16">
+            <div className="ledger">
+              <span>{svc.name}</span><b>{money(svc.price_cents)}</b>
+              {dep > 0 && (<><span className="mut">Deposit</span><b className="mut">Not charged yet</b></>)}
+              <span>Booking fee</span><b>$0</b>
+            </div>
+          </div>
+          <p className="sm mut mt16">{policyText(b)}</p>
+          <button className="btn block mt16">Confirm booking</button>
+        </form>
+      </main>
+    </div>
+  );
+}

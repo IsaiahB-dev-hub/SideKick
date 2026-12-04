@@ -1,0 +1,129 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { requireBusiness } from "@/lib/data";
+import { findOrCreateClient } from "@/lib/booking";
+import { dollarsToCents } from "@/lib/money";
+import { fromHHMM, isDay, zonedToUtc } from "@/lib/time";
+
+function back(form: FormData, extra: Record<string, string> = {}) {
+  const p = new URLSearchParams();
+  const day = String(form.get("return_day") ?? "");
+  const view = String(form.get("return_view") ?? "");
+  if (isDay(day)) p.set("day", day);
+  if (view === "week") p.set("view", "week");
+  for (const [k, v] of Object.entries(extra)) p.set(k, v);
+  const to = String(form.get("return_to") ?? "");
+  const base = to.startsWith("/app") ? to : "/app";
+  return `${base}${p.size ? (base.includes("?") ? "&" : "?") + p : ""}`;
+}
+
+const TAKEN = "That overlaps another booking (including your buffer). Pick another time.";
+
+export async function setStatusAction(form: FormData) {
+  const { supabase, business } = await requireBusiness();
+  const id = String(form.get("id") ?? "");
+  const status = String(form.get("status") ?? "");
+  if (!["booked", "done", "no_show", "cancelled"].includes(status)) redirect(back(form));
+  const patch: Record<string, unknown> = { status };
+  if (status === "done") patch.tip_cents = dollarsToCents(String(form.get("tip") ?? "0"));
+  const { error } = await supabase.from("appointments").update(patch).eq("id", id).eq("business_id", business.id);
+  revalidatePath("/app", "layout");
+  redirect(back(form, error ? { err: error.code === "23P01" ? TAKEN : "Couldn't update that booking." } : {}));
+}
+
+export async function moveAppointmentAction(form: FormData) {
+  const { supabase, business: b } = await requireBusiness();
+  const id = String(form.get("id") ?? "");
+  const day = String(form.get("day") ?? "");
+  const minutes = fromHHMM(String(form.get("time") ?? ""));
+  if (!isDay(day) || Number.isNaN(minutes)) redirect(back(form, { appt: id, err: "Pick a date and time." }));
+  const { data: a } = await supabase.from("appointments").select("starts_at, ends_at").eq("id", id).eq("business_id", b.id).single();
+  if (!a) redirect(back(form));
+  const dur = Date.parse(a.ends_at) - Date.parse(a.starts_at);
+  const start = zonedToUtc(day, minutes, b.timezone);
+  const end = new Date(start.getTime() + dur);
+  const { error } = await supabase
+    .from("appointments")
+    .update({ starts_at: start.toISOString(), ends_at: end.toISOString(), blocked_until: new Date(end.getTime() + b.buffer_minutes * 60e3).toISOString() })
+    .eq("id", id);
+  revalidatePath("/app", "layout");
+  if (error) redirect(back(form, { appt: id, err: error.code === "23P01" ? TAKEN : "Couldn't move it." }));
+  form.set("return_day", day);
+  redirect(back(form));
+}
+
+export async function createAppointmentAction(form: FormData) {
+  const { supabase, business: b } = await requireBusiness();
+  const day = String(form.get("day") ?? "");
+  const time = String(form.get("time") ?? "");
+  const minutes = fromHHMM(time);
+  const name = String(form.get("name") ?? "").trim().slice(0, 80);
+  const phone = String(form.get("phone") ?? "").trim().slice(0, 30);
+  const serviceId = String(form.get("service") ?? "");
+  function retry(err: string): never {
+    redirect(back(form, { new: time || "09:00", err, ...(isDay(day) ? { day } : {}), ...(name ? { name } : {}), ...(phone ? { phone } : {}) }));
+  }
+  if (!isDay(day) || Number.isNaN(minutes)) retry("Pick a date and time.");
+  if (!name) retry("Add the client's name.");
+  const { data: svc } = await supabase.from("services").select("*").eq("id", serviceId).eq("business_id", b.id).maybeSingle();
+  if (!svc) retry("Pick a service.");
+  const client = await findOrCreateClient(supabase, b.id, name, phone, "");
+  if (!client) retry("Couldn't save the client.");
+  const start = zonedToUtc(day, minutes, b.timezone);
+  const end = new Date(start.getTime() + svc.duration_min * 60e3);
+  const { error } = await supabase.from("appointments").insert({
+    business_id: b.id,
+    client_id: client.id,
+    service_id: svc.id,
+    service_name: svc.name,
+    starts_at: start.toISOString(),
+    ends_at: end.toISOString(),
+    blocked_until: new Date(end.getTime() + b.buffer_minutes * 60e3).toISOString(),
+    price_cents: svc.price_cents,
+    source: "pro",
+  });
+  if (error && client.created) await supabase.from("clients").delete().eq("id", client.id);
+  revalidatePath("/app", "layout");
+  if (error) retry(error.code === "23P01" ? TAKEN : "Couldn't book that.");
+  form.set("return_day", day);
+  redirect(back(form));
+}
+
+export async function createBlockAction(form: FormData) {
+  const { supabase, business: b } = await requireBusiness();
+  const day = String(form.get("day") ?? "");
+  const from = fromHHMM(String(form.get("from") ?? ""));
+  const to = fromHHMM(String(form.get("to") ?? ""));
+  const label = String(form.get("label") ?? "").trim().slice(0, 60) || "Blocked";
+  if (!isDay(day) || Number.isNaN(from) || Number.isNaN(to) || to <= from) redirect(back(form, { block: "1", err: "The end time must be after the start time." }));
+  const { error } = await supabase.from("time_blocks").insert({
+    business_id: b.id,
+    starts_at: zonedToUtc(day, from, b.timezone).toISOString(),
+    ends_at: zonedToUtc(day, to, b.timezone).toISOString(),
+    label,
+  });
+  revalidatePath("/app", "layout");
+  form.set("return_day", day);
+  redirect(back(form, error ? { err: "Couldn't block that time." } : {}));
+}
+
+export async function deleteBlockAction(form: FormData) {
+  const { supabase, business: b } = await requireBusiness();
+  await supabase.from("time_blocks").delete().eq("id", String(form.get("id") ?? "")).eq("business_id", b.id);
+  revalidatePath("/app", "layout");
+  redirect(back(form));
+}
+
+export async function saveClientNotesAction(form: FormData) {
+  const { supabase, business: b } = await requireBusiness();
+  const id = String(form.get("id") ?? "");
+  await supabase
+    .from("clients")
+    .update({ notes: String(form.get("notes") ?? "").slice(0, 4000), name: String(form.get("name") ?? "").trim().slice(0, 80) || undefined, email: String(form.get("email") ?? "").trim().slice(0, 120) })
+    .eq("id", id)
+    .eq("business_id", b.id);
+  revalidatePath(`/app/clients/${id}`);
+  redirect(`/app/clients/${id}?saved=1`);
+}

@@ -1,0 +1,86 @@
+export type Business = {
+  id: string;
+  owner_id: string;
+  pro_name: string;
+  business_name: string;
+  handle: string;
+  city: string;
+  phone: string;
+  timezone: string;
+  buffer_minutes: number;
+  deposit_type: "pct" | "flat";
+  deposit_value: number;
+  cancel_window_hours: number;
+  card_on_file: boolean;
+  no_show_pct: number;
+  auto_charge_no_show: boolean;
+  plan: "solo" | "pro" | "shop";
+  onboarded_at: string | null;
+};
+
+export type Service = {
+  id: string;
+  business_id: string;
+  name: string;
+  price_cents: number;
+  duration_min: number;
+  rebook_weeks: number;
+  active: boolean;
+  sort: number;
+};
+
+export type WorkingHours = { business_id: string; weekday: number; open_min: number; close_min: number };
+
+export type TimeBlock = { id: string; business_id: string; starts_at: string; ends_at: string; label: string };
+
+export type Client = {
+  id: string;
+  business_id: string;
+  name: string;
+  phone: string;
+  phone_digits: string;
+  email: string;
+  notes: string;
+  created_at: string;
+};
+
+export type AppointmentStatus = "booked" | "done" | "no_show" | "cancelled";
+
+export type Appointment = {
+  id: string;
+  business_id: string;
+  client_id: string;
+  service_id: string | null;
+  service_name: string;
+  starts_at: string;
+  ends_at: string;
+  blocked_until: string;
+  price_cents: number;
+  deposit_cents: number;
+  tip_cents: number;
+  fee_cents: number;
+  status: AppointmentStatus;
+  source: "online" | "pro" | "instagram" | "facebook";
+  client_note: string;
+  manage_token: string;
+  created_at: string;
+};
+
+export type DayHours = { open: number; close: number } | null;
+export type HoursMap = Record<number, DayHours>;
+
+export function hoursMap(rows: Pick<WorkingHours, "weekday" | "open_min" | "close_min">[]): HoursMap {
+  const m: HoursMap = { 0: null, 1: null, 2: null, 3: null, 4: null, 5: null, 6: null };
+  for (const r of rows) m[r.weekday] = { open: r.open_min, close: r.close_min };
+  return m;
+}
+
+export function policyText(b: Pick<Business, "deposit_type" | "deposit_value" | "cancel_window_hours" | "no_show_pct">) {
+  const dep = b.deposit_value ? (b.deposit_type === "pct" ? `${b.deposit_value}%` : `$${(b.deposit_value / 100).toFixed(0)}`) : "";
+  const parts = [
+    dep ? `A ${dep} deposit holds your spot and comes off your total.` : "No deposit needed.",
+    `Free to cancel or reschedule up to ${b.cancel_window_hours} hours before.`,
+  ];
+  if (b.no_show_pct) parts.push(`No-shows are charged ${b.no_show_pct}% of the service${dep ? ", and the deposit counts toward it" : ""}.`);
+  return parts.join(" ");
+}
