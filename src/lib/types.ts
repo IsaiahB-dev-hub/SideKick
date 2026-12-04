@@ -14,7 +14,7 @@ export type Business = {
   card_on_file: boolean;
   no_show_pct: number;
   auto_charge_no_show: boolean;
-  plan: "solo" | "pro" | "shop";
+  plan: "solo" | "pro" | "shop" | "elite";
   onboarded_at: string | null;
 };
 

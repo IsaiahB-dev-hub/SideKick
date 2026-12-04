@@ -66,4 +66,4 @@ Works now:
 Coming next, in this order:
 1. **Stripe**: deposits and no-show fees for clients (Stripe Connect), and your monthly plans for pros (Stripe Billing). Deposits are shown on the booking page but not charged yet.
 2. **Twilio**: confirmation and reminder texts.
-3. **ManyChat**: DM auto-replies and comment-to-DM booking for the Pro plan.
+3. **ManyChat connection**: on the Pro plan, SideKick connects to the pro's own ManyChat account for DM auto-replies and comment-to-DM booking. ManyChat itself is a separate subscription the pro pays ManyChat for.

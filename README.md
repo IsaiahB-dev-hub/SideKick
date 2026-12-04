@@ -2,7 +2,7 @@
 
 Booking made easy. Keep every dollar.
 
-SideKick is a mobile-first booking app for barbers, stylists and any appointment-based pro. Flat monthly plans (Solo $19, Pro $39, Shop $59+), and we never take a percentage.
+SideKick is a mobile-first booking app for barbers, stylists and any appointment-based pro. Flat plans: Solo $24/mo, Pro $44/mo, Shop $69/mo with 2 chairs (+$15 per extra chair), yearly at 2 months free, and SideKick Elite at $999/yr, and we never take a percentage.
 
 **New here? Start with [SETUP.md](SETUP.md).**
 
@@ -11,7 +11,7 @@ SideKick is a mobile-first booking app for barbers, stylists and any appointment
 - Next.js 16 (App Router, server actions), React 19, TypeScript. Installable as a PWA.
 - Supabase: Postgres, auth, row level security. Schema in `supabase/migrations`.
 - Hosted on Vercel.
-- Next: Stripe Connect + Billing, Twilio SMS, ManyChat External Request webhooks.
+- Next: Stripe Connect + Billing, Twilio SMS, and a connection to the pro's own ManyChat account (External Request webhooks). ManyChat is not bundled; pros bring their own ManyChat plan.
 
 ## Layout
 
