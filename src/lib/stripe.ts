@@ -65,6 +65,8 @@ export async function ensureStripeAccount(b: Business, email: string) {
 
 /** Database errors here almost always mean the server key in Vercel is wrong. */
 function dbHint(msg: string) {
+  if (/column|schema cache|does not exist/i.test(msg))
+    return `SideKick's database is missing the payments update (${msg}). Run the newest SQL file in Supabase's SQL Editor, then try again.`;
   return `SideKick couldn't save your Stripe account (${msg}). Check that SUPABASE_SECRET_KEY in Vercel is the Supabase secret key (starts with sb_secret_), then redeploy.`;
 }
 
