@@ -63,6 +63,12 @@ export async function ensureStripeAccount(b: Business, email: string) {
   return again.stripe_account_id as string;
 }
 
+/** Stripe's own reason for a failure, safe to show (keys scrubbed). */
+export function stripeReason(e: unknown) {
+  const m = e instanceof Error ? e.message : "";
+  return m.replace(/(sk|rk|whsec)_(test|live)?_?\w+/g, "[key]").slice(0, 300);
+}
+
 /** Database errors here almost always mean the server key in Vercel is wrong. */
 function dbHint(msg: string) {
   if (/column|schema cache|does not exist/i.test(msg))
