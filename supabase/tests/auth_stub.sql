@@ -9,6 +9,6 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
 end $$;
 grant usage on schema public, auth to authenticated, anon, service_role;
-alter default privileges in schema public grant all on tables to authenticated, anon, service_role;
-alter default privileges in schema public grant all on functions to authenticated, anon, service_role;
+-- Like new Supabase projects: no automatic table grants. Migrations must grant what they need.
+alter default privileges in schema public revoke execute on functions from public;
 grant execute on function auth.uid() to authenticated, anon, service_role;
