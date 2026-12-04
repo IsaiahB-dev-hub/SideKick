@@ -67,13 +67,16 @@ export async function billingPortalAction() {
 /** Starts or continues Stripe onboarding so the pro can take deposits. */
 export async function connectStripeAction() {
   const { user, business } = await requireBusiness();
-  if (!isStripeConfigured) redirect(`/app/setup?err=${encodeURIComponent(NOT_READY)}`);
+  if (!isStripeConfigured) redirect(`/app/setup?payerr=${encodeURIComponent(NOT_READY)}#pay`);
   let url: string | null = null;
   try {
     const account = await ensureStripeAccount(business, user.email ?? "");
     url = await onboardingLink(account, siteUrl());
   } catch (e) {
     console.error("stripe connect failed", e);
+    // Show Stripe's own reason (e.g. Connect not finished on the platform), never a key.
+    const reason = e instanceof Error && e.message ? e.message.replace(/(sk|rk)_(test|live)_\w+/g, "[key]").slice(0, 300) : "";
+    redirect(`/app/setup?payerr=${encodeURIComponent(reason ? `Stripe said: ${reason}` : "Couldn't open Stripe. Try again in a minute.")}#pay`);
   }
-  redirect(url ?? `/app/setup?err=${encodeURIComponent("Couldn't open Stripe. Try again in a minute.")}`);
+  redirect(url!);
 }

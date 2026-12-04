@@ -191,7 +191,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
             <label className="f" htmlFor="p-ns">No-show fee (% of service, deposit counts toward it)</label>
             <input id="p-ns" type="number" inputMode="numeric" min={0} max={100} value={d.no_show_pct} onChange={(e) => set({ no_show_pct: Math.min(100, Math.max(0, Math.round(Number(e.target.value) || 0))) })} />
             <label className="chk"><input type="checkbox" checked={d.auto_charge_no_show} onChange={(e) => set({ auto_charge_no_show: e.target.checked })} /><span>Charge the no-show fee automatically when I mark one</span></label>
-            <p className="mut sm">Card payments switch on once Stripe is connected. Until then, bookings confirm without a deposit.</p>
+            <p className="mut sm">To charge these, connect Stripe after setup: go to Setup, then Get paid, then Connect Stripe. Until then, bookings confirm without a deposit.</p>
           </>
         )}
 

@@ -9,6 +9,7 @@ import { DAY_SHORT, fmtDuration, fmtShortTime } from "@/lib/time";
 import { policyText } from "@/lib/types";
 import { PLANS } from "@/lib/plans";
 import { isStripeConfigured, refreshPaymentsStatus, stripe, syncSubscription } from "@/lib/stripe";
+import { SubmitButton } from "@/components/SubmitButton";
 import { billingPortalAction, connectStripeAction, subscribeAction } from "@/lib/actions/billing";
 import { PlanPicker } from "@/components/PlanPicker";
 import type { Business } from "@/lib/types";
@@ -24,11 +25,11 @@ function Section({ title, edit, children }: { title: string; edit?: string; chil
   );
 }
 
-type Search = { saved?: string; err?: string; stripe?: string; billing?: string; session_id?: string };
+type Search = { saved?: string; err?: string; payerr?: string; stripe?: string; billing?: string; session_id?: string };
 
 export default async function SetupPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { supabase, business } = await requireBusiness();
-  const { saved, err, stripe: stripeReturn, billing, session_id } = await searchParams;
+  const { saved, err, payerr, stripe: stripeReturn, billing, session_id } = await searchParams;
   let b = business;
   // Keep payment and plan status fresh (webhooks also do this; this covers the moment you return from Stripe).
   if (isStripeConfigured) {
@@ -85,9 +86,10 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       </Section>
       <Section title="Deposits and no-shows" edit="deposits">
         <div className="sm">{policyText(b)}</div>
-        <div className="mut sm mt8">Payments switch on when Stripe is connected (coming next).</div>
       </Section>
       <Section title="Get paid (deposits and no-show fees)">
+        <span id="pay" />
+        {payerr && <p className="err" role="alert">{payerr}</p>}
         {!isStripeConfigured ? (
           <p className="sm mut" style={{ margin: 0 }}>Card payments switch on once SideKick&rsquo;s Stripe keys are added.</p>
         ) : b.stripe_payments_status === "active" ? (
@@ -104,7 +106,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
                   : "Almost there. Finish your Stripe setup to start taking deposits."
                 : "Connect Stripe to take deposits and charge no-show fees. Money goes straight to your bank. SideKick never takes a cut."}
             </p>
-            <form action={connectStripeAction}><button className="btn sm mt8">{b.stripe_account_id ? "Finish Stripe setup" : "Connect Stripe"}</button></form>
+            <form action={connectStripeAction}><SubmitButton pending="Opening Stripe…">{b.stripe_account_id ? "Finish Stripe setup" : "Connect Stripe"}</SubmitButton></form>
           </>
         )}
       </Section>
