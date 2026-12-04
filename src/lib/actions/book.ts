@@ -31,13 +31,14 @@ export async function bookAction(form: FormData) {
 
   const r = await bookOnline({ handle, serviceId, day, minutes, name, phone, email, note });
   if (!r.ok) back(r.error, r.taken ? "time" : undefined);
-  else redirect(`/b/${r.token}?new=1`);
+  else redirect(r.checkoutUrl ?? `/b/${r.token}?new=1`);
 }
 
 export async function cancelAction(form: FormData) {
   const token = String(form.get("token") ?? "");
   const r = await cancelByToken(token);
-  redirect(`/b/${token}?${r.ok ? "cancelled=1" : "err=" + encodeURIComponent(r.error ?? "")}`);
+  const done = r.refunded ? "cancelled=refunded" : r.depositKept ? "cancelled=kept" : "cancelled=1";
+  redirect(`/b/${token}?${r.ok ? done : "err=" + encodeURIComponent(r.error ?? "")}`);
 }
 
 export async function rescheduleAction(form: FormData) {

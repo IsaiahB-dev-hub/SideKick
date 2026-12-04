@@ -6,14 +6,15 @@ import { money } from "@/lib/money";
 import { firstName } from "@/lib/text";
 import { addDays, DAY_LONG, DAY_SHORT, fmtDay, fmtShortTime, fmtTime, isDay, toHHMM, weekdayOf, weekStart, zonedParts, zonedToUtc } from "@/lib/time";
 import { hoursMap, type Appointment, type TimeBlock } from "@/lib/types";
-import { createAppointmentAction, createBlockAction, deleteBlockAction, moveAppointmentAction, setStatusAction } from "@/lib/actions/calendar";
+import { chargeNoShowAction, createAppointmentAction, createBlockAction, deleteBlockAction, moveAppointmentAction, setStatusAction } from "@/lib/actions/calendar";
 
 export const metadata: Metadata = { title: "Calendar" };
 
-type Search = { day?: string; view?: string; appt?: string; new?: string; block?: string; blk?: string; err?: string; name?: string; phone?: string };
+type Search = { day?: string; view?: string; appt?: string; new?: string; block?: string; blk?: string; err?: string; msg?: string; name?: string; phone?: string };
 type Row = Appointment & { clients: { name: string; phone: string } | null };
 
-const STATUS_LABEL: Record<string, string> = { booked: "Booked", done: "Done", no_show: "No-show", cancelled: "Cancelled" };
+const DEPOSIT_LABEL: Record<string, string> = { pending: "pending", paid: "paid", refunded: "refunded", kept: "kept" };
+const STATUS_LABEL: Record<string, string> = { pending: "Paying now", booked: "Booked", done: "Done", no_show: "No-show", cancelled: "Cancelled" };
 
 export default async function Calendar({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
@@ -40,7 +41,9 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
       .order("starts_at"),
     supabase.from("time_blocks").select("*").eq("business_id", b.id).lt("starts_at", rangeEnd.toISOString()).gt("ends_at", rangeStart.toISOString()),
   ]);
-  const appts = (apptRows ?? []) as Row[];
+  const nowMs = now.getTime();
+  // Hide checkouts that were started but never finished.
+  const appts = ((apptRows ?? []) as Row[]).filter((a) => a.status !== "pending" || (a.hold_expires_at && Date.parse(a.hold_expires_at) > nowMs));
   const blocks = (blockRows ?? []) as TimeBlock[];
   const hm = hoursMap(hours);
 
@@ -161,10 +164,10 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                   return (
                     <div key={p.a.id}>
                       {p.buf > 0 && <div className="buf" style={{ top: (p.start + p.dur - r0) * px, height: p.buf * px }} />}
-                      <Link className={`ap ${p.a.status === "no_show" ? "noshow" : p.a.status}`} href={q({ appt: p.a.id })} style={{ top: (p.start - r0) * px, height: hh }}>
+                      <Link className={`ap ${p.a.status === "no_show" ? "noshow" : p.a.status === "pending" ? "new" : p.a.status}`} href={q({ appt: p.a.id })} style={{ top: (p.start - r0) * px, height: hh }}>
                         <b>{week ? fmtTime(p.start).replace(/ (AM|PM)/, "") : fmtTime(p.start)}</b> {week ? firstName(name) : name}
                         {!week && hh > 36 && (
-                          <div className="mut">{p.a.service_name} · {money(p.a.price_cents)}{p.a.status === "no_show" ? " · no-show" : p.a.source === "online" ? " · online" : ""}</div>
+                          <div className="mut">{p.a.service_name} · {money(p.a.price_cents)}{p.a.status === "no_show" ? " · no-show" : p.a.status === "pending" ? " · paying now" : p.a.deposit_status === "paid" ? " · deposit paid" : p.a.source === "online" ? " · online" : ""}</div>
                         )}
                       </Link>
                     </div>
@@ -187,12 +190,18 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
             <span>Status</span><b>{STATUS_LABEL[sel.a.status]}</b>
             <span>Price</span><b>{money(sel.a.price_cents)}</b>
             {sel.a.tip_cents > 0 && (<><span>Tip</span><b>{money(sel.a.tip_cents)}</b></>)}
+            {sel.a.deposit_status !== "none" && (<><span>Deposit</span><b>{money(sel.a.deposit_cents)} {DEPOSIT_LABEL[sel.a.deposit_status]}</b></>)}
+            {sel.a.card_saved && (<><span>Card</span><b>Saved</b></>)}
+            {sel.a.fee_cents > 0 && (<><span>Fee kept</span><b style={{ color: "var(--mint)" }}>{money(sel.a.fee_cents)}</b></>)}
             <span>Phone</span><b>{sel.a.clients?.phone ? <a href={`tel:${sel.a.clients.phone}`}>{sel.a.clients.phone}</a> : "None"}</b>
             <span>Booked</span><b>{sel.a.source === "pro" ? "By you" : sel.a.source === "online" ? "Online" : "From DM"}</b>
           </div>
           {sel.a.client_note && <div className="note">{sel.a.client_note}</div>}
           {sp.err && <p className="err" role="alert">{sp.err}</p>}
-          {sel.a.status === "booked" ? (
+          {sp.msg && <p className="good" role="status">{sp.msg}</p>}
+          {sel.a.status === "pending" ? (
+            <p className="mut">This client is paying their deposit right now. The time is held for them for a few minutes.</p>
+          ) : sel.a.status === "booked" ? (
             <div className="acts">
               <form action={setStatusAction} className="formrow">
                 {hidden}
@@ -226,6 +235,13 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
             </div>
           ) : (
             <div className="acts">
+              {sel.a.status === "no_show" && sel.a.card_saved && (sel.a.no_show_charge_status === "none" || sel.a.no_show_charge_status === "failed") && (
+                <form action={chargeNoShowAction}>
+                  {hidden}
+                  <input type="hidden" name="id" value={sel.a.id} />
+                  <button className="btn block">Charge no-show fee</button>
+                </form>
+              )}
               <form action={setStatusAction}>
                 {hidden}
                 <input type="hidden" name="id" value={sel.a.id} />

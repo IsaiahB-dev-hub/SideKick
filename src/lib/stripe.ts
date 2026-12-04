@@ -1,0 +1,184 @@
+import "server-only";
+import Stripe from "stripe";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { PLANS, type PlanId } from "@/lib/plans";
+import type { Business } from "@/lib/types";
+
+export const isStripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY);
+
+let client: Stripe | null = null;
+
+/** Server-only Stripe client. */
+export function stripe() {
+  if (!process.env.STRIPE_SECRET_KEY) throw new Error("STRIPE_SECRET_KEY is missing. See SETUP.md, Stripe section.");
+  if (!client) {
+    client = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      appInfo: { name: "SideKick" },
+      // Only used by automated tests that point at a local fake Stripe.
+      ...(process.env.STRIPE_API_HOST
+        ? { host: process.env.STRIPE_API_HOST, port: Number(process.env.STRIPE_API_PORT || 443), protocol: (process.env.STRIPE_API_PROTOCOL as "http" | "https") || "https" }
+        : {}),
+    });
+  }
+  return client;
+}
+
+// ---------------------------------------------------------------------------
+// Connected accounts (Accounts v2). One per business: it receives deposits and
+// no-show fees directly (the pro is the merchant, Stripe charges its own fees,
+// SideKick takes nothing), and it's also the customer that pays for the plan.
+// ---------------------------------------------------------------------------
+
+export async function ensureStripeAccount(b: Business, email: string) {
+  if (b.stripe_account_id) return b.stripe_account_id;
+  const account = await stripe().v2.core.accounts.create({
+    contact_email: email,
+    display_name: b.business_name,
+    dashboard: "full",
+    identity: { country: "us" },
+    configuration: {
+      customer: {},
+      merchant: { capabilities: { card_payments: { requested: true } } },
+    },
+    defaults: {
+      currency: "usd",
+      responsibilities: { fees_collector: "stripe", losses_collector: "stripe" },
+      locales: ["en-US"],
+    },
+    metadata: { business_id: b.id },
+  });
+  const db = createAdminClient();
+  // Only set it if nobody else did in the meantime (double tap).
+  const { data } = await db
+    .from("businesses")
+    .update({ stripe_account_id: account.id, stripe_payments_status: "pending" })
+    .eq("id", b.id)
+    .is("stripe_account_id", null)
+    .select("stripe_account_id")
+    .maybeSingle();
+  if (data?.stripe_account_id) return data.stripe_account_id as string;
+  const { data: again } = await db.from("businesses").select("stripe_account_id").eq("id", b.id).single();
+  return again!.stripe_account_id as string;
+}
+
+export async function onboardingLink(accountId: string, siteUrl: string) {
+  const link = await stripe().v2.core.accountLinks.create({
+    account: accountId,
+    use_case: {
+      type: "account_onboarding",
+      account_onboarding: {
+        refresh_url: `${siteUrl}/app/stripe/connect`,
+        return_url: `${siteUrl}/app/setup?stripe=return`,
+      },
+    },
+  });
+  return link.url;
+}
+
+/** Reads whether the pro can take card payments yet, and saves it. */
+export async function refreshPaymentsStatus(b: Pick<Business, "id" | "stripe_account_id">) {
+  if (!b.stripe_account_id) return "none" as const;
+  const acct = await stripe().v2.core.accounts.retrieve(b.stripe_account_id, { include: ["configuration.merchant"] });
+  const s = acct.configuration?.merchant?.capabilities?.card_payments?.status;
+  const status = s === "active" ? "active" : s === "restricted" || s === "unsupported" ? "restricted" : "pending";
+  await createAdminClient().from("businesses").update({ stripe_payments_status: status }).eq("id", b.id);
+  return status;
+}
+
+export function canTakePayments(b: Pick<Business, "stripe_account_id" | "stripe_payments_status">) {
+  return isStripeConfigured && !!b.stripe_account_id && b.stripe_payments_status === "active";
+}
+
+// ---------------------------------------------------------------------------
+// SideKick plans. Prices live in plans.ts; Stripe prices are found by lookup key
+// and created automatically the first time, so nobody has to type them in Stripe.
+// ---------------------------------------------------------------------------
+
+export type Period = "monthly" | "yearly";
+
+export function lookupKey(plan: PlanId | "extra_chair", period: Period) {
+  return `sidekick_${plan}_${period}`;
+}
+
+const PRODUCT_NAMES: Record<PlanId | "extra_chair", string> = {
+  solo: "SideKick Solo",
+  pro: "SideKick Pro",
+  shop: "SideKick Shop",
+  elite: "SideKick Elite",
+  extra_chair: "SideKick extra chair",
+};
+
+function amountFor(plan: PlanId | "extra_chair", period: Period) {
+  if (plan === "extra_chair") {
+    const x = PLANS.find((p) => p.id === "shop")!.extraChair!;
+    return (period === "monthly" ? x.monthly : x.yearly) * 100;
+  }
+  const p = PLANS.find((x) => x.id === plan)!;
+  const dollars = period === "monthly" ? p.monthly : p.yearly;
+  if (dollars === null) throw new Error(`${p.name} isn't sold ${period}`);
+  return dollars * 100;
+}
+
+export async function ensurePrice(plan: PlanId | "extra_chair", period: Period) {
+  const key = lookupKey(plan, period);
+  const amount = amountFor(plan, period);
+  const s = stripe();
+  const found = await s.prices.list({ lookup_keys: [key], active: true, limit: 1 });
+  const existing = found.data[0];
+  if (existing && existing.unit_amount === amount) return existing.id;
+  // Price changed in plans.ts (or first run): make a new price and move the lookup key to it.
+  const product = existing
+    ? (typeof existing.product === "string" ? existing.product : existing.product.id)
+    : (await s.products.create({ name: PRODUCT_NAMES[plan], metadata: { sidekick_plan: plan } })).id;
+  const price = await s.prices.create({
+    product,
+    currency: "usd",
+    unit_amount: amount,
+    recurring: { interval: period === "monthly" ? "month" : "year" },
+    lookup_key: key,
+    transfer_lookup_key: true,
+    metadata: { sidekick_plan: plan, period },
+  });
+  return price.id;
+}
+
+/** Billing portal settings for SideKick, created once. */
+export async function portalConfiguration() {
+  const s = stripe();
+  const list = await s.billingPortal.configurations.list({ active: true, limit: 20 });
+  const ours = list.data.find((c) => c.metadata?.app === "sidekick");
+  if (ours) return ours.id;
+  const c = await s.billingPortal.configurations.create({
+    business_profile: { headline: "Manage your SideKick plan" },
+    features: {
+      invoice_history: { enabled: true },
+      payment_method_update: { enabled: true },
+      subscription_cancel: { enabled: true, mode: "at_period_end" },
+    },
+    metadata: { app: "sidekick" },
+  });
+  return c.id;
+}
+
+/** Copies a Stripe subscription's state onto the business. */
+export async function syncSubscription(sub: Stripe.Subscription) {
+  const businessId = sub.metadata?.business_id;
+  if (!businessId) return;
+  const items = sub.items.data;
+  const base = items.find((i) => i.price.metadata?.sidekick_plan && i.price.metadata.sidekick_plan !== "extra_chair");
+  const extra = items.find((i) => i.price.metadata?.sidekick_plan === "extra_chair");
+  const plan = (base?.price.metadata?.sidekick_plan ?? sub.metadata.plan ?? "solo") as PlanId;
+  const period: Period = base?.price.recurring?.interval === "year" ? "yearly" : "monthly";
+  const live = ["active", "trialing", "past_due"].includes(sub.status);
+  const included = PLANS.find((p) => p.id === "shop")!.extraChair!.included;
+  await createAdminClient()
+    .from("businesses")
+    .update({
+      plan: live ? plan : "solo",
+      billing_period: period,
+      chairs: plan === "shop" ? included + (extra?.quantity ?? 0) : 1,
+      stripe_subscription_id: sub.id,
+      subscription_status: sub.status,
+    })
+    .eq("id", businessId);
+}

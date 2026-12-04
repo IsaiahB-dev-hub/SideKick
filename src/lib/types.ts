@@ -15,6 +15,12 @@ export type Business = {
   no_show_pct: number;
   auto_charge_no_show: boolean;
   plan: "solo" | "pro" | "shop" | "elite";
+  chairs: number;
+  billing_period: "monthly" | "yearly";
+  stripe_account_id: string | null;
+  stripe_payments_status: "none" | "pending" | "active" | "restricted";
+  stripe_subscription_id: string | null;
+  subscription_status: string;
   onboarded_at: string | null;
 };
 
@@ -44,7 +50,7 @@ export type Client = {
   created_at: string;
 };
 
-export type AppointmentStatus = "booked" | "done" | "no_show" | "cancelled";
+export type AppointmentStatus = "pending" | "booked" | "done" | "no_show" | "cancelled";
 
 export type Appointment = {
   id: string;
@@ -64,6 +70,14 @@ export type Appointment = {
   client_note: string;
   manage_token: string;
   created_at: string;
+  hold_expires_at: string | null;
+  deposit_status: "none" | "pending" | "paid" | "refunded" | "kept";
+  card_saved: boolean;
+  no_show_charge_status: "none" | "charged" | "failed" | "not_needed";
+  stripe_checkout_session_id: string | null;
+  stripe_payment_intent_id: string | null;
+  stripe_customer_id: string | null;
+  stripe_payment_method_id: string | null;
 };
 
 export type DayHours = { open: number; close: number } | null;

@@ -1,0 +1,44 @@
+"use client";
+
+import { useState } from "react";
+import { PLANS, type PlanId } from "@/lib/plans";
+
+/** Pick a plan, monthly or yearly, and chairs for Shop, then go to Stripe Checkout. */
+export function PlanPicker({ action }: { action: (f: FormData) => Promise<void> }) {
+  const [plan, setPlan] = useState<PlanId>("pro");
+  const [yearly, setYearly] = useState(false);
+  const [chairs, setChairs] = useState(2);
+  const p = PLANS.find((x) => x.id === plan)!;
+  const period = p.monthly === null || yearly ? "yearly" : "monthly";
+  const extra = p.extraChair ? Math.max(0, chairs - p.extraChair.included) : 0;
+  const total =
+    period === "yearly" ? p.yearly + extra * (p.extraChair?.yearly ?? 0) : (p.monthly ?? 0) + extra * (p.extraChair?.monthly ?? 0);
+  return (
+    <form action={action}>
+      <label className="f" htmlFor="pp-plan" style={{ marginTop: 0 }}>Plan</label>
+      <select id="pp-plan" name="plan" value={plan} onChange={(e) => setPlan(e.target.value as PlanId)}>
+        {PLANS.map((x) => (
+          <option key={x.id} value={x.id}>{x.name}</option>
+        ))}
+      </select>
+      {p.monthly !== null && (
+        <div className="seg mt8" role="group" aria-label="Billing period" style={{ display: "inline-flex" }}>
+          <button type="button" className={yearly ? "" : "on"} onClick={() => setYearly(false)}>Monthly</button>
+          <button type="button" className={yearly ? "on" : ""} onClick={() => setYearly(true)}>Yearly · 2 months free</button>
+        </div>
+      )}
+      <input type="hidden" name="period" value={period} />
+      {p.extraChair && (
+        <>
+          <label className="f" htmlFor="pp-chairs">Chairs in your shop</label>
+          <input id="pp-chairs" name="chairs" type="number" inputMode="numeric" min={1} max={50} value={chairs} onChange={(e) => setChairs(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} />
+        </>
+      )}
+      <p className="sm mt8">
+        <b>${total}</b> / {period === "yearly" ? "year" : "month"}
+        {extra > 0 && <span className="mut"> (includes {extra} extra chair{extra === 1 ? "" : "s"})</span>}
+      </p>
+      <button className="btn block">Continue to payment</button>
+    </form>
+  );
+}

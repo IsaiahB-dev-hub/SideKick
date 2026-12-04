@@ -8,12 +8,12 @@ import { money } from "@/lib/money";
 import { DAY_SHORT, fmtDuration, fmtShortTime } from "@/lib/time";
 import { policyText } from "@/lib/types";
 import { PLANS } from "@/lib/plans";
+import { isStripeConfigured, refreshPaymentsStatus, stripe, syncSubscription } from "@/lib/stripe";
+import { billingPortalAction, connectStripeAction, subscribeAction } from "@/lib/actions/billing";
+import { PlanPicker } from "@/components/PlanPicker";
+import type { Business } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Setup" };
-
-const PLAN_NAMES: Record<string, string> = Object.fromEntries(
-  PLANS.map((p) => [p.id, p.monthly !== null ? `${p.name} · $${p.monthly}/month or $${p.yearly}/year` : `${p.name} · $${p.yearly}/year`]),
-);
 
 function Section({ title, edit, children }: { title: string; edit?: string; children: React.ReactNode }) {
   return (
@@ -24,9 +24,32 @@ function Section({ title, edit, children }: { title: string; edit?: string; chil
   );
 }
 
-export default async function SetupPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  const { supabase, business: b } = await requireBusiness();
-  const { saved } = await searchParams;
+type Search = { saved?: string; err?: string; stripe?: string; billing?: string; session_id?: string };
+
+export default async function SetupPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { supabase, business } = await requireBusiness();
+  const { saved, err, stripe: stripeReturn, billing, session_id } = await searchParams;
+  let b = business;
+  // Keep payment and plan status fresh (webhooks also do this; this covers the moment you return from Stripe).
+  if (isStripeConfigured) {
+    try {
+      if (b.stripe_account_id && (b.stripe_payments_status !== "active" || stripeReturn)) {
+        b = { ...b, stripe_payments_status: await refreshPaymentsStatus(b) };
+      }
+      if (billing === "success" && session_id) {
+        const session = await stripe().checkout.sessions.retrieve(session_id);
+        if (session.metadata?.business_id === b.id && session.subscription) {
+          const sub = await stripe().subscriptions.retrieve(String(session.subscription));
+          await syncSubscription(sub);
+          const { data } = await supabase.from("businesses").select("*").eq("id", b.id).single();
+          if (data) b = data as Business;
+        }
+      }
+    } catch (e) {
+      console.error("stripe status refresh failed", e);
+    }
+  }
+  const subscribed = ["active", "trialing", "past_due"].includes(b.subscription_status);
   const { services, hours } = await loadServicesAndHours(supabase, b.id);
   const byDay = new Map(hours.map((h) => [h.weekday, h]));
   const link = `${siteUrl()}/${b.handle}`;
@@ -34,6 +57,8 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     <div className="pad">
       <h1>Setup</h1>
       {saved && <p className="good" role="status">Saved.</p>}
+      {err && <p className="err" role="alert">{err}</p>}
+      {billing === "success" && subscribed && <p className="good" role="status">You&rsquo;re subscribed. Thanks for backing SideKick.</p>}
       <Section title="Your booking link">
         <p className="sm" style={{ margin: 0 }}><b>{link.replace(/^https?:\/\//, "")}</b></p>
         <Link className="btn sm mt8" href="/app/share">Share link and QR code</Link>
@@ -62,9 +87,41 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <div className="sm">{policyText(b)}</div>
         <div className="mut sm mt8">Payments switch on when Stripe is connected (coming next).</div>
       </Section>
-      <Section title="Plan">
-        <div className="sm">{PLAN_NAMES[b.plan]}</div>
-        <div className="mut sm">We never take a percentage of your bookings. Billing arrives with payments.</div>
+      <Section title="Get paid (deposits and no-show fees)">
+        {!isStripeConfigured ? (
+          <p className="sm mut" style={{ margin: 0 }}>Card payments switch on once SideKick&rsquo;s Stripe keys are added.</p>
+        ) : b.stripe_payments_status === "active" ? (
+          <>
+            <p className="good" style={{ margin: 0 }}>Stripe is connected. Deposits and no-show fees go straight to your Stripe account. SideKick takes nothing.</p>
+            <a className="btn ghost sm mt8" href="https://dashboard.stripe.com" target="_blank" rel="noreferrer">Open Stripe</a>
+          </>
+        ) : (
+          <>
+            <p className="sm" style={{ margin: 0 }}>
+              {b.stripe_account_id
+                ? b.stripe_payments_status === "restricted"
+                  ? "Stripe needs a few more details before you can take payments."
+                  : "Almost there. Finish your Stripe setup to start taking deposits."
+                : "Connect Stripe to take deposits and charge no-show fees. Money goes straight to your bank. SideKick never takes a cut."}
+            </p>
+            <form action={connectStripeAction}><button className="btn sm mt8">{b.stripe_account_id ? "Finish Stripe setup" : "Connect Stripe"}</button></form>
+          </>
+        )}
+      </Section>
+      <Section title="Your SideKick plan">
+        {subscribed ? (
+          <>
+            <div className="sm">
+              <b>{PLANS.find((p) => p.id === b.plan)?.name ?? b.plan}</b>, billed {b.billing_period === "yearly" ? "yearly" : "monthly"}
+              {b.plan === "shop" ? ` · ${b.chairs} chairs` : ""}
+              {b.subscription_status === "past_due" ? " · payment overdue" : ""}
+            </div>
+            <form action={billingPortalAction}><button className="btn ghost sm mt8">Manage plan and billing</button></form>
+          </>
+        ) : (
+          <PlanPicker action={subscribeAction} />
+        )}
+        <div className="mut sm mt8">We never take a percentage of your bookings.</div>
       </Section>
       <form action={signOut} className="mt24"><button className="btn ghost block">Sign out</button></form>
       <div style={{ height: 24 }} />
