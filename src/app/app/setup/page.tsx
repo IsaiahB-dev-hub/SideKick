@@ -7,10 +7,13 @@ import { siteUrl } from "@/lib/env";
 import { money } from "@/lib/money";
 import { DAY_SHORT, fmtDuration, fmtShortTime } from "@/lib/time";
 import { policyText } from "@/lib/types";
+import { PLANS } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Setup" };
 
-const PLAN_NAMES = { solo: "Solo · $19/month", pro: "Pro · $39/month", shop: "Shop · $59+/month" };
+const PLAN_NAMES: Record<string, string> = Object.fromEntries(
+  PLANS.map((p) => [p.id, p.monthly !== null ? `${p.name} · $${p.monthly}/month or $${p.yearly}/year` : `${p.name} · $${p.yearly}/year`]),
+);
 
 function Section({ title, edit, children }: { title: string; edit?: string; children: React.ReactNode }) {
   return (
