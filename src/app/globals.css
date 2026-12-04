@@ -239,3 +239,4 @@ a.back{display:inline-flex;justify-content:flex-start}
 .cell{position:absolute;left:0;right:0;z-index:1;border-radius:6px}
 .cell:hover,.cell:focus-visible{background:var(--skyT)}
 .calhead .stats a{text-decoration:underline;text-underline-offset:3px}
+.features{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}

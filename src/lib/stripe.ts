@@ -49,16 +49,23 @@ export async function ensureStripeAccount(b: Business, email: string) {
   });
   const db = createAdminClient();
   // Only set it if nobody else did in the meantime (double tap).
-  const { data } = await db
+  const { data, error } = await db
     .from("businesses")
     .update({ stripe_account_id: account.id, stripe_payments_status: "pending" })
     .eq("id", b.id)
     .is("stripe_account_id", null)
     .select("stripe_account_id")
     .maybeSingle();
+  if (error) throw new Error(dbHint(error.message));
   if (data?.stripe_account_id) return data.stripe_account_id as string;
-  const { data: again } = await db.from("businesses").select("stripe_account_id").eq("id", b.id).single();
-  return again!.stripe_account_id as string;
+  const { data: again, error: readError } = await db.from("businesses").select("stripe_account_id").eq("id", b.id).maybeSingle();
+  if (readError || !again?.stripe_account_id) throw new Error(dbHint(readError?.message ?? "the shop wasn't found with the secret key"));
+  return again.stripe_account_id as string;
+}
+
+/** Database errors here almost always mean the server key in Vercel is wrong. */
+function dbHint(msg: string) {
+  return `SideKick couldn't save your Stripe account (${msg}). Check that SUPABASE_SECRET_KEY in Vercel is the Supabase secret key (starts with sb_secret_), then redeploy.`;
 }
 
 export async function onboardingLink(accountId: string, siteUrl: string) {

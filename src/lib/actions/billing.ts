@@ -76,7 +76,7 @@ export async function connectStripeAction() {
     console.error("stripe connect failed", e);
     // Show Stripe's own reason (e.g. Connect not finished on the platform), never a key.
     const reason = e instanceof Error && e.message ? e.message.replace(/(sk|rk)_(test|live)_\w+/g, "[key]").slice(0, 300) : "";
-    redirect(`/app/setup?payerr=${encodeURIComponent(reason ? `Stripe said: ${reason}` : "Couldn't open Stripe. Try again in a minute.")}#pay`);
+    redirect(`/app/setup?payerr=${encodeURIComponent(reason ? (reason.startsWith("SideKick") ? reason : `Stripe said: ${reason}`) : "Couldn't open Stripe. Try again in a minute.")}#pay`);
   }
   redirect(url!);
 }
