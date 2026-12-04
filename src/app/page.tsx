@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import Image from "next/image";
 import { Pricing } from "@/components/Pricing";
 
@@ -6,9 +7,7 @@ export default function Home() {
   return (
     <div className="app landing">
       <header className="top">
-        <Link href="/" className="logo" aria-label="SideKick home">
-          <Image src="/brand/logo.png" alt="SideKick" width={112} height={42} priority />
-        </Link>
+        <Logo />
         <span className="sp" />
         <Link href="/login" className="btn ghost sm">Sign in</Link>
       </header>
@@ -19,7 +18,7 @@ export default function Home() {
             Online booking for barbers, stylists and every appointment pro. One flat monthly price. We never take a percentage from you or your clients.
           </p>
           <Link href="/signup" className="btn mt16">Start free</Link>
-          <Image className="mascot" src="/brand/mark.png" alt="" width={170} height={170} />
+          <Image className="mascot" src="/brand/app-icon.png" alt="" width={150} height={150} />
         </section>
         <section className="pad">
           <h2 style={{ margin: "4px 0 12px" }}>Everything you need to stay booked</h2>
