@@ -65,7 +65,9 @@ export async function ensureStripeAccount(b: Business, email: string) {
 
 /** Stripe's own reason for a failure, safe to show (keys scrubbed). */
 export function stripeReason(e: unknown) {
-  const m = e instanceof Error ? e.message : "";
+  const err = e as { message?: string; code?: string; type?: string; raw?: { message?: string } } | null;
+  const parts = [err?.message || err?.raw?.message, err?.code, err?.type].filter(Boolean);
+  const m = parts.length ? parts.join(" / ") : String(e ?? "unknown error");
   return m.replace(/(sk|rk|whsec)_(test|live)?_?\w+/g, "[key]").slice(0, 300);
 }
 
