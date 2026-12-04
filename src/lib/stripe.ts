@@ -136,17 +136,25 @@ function amountFor(plan: PlanId | "extra_chair", period: Period) {
   return dollars * 100;
 }
 
+/** Stripe tax code: Software as a service, business use. */
+const SAAS_TAX_CODE = "txcd_10103001";
+
 export async function ensurePrice(plan: PlanId | "extra_chair", period: Period) {
   const key = lookupKey(plan, period);
   const amount = amountFor(plan, period);
   const s = stripe();
-  const found = await s.prices.list({ lookup_keys: [key], active: true, limit: 1 });
+  const found = await s.prices.list({ lookup_keys: [key], active: true, limit: 1, expand: ["data.product"] });
   const existing = found.data[0];
+  if (existing) {
+    // Older products were made without a tax code, which Stripe Tax / Managed Payments require.
+    const p = existing.product as Stripe.Product;
+    if (typeof p === "object" && !p.tax_code) await s.products.update(p.id, { tax_code: SAAS_TAX_CODE });
+  }
   if (existing && existing.unit_amount === amount) return existing.id;
   // Price changed in plans.ts (or first run): make a new price and move the lookup key to it.
   const product = existing
     ? (typeof existing.product === "string" ? existing.product : existing.product.id)
-    : (await s.products.create({ name: PRODUCT_NAMES[plan], metadata: { sidekick_plan: plan } })).id;
+    : (await s.products.create({ name: PRODUCT_NAMES[plan], tax_code: SAAS_TAX_CODE, metadata: { sidekick_plan: plan } })).id;
   const price = await s.prices.create({
     product,
     currency: "usd",
