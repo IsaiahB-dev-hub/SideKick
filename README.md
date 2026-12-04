@@ -11,7 +11,7 @@ SideKick is a mobile-first booking app for barbers, stylists and any appointment
 - Next.js 16 (App Router, server actions), React 19, TypeScript. Installable as a PWA.
 - Supabase: Postgres, auth, row level security. Schema in `supabase/migrations`.
 - Hosted on Vercel.
-- Next: Stripe Connect + Billing, Twilio SMS, ManyChat External Request webhooks.
+- Next: Stripe Connect + Billing, Twilio SMS, and a connection to the pro's own ManyChat account (External Request webhooks). ManyChat is not bundled; pros bring their own ManyChat plan.
 
 ## Layout
 

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
 
-const PLANS = [
+type Plan = { name: string; price: number; blurb: string; feats: string[]; note?: string; on?: boolean; plus?: boolean };
+
+const PLANS: Plan[] = [
   { name: "Solo", price: 19, blurb: "Everything one pro needs to fill the chair.", feats: ["Your own booking link and QR", "Calendar, clients and notes", "Deposits and no-show fees", "Text reminders"] },
-  { name: "Pro", price: 39, blurb: "Turn Instagram and Facebook DMs into bookings.", feats: ["Everything in Solo", "DM auto-replies (ManyChat)", "Comment-to-DM booking", "Gap filler and rebooking nudges"], on: true },
+  { name: "Pro", price: 39, blurb: "Turn Instagram and Facebook DMs into bookings.", feats: ["Everything in Solo", "DM auto-replies that connect to your own ManyChat account", "Comment-to-DM booking (through your ManyChat)", "Gap filler and rebooking nudges"], note: "ManyChat is a separate service with its own plan. SideKick plugs into it.", on: true },
   { name: "Shop", price: 59, blurb: "For a shop with several chairs.", feats: ["Everything in Pro", "Multiple pros on one page", "Chair rent or commission tracking"], plus: true },
 ];
 
@@ -38,6 +40,7 @@ export default function Home() {
                 <div className="big2">${p.price}{p.plus ? "+" : ""}<small> / month</small></div>
                 <p className="mut sm">{p.blurb}</p>
                 <ul className="feat">{p.feats.map((f) => <li key={f}>{f}</li>)}</ul>
+                {p.note && <p className="mut sm mt8">{p.note}</p>}
               </div>
             ))}
           </div>
