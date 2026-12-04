@@ -13,6 +13,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { billingPortalAction, connectStripeAction, subscribeAction } from "@/lib/actions/billing";
 import { PlanPicker } from "@/components/PlanPicker";
 import type { Business } from "@/lib/types";
+import { ThemePicker } from "@/components/ThemePicker";
 
 export const metadata: Metadata = { title: "Setup" };
 
@@ -67,6 +68,10 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <Section title="Photos">
         <p className="sm mut" style={{ margin: 0 }}>Add a profile photo and pictures of your work. They show on your booking page, and clients can tap &ldquo;Book this look&rdquo;.</p>
         <Link className="btn sm mt8" href="/app/photos">Manage photos</Link>
+      </Section>
+      <Section title="Appearance">
+        <ThemePicker />
+        <p className="sm mut mt8" style={{ margin: "8px 0 0" }}>Your booking page follows each client&rsquo;s own phone setting.</p>
       </Section>
       <Section title="Your shop" edit="shop">
         <div className="sm">{b.business_name} · {b.pro_name}</div>
