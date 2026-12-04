@@ -1,0 +1,79 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { requireBusiness } from "@/lib/data";
+import { siteUrl } from "@/lib/env";
+import { PLANS, type PlanId } from "@/lib/plans";
+import { ensurePrice, ensureStripeAccount, isStripeConfigured, onboardingLink, portalConfiguration, stripe, type Period } from "@/lib/stripe";
+
+const NOT_READY = "Billing isn't switched on yet. Add your Stripe keys first (SETUP.md, Stripe section).";
+
+/** Sends the pro to Stripe Checkout to start (or switch to) a SideKick plan. */
+export async function subscribeAction(form: FormData) {
+  const { user, business: b } = await requireBusiness();
+  if (!isStripeConfigured) redirect(`/app/setup?err=${encodeURIComponent(NOT_READY)}`);
+  const planId = String(form.get("plan") ?? "") as PlanId;
+  const plan = PLANS.find((p) => p.id === planId);
+  if (!plan) redirect("/app/setup");
+  const period: Period = plan.monthly === null || form.get("period") === "yearly" ? "yearly" : "monthly";
+  const chairs = Math.min(50, Math.max(1, Math.round(Number(form.get("chairs")) || 1)));
+  if (b.stripe_subscription_id && ["active", "trialing", "past_due"].includes(b.subscription_status)) {
+    // Already subscribed: changes happen in the billing portal so nobody pays twice.
+    await billingPortalAction();
+  }
+
+  let url: string | null = null;
+  try {
+    const account = await ensureStripeAccount(b, user.email ?? "");
+    const items = [{ price: await ensurePrice(plan.id, period), quantity: 1 }];
+    if (plan.extraChair && chairs > plan.extraChair.included) {
+      items.push({ price: await ensurePrice("extra_chair", period), quantity: chairs - plan.extraChair.included });
+    }
+    const session = await stripe().checkout.sessions.create({
+      mode: "subscription",
+      customer_account: account,
+      line_items: items,
+      allow_promotion_codes: true,
+      subscription_data: { metadata: { business_id: b.id, plan: plan.id } },
+      metadata: { kind: "subscription", business_id: b.id },
+      success_url: `${siteUrl()}/app/setup?billing=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${siteUrl()}/app/setup`,
+    });
+    url = session.url;
+  } catch (e) {
+    console.error("subscribe failed", e);
+  }
+  redirect(url ?? `/app/setup?err=${encodeURIComponent("Couldn't open checkout. Try again in a minute.")}`);
+}
+
+/** Opens Stripe's billing page where the pro can change plan, update their card or cancel. */
+export async function billingPortalAction() {
+  const { business: b } = await requireBusiness();
+  if (!isStripeConfigured || !b.stripe_account_id) redirect("/app/setup");
+  let url: string | null = null;
+  try {
+    const session = await stripe().billingPortal.sessions.create({
+      customer_account: b.stripe_account_id,
+      configuration: await portalConfiguration(),
+      return_url: `${siteUrl()}/app/setup`,
+    });
+    url = session.url;
+  } catch (e) {
+    console.error("portal failed", e);
+  }
+  redirect(url ?? `/app/setup?err=${encodeURIComponent("Couldn't open billing. Try again in a minute.")}`);
+}
+
+/** Starts or continues Stripe onboarding so the pro can take deposits. */
+export async function connectStripeAction() {
+  const { user, business } = await requireBusiness();
+  if (!isStripeConfigured) redirect(`/app/setup?err=${encodeURIComponent(NOT_READY)}`);
+  let url: string | null = null;
+  try {
+    const account = await ensureStripeAccount(business, user.email ?? "");
+    url = await onboardingLink(account, siteUrl());
+  } catch (e) {
+    console.error("stripe connect failed", e);
+  }
+  redirect(url ?? `/app/setup?err=${encodeURIComponent("Couldn't open Stripe. Try again in a minute.")}`);
+}

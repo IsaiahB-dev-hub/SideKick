@@ -6,6 +6,8 @@ import { requireBusiness } from "@/lib/data";
 import { findOrCreateClient } from "@/lib/booking";
 import { dollarsToCents } from "@/lib/money";
 import { fromHHMM, isDay, zonedToUtc } from "@/lib/time";
+import { chargeNoShow, keepDeposit, refundDeposit } from "@/lib/payments";
+import type { Appointment } from "@/lib/types";
 
 function back(form: FormData, extra: Record<string, string> = {}) {
   const p = new URLSearchParams();
@@ -26,11 +28,41 @@ export async function setStatusAction(form: FormData) {
   const id = String(form.get("id") ?? "");
   const status = String(form.get("status") ?? "");
   if (!["booked", "done", "no_show", "cancelled"].includes(status)) redirect(back(form));
+  const { data: before } = await supabase.from("appointments").select("*").eq("id", id).eq("business_id", business.id).maybeSingle();
+  if (!before) redirect(back(form));
   const patch: Record<string, unknown> = { status };
   if (status === "done") patch.tip_cents = dollarsToCents(String(form.get("tip") ?? "0"));
   const { error } = await supabase.from("appointments").update(patch).eq("id", id).eq("business_id", business.id);
+  let msg = "";
+  if (!error) {
+    const a = before as Appointment;
+    // You cancelled it, so the client gets their deposit back.
+    if (status === "cancelled" && a.deposit_status === "paid") {
+      const r = await refundDeposit(a, business);
+      msg = r.ok ? "Cancelled. The deposit was refunded." : "Cancelled, but the refund didn't go through. Refund it in Stripe.";
+    }
+    if (status === "no_show" && a.status !== "no_show") {
+      if (business.auto_charge_no_show) msg = (await chargeNoShow(a, business)).message;
+      else {
+        await keepDeposit(a);
+        msg = a.deposit_status === "paid" ? "Marked no-show. The deposit is kept." : "";
+      }
+    }
+  }
   revalidatePath("/app", "layout");
-  redirect(back(form, error ? { err: error.code === "23P01" ? TAKEN : "Couldn't update that booking." } : {}));
+  const extra: Record<string, string> = error ? { err: error.code === "23P01" ? TAKEN : "Couldn't update that booking." } : {};
+  if (msg) Object.assign(extra, { appt: id, msg });
+  redirect(back(form, extra));
+}
+
+export async function chargeNoShowAction(form: FormData) {
+  const { supabase, business } = await requireBusiness();
+  const id = String(form.get("id") ?? "");
+  const { data: a } = await supabase.from("appointments").select("*").eq("id", id).eq("business_id", business.id).maybeSingle();
+  if (!a || a.status !== "no_show") redirect(back(form));
+  const r = await chargeNoShow(a as Appointment, business);
+  revalidatePath("/app", "layout");
+  redirect(back(form, { appt: id, msg: r.message }));
 }
 
 export async function moveAppointmentAction(form: FormData) {

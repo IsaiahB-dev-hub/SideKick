@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { availability, hoursUntil, loadByToken } from "@/lib/booking";
+import { finalizeCheckout, releaseHold } from "@/lib/payments";
 import { cancelAction, rescheduleAction } from "@/lib/actions/book";
 import { SlotPicker } from "@/components/SlotPicker";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -11,14 +12,25 @@ import { fmtDay, fmtTime, isDay, weekdayOf, zonedParts } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Your booking", robots: { index: false } };
 
-type Search = { new?: string; moved?: string; cancelled?: string; err?: string; pick?: string; day?: string; time?: string };
+type Search = { new?: string; moved?: string; cancelled?: string; err?: string; pick?: string; day?: string; time?: string; paid?: string; session_id?: string; checkout?: string };
 
 export default async function ManageBooking({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<Search> }) {
   const { token } = await params;
   const sp = await searchParams;
   if (!isSupabaseConfigured) notFound();
-  const r = await loadByToken(token);
+  let r = await loadByToken(token);
   if (!r) notFound();
+  // Coming back from Stripe Checkout: confirm the payment, or let go of the held time.
+  if (r.appt.status === "pending" && r.pb.business.stripe_account_id) {
+    if (sp.session_id && sp.session_id === r.appt.stripe_checkout_session_id) {
+      // Use what finalize returns: re-reading here would get Next's memoized (stale) response.
+      const updated = await finalizeCheckout(sp.session_id, r.pb.business.stripe_account_id);
+      if (updated) r = { ...r, appt: { ...r.appt, ...updated } };
+    } else if (sp.checkout === "cancelled") {
+      await releaseHold(r.appt.id);
+      r = { ...r, appt: { ...r.appt, status: "cancelled" } };
+    }
+  }
   const { appt, pb } = r;
   const b = pb.business;
   const tz = b.timezone;
@@ -73,13 +85,37 @@ export default async function ManageBooking({ params, searchParams }: { params: 
     );
   }
 
-  const headline =
-    appt.status === "cancelled" ? "Booking cancelled" : sp.moved ? "You’re moved" : appt.status === "booked" ? (sp.new ? "You’re booked" : "Your booking") : "Your booking";
+  if (appt.status === "pending") {
+    return (
+      <div className="app">
+        <main className="pad">
+          <h1>Finish paying to book</h1>
+          <p>{appt.service_name} with {pro}<br /><b>{when}</b></p>
+          <p className="mut">Your time is held for a few minutes while you pay. If you closed the payment page, start again.</p>
+          <form action={cancelAction} className="acts">
+            <input type="hidden" name="token" value={token} />
+            <button className="btn ghost block">Start over</button>
+          </form>
+        </main>
+      </div>
+    );
+  }
+
+  const abandoned = appt.status === "cancelled" && sp.checkout === "cancelled";
+  const headline = abandoned
+    ? "Not booked yet"
+    : appt.status === "cancelled"
+      ? "Booking cancelled"
+      : sp.moved
+        ? "You’re moved"
+        : appt.status === "booked" && (sp.new || sp.paid)
+          ? "You’re booked"
+          : "Your booking";
 
   return (
     <div className="app">
       <main className="pad">
-        {appt.status === "booked" && (sp.new || sp.moved) && (
+        {appt.status === "booked" && (sp.new || sp.moved || sp.paid) && (
           <div className="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg></div>
         )}
         <h1>{headline}</h1>
@@ -90,6 +126,11 @@ export default async function ManageBooking({ params, searchParams }: { params: 
           <b style={appt.status === "cancelled" ? { textDecoration: "line-through" } : undefined}>{when}</b>
         </p>
         <p className="mut sm">{b.business_name}{b.city ? `, ${b.city}` : ""} · {money(appt.price_cents)}</p>
+        {abandoned && <p className="mut">You left the payment page, so this time wasn&rsquo;t booked. You can pick a time again.</p>}
+        {appt.deposit_status === "paid" && <p className="good">{money(appt.deposit_cents)} deposit paid. It comes off your total.</p>}
+        {appt.status === "booked" && appt.deposit_status !== "paid" && appt.card_saved && <p className="good">Card saved. You won&rsquo;t be charged unless you miss your appointment.</p>}
+        {appt.deposit_status === "refunded" && <p className="good">Your {money(appt.deposit_cents)} deposit was refunded. It can take 5 to 10 days to show up.</p>}
+        {appt.deposit_status === "kept" && <p className="mut">The {money(appt.deposit_cents)} deposit was kept because this was inside the {b.cancel_window_hours}-hour window.</p>}
 
         {live && (
           <>
@@ -98,6 +139,7 @@ export default async function ManageBooking({ params, searchParams }: { params: 
                 {free
                   ? `Free to change until ${b.cancel_window_hours} hours before your appointment.`
                   : `You're inside the ${b.cancel_window_hours}-hour window. To move it, ${b.phone ? `text ${b.phone}` : "contact the shop"}.`}
+                {appt.deposit_status === "paid" && (free ? " Cancel before then and your deposit comes back." : " If you cancel now, the deposit is kept.")}
               </p>
             </div>
             <div className="acts">

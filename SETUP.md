@@ -43,7 +43,23 @@ Open the link, tap **Start free**, create your account, and set up your shop. Yo
 
 To add SideKick to a phone's home screen: open it in Safari (iPhone) or Chrome (Android), tap Share, then **Add to Home Screen**.
 
-## 4. Running it on your own computer (optional)
+## 4. Turn on payments (Stripe, test mode first)
+
+SideKick never takes a cut. Clients' deposits and no-show fees go straight into each pro's own Stripe account. Your SideKick plans are billed to your Stripe account. You do not need to create products or prices: SideKick creates them the first time someone subscribes.
+
+1. Run the newest file in `supabase/migrations` in the Supabase SQL Editor (the same way as step 1).
+2. In Stripe, turn on **Test mode** (switch at the top right). Everything below happens in test mode.
+3. Go to **Connect** and click **Get started**. Choose that you're building a platform or marketplace where your users get paid directly. Fill in the platform profile.
+4. Go to **Developers > API keys** and copy the **Secret key** (starts with `sk_test_`). In Vercel > Settings > Environment Variables add `STRIPE_SECRET_KEY` with that value.
+5. Go to **Developers > Webhooks > Add destination**.
+   - Events from **Your account**. Events: `checkout.session.completed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Type: Webhook endpoint. URL: `https://your-domain.com/api/stripe/webhook`. Save, then copy its **Signing secret** into Vercel as `STRIPE_WEBHOOK_SECRET`.
+   - Add a second destination with events from **Connected accounts**. Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `account.updated`. Same URL. Copy its signing secret into Vercel as `STRIPE_CONNECT_WEBHOOK_SECRET`.
+6. In Vercel, go to **Deployments**, open the three dots on the newest one and click **Redeploy**.
+7. Test: sign in to SideKick, open **Setup > Get paid**, click **Connect Stripe** and fill the test form (Stripe shows buttons to use test data). Then book yourself from your booking page and pay with card `4242 4242 4242 4242`, any future date, any CVC.
+
+When you go live, repeat steps 3 to 6 with Test mode off and use the `sk_live_` key.
+
+## 5. Running it on your own computer (optional)
 
 You only need this if you want to try changes before they go online.
 
@@ -62,8 +78,10 @@ Works now:
 - Clients get a private link to reschedule (outside the cancel window) or cancel
 - The database refuses double bookings, even if two people tap the same time at once
 - Installable on a phone home screen
+- Deposits paid at booking (straight to the pro's Stripe), or a saved card when the pro only has a no-show fee
+- Refund on cancel outside the window, deposit kept inside it, one-tap no-show fee charge
+- SideKick plans: monthly or yearly, extra Shop chairs, Elite, and a Stripe billing page to change or cancel
 
 Coming next, in this order:
-1. **Stripe**: deposits and no-show fees for clients (Stripe Connect), and your monthly plans for pros (Stripe Billing). Deposits are shown on the booking page but not charged yet.
-2. **Twilio**: confirmation and reminder texts.
-3. **ManyChat connection**: on the Pro plan, SideKick connects to the pro's own ManyChat account for DM auto-replies and comment-to-DM booking. ManyChat itself is a separate subscription the pro pays ManyChat for.
+1. **Twilio**: confirmation and reminder texts.
+2. **ManyChat connection**: on the Pro plan, SideKick connects to the pro's own ManyChat account for DM auto-replies and comment-to-DM booking. ManyChat itself is a separate subscription the pro pays ManyChat for.

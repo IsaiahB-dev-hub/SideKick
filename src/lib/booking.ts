@@ -5,7 +5,9 @@ import { clipToDay, openSlots, type Interval } from "@/lib/availability";
 import { addDays, zonedParts, zonedToUtc } from "@/lib/time";
 
 import { digitsOnly } from "@/lib/text";
-import { hoursMap, type Business, type HoursMap, type Service } from "@/lib/types";
+import { hoursMap, type Appointment, type Business, type HoursMap, type Service } from "@/lib/types";
+import { HOLD_MINUTES, keepDeposit, paymentPlan, refundDeposit, releaseHold, startCheckout } from "@/lib/payments";
+import { siteUrl } from "@/lib/env";
 
 /** How far ahead clients can book, and how soon. */
 export const BOOKING_DAYS = 21;
@@ -30,9 +32,9 @@ async function loadBusy(db: SupabaseClient, businessId: string, fromMs: number, 
   const to = new Date(toMs).toISOString();
   let q = db
     .from("appointments")
-    .select("id, starts_at, blocked_until")
+    .select("id, starts_at, blocked_until, status, hold_expires_at")
     .eq("business_id", businessId)
-    .in("status", ["booked", "done"])
+    .in("status", ["pending", "booked", "done"])
     .lt("starts_at", to)
     .gt("blocked_until", from);
   if (excludeId) q = q.neq("id", excludeId);
@@ -41,7 +43,10 @@ async function loadBusy(db: SupabaseClient, businessId: string, fromMs: number, 
     db.from("time_blocks").select("starts_at, ends_at").eq("business_id", businessId).lt("starts_at", to).gt("ends_at", from),
   ]);
   return {
-    appts: (appts ?? []).map((a) => ({ s: Date.parse(a.starts_at), e: Date.parse(a.blocked_until) })),
+    appts: (appts ?? [])
+      // A checkout that was never finished stops holding its time.
+      .filter((a) => a.status !== "pending" || !a.hold_expires_at || Date.parse(a.hold_expires_at) > Date.now())
+      .map((a) => ({ s: Date.parse(a.starts_at), e: Date.parse(a.blocked_until) })),
     blocks: (blocks ?? []).map((b) => ({ s: Date.parse(b.starts_at), e: Date.parse(b.ends_at) })),
   };
 }
@@ -87,7 +92,7 @@ async function slotIsOpen(pb: PublicBusiness, durationMin: number, day: string, 
   return openSlots(dayInput(pb.business, pb.hours, durationMin, day, busy, now)).includes(minutes);
 }
 
-export type BookResult = { ok: true; token: string } | { ok: false; error: string; taken?: boolean };
+export type BookResult = { ok: true; token: string; checkoutUrl?: string } | { ok: false; error: string; taken?: boolean };
 
 const TAKEN = "Someone just took that time. Pick another.";
 
@@ -110,6 +115,8 @@ export async function bookOnline(input: {
 
   const db = createAdminClient();
   const b = pb.business;
+  await db.rpc("release_expired_holds", { bid: b.id });
+  const pay = paymentPlan(b, svc.price_cents);
   const client = await findOrCreateClient(db, b.id, input.name, input.phone, input.email, input.note);
   if (!client) return { ok: false, error: "Couldn't save your details. Try again." };
 
@@ -127,18 +134,37 @@ export async function bookOnline(input: {
       ends_at: endsAt.toISOString(),
       blocked_until: blockedUntil.toISOString(),
       price_cents: svc.price_cents,
-      // Recorded now; it's collected once Stripe is connected.
-      deposit_cents: 0,
-      status: "booked",
+      deposit_cents: pay.depositCents,
+      deposit_status: pay.mode === "payment" ? "pending" : "none",
+      // With a deposit or saved card, the time is held until checkout finishes.
+      status: pay.mode ? "pending" : "booked",
+      hold_expires_at: pay.mode ? new Date(Date.now() + HOLD_MINUTES * 60e3).toISOString() : null,
       source: input.source ?? "online",
       client_note: input.note.slice(0, 500),
     })
-    .select("manage_token")
+    .select("id, manage_token")
     .single();
   if (error) {
     if (client.created) await db.from("clients").delete().eq("id", client.id);
     if (error.code === "23P01") return { ok: false, error: TAKEN, taken: true };
     return { ok: false, error: "Couldn't book that. Try again." };
+  }
+  if (pay.mode) {
+    try {
+      const checkoutUrl = await startCheckout({
+        business: b,
+        service: svc,
+        appointment: { id: data.id, manage_token: data.manage_token },
+        plan: pay,
+        client: { name: input.name, phone: input.phone, email: input.email },
+        siteUrl: siteUrl(),
+      });
+      return { ok: true, token: data.manage_token as string, checkoutUrl };
+    } catch (e) {
+      console.error("checkout failed", e);
+      await db.from("appointments").delete().eq("id", data.id);
+      return { ok: false, error: "Card payments aren't working right now. Try again in a minute, or contact the shop." };
+    }
   }
   return { ok: true, token: data.manage_token as string };
 }
@@ -184,13 +210,26 @@ export function hoursUntil(startsAt: string, now = Date.now()) {
   return (Date.parse(startsAt) - now) / 3600e3;
 }
 
-export async function cancelByToken(token: string): Promise<{ ok: boolean; error?: string }> {
+export async function cancelByToken(token: string): Promise<{ ok: boolean; error?: string; depositKept?: boolean; refunded?: boolean }> {
   const r = await loadByToken(token);
+  if (r?.appt.status === "pending") {
+    await releaseHold(r.appt.id);
+    return { ok: true };
+  }
   if (!r || r.appt.status !== "booked") return { ok: false, error: "This booking can't be changed anymore." };
   if (hoursUntil(r.appt.starts_at) < 0) return { ok: false, error: "This appointment has already started." };
   const db = createAdminClient();
   const { error } = await db.from("appointments").update({ status: "cancelled" }).eq("id", r.appt.id).eq("status", "booked");
-  return error ? { ok: false, error: "Couldn't cancel. Try again." } : { ok: true };
+  if (error) return { ok: false, error: "Couldn't cancel. Try again." };
+  const appt = r.appt as Appointment;
+  if (appt.deposit_status !== "paid") return { ok: true };
+  // Outside the free-cancel window the deposit comes back. Inside it, the shop keeps it.
+  if (hoursUntil(appt.starts_at) >= r.pb.business.cancel_window_hours) {
+    await refundDeposit(appt, r.pb.business);
+    return { ok: true, refunded: true };
+  }
+  await keepDeposit(appt);
+  return { ok: true, depositKept: true };
 }
 
 export async function rescheduleByToken(token: string, day: string, minutes: number): Promise<{ ok: boolean; error?: string }> {

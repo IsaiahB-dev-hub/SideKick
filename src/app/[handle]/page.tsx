@@ -3,10 +3,12 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { availability, loadPublicBusiness } from "@/lib/booking";
+import { paymentPlan } from "@/lib/payments";
 import { bookAction } from "@/lib/actions/book";
 import { SlotPicker } from "@/components/SlotPicker";
 import { isSupabaseConfigured } from "@/lib/env";
-import { money, depositFor } from "@/lib/money";
+import { money } from "@/lib/money";
+import { canTakePayments } from "@/lib/stripe";
 import { firstName, initials } from "@/lib/text";
 import { fmtDay, fmtDuration, fmtTime, isDay, weekdayOf } from "@/lib/time";
 import { policyText } from "@/lib/types";
@@ -29,6 +31,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const pb = await loadPublicBusiness(handle);
   if (!pb) notFound();
   const { business: b, services } = pb;
+  // Only promise deposits once the pro can actually take card payments.
+  const policy = policyText(canTakePayments(b) ? b : { ...b, deposit_value: 0 });
   const pro = firstName(b.pro_name);
   const svc = services.find((s) => s.id === sp.service);
   const base = `/${b.handle}`;
@@ -47,7 +51,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           {services.length ? (
             <div className="list">
               {services.map((s) => {
-                const dep = depositFor(s.price_cents, b);
+                const dep = paymentPlan(b, s.price_cents).depositCents;
                 return (
                   <Link key={s.id} className="svc" href={`${base}?service=${s.id}`}>
                     <span><b>{s.name}</b><span className="mut sm">{fmtDuration(s.duration_min)}{dep ? ` · ${money(dep)} deposit` : ""}</span></span>
@@ -59,7 +63,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           ) : (
             <p className="mut">No services listed yet.</p>
           )}
-          <div className="card mt16"><b>Booking policy</b><p className="sm mut">{policyText(b)}</p></div>
+          <div className="card mt16"><b>Booking policy</b><p className="sm mut">{policy}</p></div>
           {b.phone && <p className="mut sm mt16">Questions? Call or text <a href={`tel:${b.phone}`}>{b.phone}</a>.</p>}
           <div className="foot"><Image src="/brand/mark.png" alt="" width={56} height={56} /></div>
           <p className="foot mut" style={{ marginTop: 0 }}>Booked with SideKick. No account needed and no booking fee. The price you see is the price you pay {pro}.</p>
@@ -98,7 +102,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   }
 
   // Step 3: details and confirm
-  const dep = depositFor(svc.price_cents, b);
+  const pay = paymentPlan(b, svc.price_cents);
+  const dep = pay.depositCents;
   return (
     <div className="app">
       <main className="pad">
@@ -122,12 +127,14 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <div className="card mt16">
             <div className="ledger">
               <span>{svc.name}</span><b>{money(svc.price_cents)}</b>
-              {dep > 0 && (<><span className="mut">Deposit</span><b className="mut">Not charged yet</b></>)}
+              {dep > 0 && (<><span>Deposit today</span><b>{money(dep)}</b><span className="mut">Due at your appointment</span><b className="mut">{money(svc.price_cents - dep)} + tip</b></>)}
               <span>Booking fee</span><b>$0</b>
             </div>
           </div>
-          <p className="sm mut mt16">{policyText(b)}</p>
-          <button className="btn block mt16">Confirm booking</button>
+          <p className="sm mut mt16">{policy}</p>
+          {pay.mode === "setup" && <p className="sm mt16">Next you&rsquo;ll save a card with Stripe to hold your spot. You won&rsquo;t be charged unless you miss your appointment.</p>}
+          {pay.mode === "payment" && <p className="sm mt16">Next you&rsquo;ll pay the {money(dep)} deposit securely with Stripe.</p>}
+          <button className="btn block mt16">{pay.mode === "payment" ? `Pay ${money(dep)} deposit` : pay.mode === "setup" ? "Continue to save card" : "Confirm booking"}</button>
         </form>
       </main>
     </div>
