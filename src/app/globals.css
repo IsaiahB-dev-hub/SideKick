@@ -293,6 +293,23 @@ details.member .pill{margin-left:8px}
 .svc.barber .go{font-weight:700;font-size:14px;color:var(--acc);white-space:nowrap}
 .money-team td:nth-child(2){color:var(--ink);font-weight:400}
 .svc.barber>.bav{flex:0 0 48px;display:grid}
+/* Owner dashboard (/admin) */
+.admin{max-width:1100px;margin:0 auto;min-height:100vh;background:var(--bg);border-inline:1px solid var(--edge)}
+.admin .mstats.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.admin .mstats b.mint{color:var(--mint)}
+.admin .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.admin .mbars.wk8{grid-template-columns:repeat(8,1fr);height:150px}
+.admin .mbar .d{font-size:11px;white-space:nowrap}
+.admin .kv{display:flex;margin:0;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.admin .kv:last-child{border-bottom:0}
+.admin .cmp.adm td:nth-child(2){color:inherit;font-weight:400;white-space:normal}
+.admin .funnel{padding:8px 0}
+.admin .funnel .row{flex-wrap:nowrap;font-size:14px}
+.admin .fb{display:block;height:8px;border-radius:4px;background:var(--mint);margin-top:6px}
+.admin .scroll-x{overflow-x:auto;padding:0}
+.admin .shops{min-width:760px}
+.admin .shops td a{color:var(--ink);font-weight:700}
+@media (max-width:760px){.admin .mstats.k4{grid-template-columns:1fr 1fr}.admin .cols{grid-template-columns:1fr}}
 .legal{max-width:720px;margin:0 auto;line-height:1.55}
 .legal h2{font-size:21px;margin:26px 0 6px}
 .legal p,.legal li{font-size:15px}
