@@ -33,14 +33,17 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   if (password.length < 8) return { error: "Use at least 8 characters for your password." };
   const h = await headers();
   const origin = h.get("origin") || siteUrl();
+  // Barbers joining a shop come back to their join link; everyone else sets up their shop.
+  const nextRaw = String(form.get("next") ?? "");
+  const next = /^\/join\/[a-f0-9]{48}$/.test(nextRaw) ? nextRaw : "/onboarding";
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${origin}/auth/callback?next=/onboarding` },
+    options: { emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}` },
   });
   if (error) return { error: error.message };
-  if (data.session) redirect("/onboarding");
+  if (data.session) redirect(next);
   return { message: `Almost there. We sent a confirm link to ${email}. Open it on this device to finish.` };
 }
 

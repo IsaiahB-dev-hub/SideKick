@@ -1,18 +1,31 @@
 import "server-only";
 import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { canTakePayments, stripe } from "@/lib/stripe";
+import { canTakePayments, isStripeConfigured, stripe } from "@/lib/stripe";
 import { depositFor } from "@/lib/money";
-import type { Appointment, Business, Service } from "@/lib/types";
+import type { Appointment, Business, Service, Staff } from "@/lib/types";
 
 /** How long a time slot stays held while the client pays. Stripe's minimum checkout life is 30 minutes. */
 export const HOLD_MINUTES = 30;
 
 export type PaymentPlan = { mode: "payment" | "setup" | null; depositCents: number };
 
+/** A Stripe account that can be paid: the shop's or one barber's (same two fields on both). */
+export type Payee = Pick<Business, "stripe_account_id" | "stripe_payments_status">;
+
+/**
+ * Whose Stripe account takes this barber's deposits and no-show fees.
+ * The owner always uses the shop's account. Other barbers use their own,
+ * unless the owner set the shop to collect everything.
+ */
+export function payeeFor(b: Business, staff: Pick<Staff, "role" | "stripe_account_id" | "stripe_payments_status"> | null | undefined): Payee {
+  if (!staff || staff.role === "owner" || b.payments_mode === "shop") return b;
+  return staff;
+}
+
 /** What a client has to do at booking: pay a deposit, save a card, or nothing. */
-export function paymentPlan(b: Business, priceCents: number): PaymentPlan {
-  if (!canTakePayments(b)) return { mode: null, depositCents: 0 };
+export function paymentPlan(b: Business, priceCents: number, payee: Payee = b): PaymentPlan {
+  if (!canTakePayments(payee)) return { mode: null, depositCents: 0 };
   const dep = depositFor(priceCents, b);
   if (dep >= 50) return { mode: "payment", depositCents: dep }; // Stripe's minimum charge is $0.50
   if (b.card_on_file) return { mode: "setup", depositCents: 0 };
@@ -22,6 +35,7 @@ export function paymentPlan(b: Business, priceCents: number): PaymentPlan {
 /** Starts Stripe Checkout on the pro's own Stripe account (a direct charge: SideKick takes nothing). */
 export async function startCheckout(opts: {
   business: Business;
+  payee: Payee;
   service: Pick<Service, "name">;
   appointment: Pick<Appointment, "id" | "manage_token">;
   plan: PaymentPlan;
@@ -29,7 +43,8 @@ export async function startCheckout(opts: {
   siteUrl: string;
 }) {
   const { business: b, appointment: a, plan, client, siteUrl } = opts;
-  const acct = { stripeAccount: b.stripe_account_id! };
+  const accountId = opts.payee.stripe_account_id!;
+  const acct = { stripeAccount: accountId };
   const s = stripe();
   const customer = await s.customers.create(
     { name: client.name, phone: client.phone || undefined, email: client.email || undefined, metadata: { sidekick_appointment: a.id } },
@@ -65,7 +80,7 @@ export async function startCheckout(opts: {
         );
   await createAdminClient()
     .from("appointments")
-    .update({ stripe_checkout_session_id: session.id, stripe_customer_id: customer.id })
+    .update({ stripe_checkout_session_id: session.id, stripe_customer_id: customer.id, stripe_account_id: accountId })
     .eq("id", a.id);
   return session.url!;
 }
@@ -110,10 +125,16 @@ export async function releaseHold(appointmentId: string) {
   await createAdminClient().from("appointments").update({ status: "cancelled", deposit_status: "none" }).eq("id", appointmentId).eq("status", "pending");
 }
 
+/** The Stripe account that took this booking's payment (older bookings: the shop's). */
+function accountOf(a: Pick<Appointment, "stripe_account_id">, b: Pick<Business, "stripe_account_id">) {
+  return a.stripe_account_id ?? b.stripe_account_id;
+}
+
 export async function refundDeposit(a: Appointment, b: Pick<Business, "stripe_account_id">) {
-  if (a.deposit_status !== "paid" || !a.stripe_payment_intent_id || !b.stripe_account_id) return { ok: true };
+  const account = accountOf(a, b);
+  if (a.deposit_status !== "paid" || !a.stripe_payment_intent_id || !account) return { ok: true };
   try {
-    await stripe().refunds.create({ payment_intent: a.stripe_payment_intent_id }, { stripeAccount: b.stripe_account_id });
+    await stripe().refunds.create({ payment_intent: a.stripe_payment_intent_id }, { stripeAccount: account });
     await createAdminClient().from("appointments").update({ deposit_status: "refunded" }).eq("id", a.id);
     return { ok: true };
   } catch (e) {
@@ -145,7 +166,8 @@ export async function chargeNoShow(a: Appointment, b: Business): Promise<{ ok: b
     await db.from("appointments").update({ no_show_charge_status: "not_needed", fee_cents: kept }).eq("id", a.id);
     return { ok: true, message: kept ? "Deposit kept as the no-show fee." : "No fee to charge." };
   }
-  if (!a.stripe_payment_method_id || !a.stripe_customer_id || !b.stripe_account_id || !canTakePayments(b)) {
+  const account = accountOf(a, b);
+  if (!a.stripe_payment_method_id || !a.stripe_customer_id || !account || !isStripeConfigured) {
     await db.from("appointments").update({ fee_cents: kept }).eq("id", a.id);
     return { ok: false, message: "No saved card for this client, so the fee can't be charged." };
   }
@@ -161,7 +183,7 @@ export async function chargeNoShow(a: Appointment, b: Business): Promise<{ ok: b
         description: `No-show fee: ${a.service_name}`,
         metadata: { kind: "no_show", appointment_id: a.id, business_id: b.id },
       },
-      { stripeAccount: b.stripe_account_id, idempotencyKey: `noshow-${a.id}-${a.no_show_charge_status === "failed" ? Date.now() : "first"}` },
+      { stripeAccount: account, idempotencyKey: `noshow-${a.id}-${a.no_show_charge_status === "failed" ? Date.now() : "first"}` },
     );
     const ok = pi.status === "succeeded";
     await db.from("appointments").update({ no_show_charge_status: ok ? "charged" : "failed", fee_cents: kept + (ok ? owed : 0) }).eq("id", a.id);

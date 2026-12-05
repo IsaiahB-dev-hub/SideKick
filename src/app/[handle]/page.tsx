@@ -3,164 +3,83 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { availability, loadPublicBusiness } from "@/lib/booking";
-import { paymentPlan } from "@/lib/payments";
-import { bookAction } from "@/lib/actions/book";
-import { SlotPicker } from "@/components/SlotPicker";
+import { loadPublicBusiness, loadPublicShop } from "@/lib/booking";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { BookingFlow, type BookingSearch } from "@/components/BookingFlow";
 import { isSupabaseConfigured } from "@/lib/env";
 import { money } from "@/lib/money";
-import { canTakePayments } from "@/lib/stripe";
 import { firstName, initials } from "@/lib/text";
-import { fmtDay, fmtDuration, fmtTime, isDay, weekdayOf } from "@/lib/time";
-import { policyText } from "@/lib/types";
 import { photoUrl } from "@/lib/photos";
 
 type Params = { handle: string };
-type Search = { service?: string; day?: string; time?: string; err?: string; name?: string; phone?: string; email?: string; note?: string };
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { handle } = await params;
-  if (!isSupabaseConfigured) return {};
-  const pb = await loadPublicBusiness(handle);
-  if (!pb) return { title: "Not found" };
-  return { title: `Book with ${pb.business.business_name}`, description: `Book online with ${pb.business.pro_name}${pb.business.city ? " in " + pb.business.city : ""}.` };
+  if (!isSupabaseConfigured || !/^[a-z0-9-]{2,30}$/i.test(handle)) return {};
+  const shop = await loadPublicShop(handle);
+  if (!shop) return { title: "Not found" };
+  const b = shop.business;
+  const who = shop.team.length > 1 ? `${shop.team.length} barbers` : b.pro_name;
+  return { title: `Book with ${b.business_name}`, description: `Book online with ${who}${b.city ? " in " + b.city : ""}.` };
 }
 
-export default async function BookingPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Search> }) {
+export default async function ShopPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<BookingSearch> }) {
   const { handle } = await params;
   const sp = await searchParams;
   if (!isSupabaseConfigured || !/^[a-z0-9-]{2,30}$/i.test(handle)) notFound();
-  const pb = await loadPublicBusiness(handle);
-  if (!pb) notFound();
-  const { business: b, services } = pb;
-  const photos = pb.photos ?? [];
-  // Only promise deposits once the pro can actually take card payments.
-  const policy = policyText(canTakePayments(b) ? b : { ...b, deposit_value: 0 });
-  const pro = firstName(b.pro_name);
-  const svc = services.find((s) => s.id === sp.service);
-  const base = `/${b.handle}`;
+  const db = createAdminClient();
+  const shop = await loadPublicShop(handle, db);
+  if (!shop) notFound();
 
-  // Step 1: pick a service
-  if (!svc) {
-    return (
-      <div className="app">
-        <section className="hero">
-          {b.avatar_path ? (
-            <img className="avatar-img" src={photoUrl(b.avatar_path)} alt={b.pro_name} width={72} height={72} />
-          ) : (
-            <div className="av">{initials(b.pro_name)}</div>
-          )}
-          <h1>{b.business_name}</h1>
-          <p>with {b.pro_name}{b.city ? ` · ${b.city}` : ""}</p>
-        </section>
-        <section className="pad">
-          <h2>Services</h2>
-          {services.length ? (
-            <div className="list">
-              {services.map((s) => {
-                const dep = paymentPlan(b, s.price_cents).depositCents;
-                return (
-                  <Link key={s.id} className="svc" href={`${base}?service=${s.id}`}>
-                    <span><b>{s.name}</b><span className="mut sm">{fmtDuration(s.duration_min)}{dep ? ` · ${money(dep)} deposit` : ""}</span></span>
-                    <span className="pr">{money(s.price_cents)}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="mut">No services listed yet.</p>
-          )}
-          {photos.length > 0 && (
-            <>
-              <h2 className="mt24">{pro}&rsquo;s work</h2>
-              <div className="gallery">
-                {photos.map((p) => {
-                  const look = services.find((s) => s.id === p.service_id);
-                  return (
-                    <figure key={p.id}>
-                      <img src={photoUrl(p.path)} alt={p.caption || `Work by ${b.pro_name}`} loading="lazy" />
-                      {look && <Link className="look" href={`${base}?service=${look.id}`}>Book this look</Link>}
-                      {p.caption && <figcaption>{p.caption}</figcaption>}
-                    </figure>
-                  );
-                })}
-              </div>
-            </>
-          )}
-          <div className="card mt16"><b>Booking policy</b><p className="sm mut">{policy}</p></div>
-          {b.phone && <p className="mut sm mt16">Questions? Call or text <a href={`tel:${b.phone}`}>{b.phone}</a>.</p>}
-          <div className="foot"><Image src="/brand/icon-192.png" alt="SideKick" width={44} height={44} /></div>
-          <p className="foot mut" style={{ marginTop: 0 }}>Booked with SideKick. No account needed and no booking fee. The price you see is the price you pay {pro}.</p>
-        </section>
-      </div>
-    );
+  // A solo pro's link goes straight to booking. So does an old link that names a service.
+  if (shop.team.length <= 1 || sp.service) {
+    let slug: string | null = null;
+    if (sp.service && shop.team.length > 1) {
+      const { data } = await db.from("services").select("staff_id").eq("id", sp.service).eq("business_id", shop.business.id).maybeSingle();
+      slug = shop.team.find((t) => t.id === data?.staff_id)?.slug ?? null;
+    }
+    const pb = await loadPublicBusiness(handle, slug, db);
+    if (!pb) notFound();
+    return <BookingFlow pb={pb} sp={sp} />;
   }
 
-  const time = sp.time !== undefined ? Number(sp.time) : NaN;
-  const av = await availability(pb, svc.duration_min);
-  const day = isDay(sp.day) && av.days.includes(sp.day) ? sp.day : av.days.find((d) => av.slots[d].length) ?? av.today;
-  const slotOpen = Number.isInteger(time) && (av.slots[day] ?? []).includes(time);
-
-  // Step 2: pick a time
-  if (!slotOpen) {
-    const closed = new Set(av.days.filter((d) => !pb.hours[weekdayOf(d)]));
-    return (
-      <div className="app">
-        <main className="pad">
-          <Link className="back" href={base}>‹ Back</Link>
-          <h1>Pick a time</h1>
-          <p className="mut">{svc.name} · {fmtDuration(svc.duration_min)} · {money(svc.price_cents)}</p>
-          {sp.err && <p className="err" role="alert">{sp.err}</p>}
-          <SlotPicker
-            days={av.days}
-            slots={av.slots}
-            selected={day}
-            closedDays={closed}
-            dayHref={(d) => `${base}?service=${svc.id}&day=${d}`}
-            slotHref={(t) => `${base}?service=${svc.id}&day=${day}&time=${t}`}
-          />
-          <p className="mut sm mt24">These are live from {pro}&rsquo;s calendar.</p>
-        </main>
-      </div>
-    );
-  }
-
-  // Step 3: details and confirm
-  const pay = paymentPlan(b, svc.price_cents);
-  const dep = pay.depositCents;
+  // Shop page: pick a barber.
+  const b = shop.business;
+  const { data: prices } = await db.from("services").select("staff_id, price_cents").eq("business_id", b.id).eq("active", true);
+  const from = (id: string) => {
+    const p = (prices ?? []).filter((r) => r.staff_id === id).map((r) => r.price_cents as number);
+    return p.length ? Math.min(...p) : null;
+  };
   return (
     <div className="app">
-      <main className="pad">
-        <Link className="back" href={`${base}?service=${svc.id}&day=${day}`}>‹ Back</Link>
-        <h1>Your details</h1>
-        <p className="mut">{svc.name} · {fmtDay(day, { weekday: "long", month: "short", day: "numeric" })} at {fmtTime(time)}</p>
-        {sp.err && <p className="err" role="alert">{sp.err}</p>}
-        <form action={bookAction}>
-          <input type="hidden" name="handle" value={b.handle} />
-          <input type="hidden" name="service" value={svc.id} />
-          <input type="hidden" name="day" value={day} />
-          <input type="hidden" name="time" value={time} />
-          <label className="f" htmlFor="bN">Name</label>
-          <input id="bN" name="name" autoComplete="name" required minLength={2} defaultValue={sp.name} placeholder="First and last name" />
-          <label className="f" htmlFor="bP">Mobile number</label>
-          <input id="bP" name="phone" type="tel" inputMode="tel" autoComplete="tel" required defaultValue={sp.phone} placeholder="For your reminders" />
-          <label className="f" htmlFor="bE">Email (optional)</label>
-          <input id="bE" name="email" type="email" autoComplete="email" defaultValue={sp.email} />
-          <label className="f" htmlFor="bT">Anything {pro} should know? (optional)</label>
-          <textarea id="bT" name="note" maxLength={500} defaultValue={sp.note} placeholder="Same as last time, bring a photo, etc." />
-          <div className="card mt16">
-            <div className="ledger">
-              <span>{svc.name}</span><b>{money(svc.price_cents)}</b>
-              {dep > 0 && (<><span>Deposit today</span><b>{money(dep)}</b><span className="mut">Due at your appointment</span><b className="mut">{money(svc.price_cents - dep)} + tip</b></>)}
-              <span>Booking fee</span><b>$0</b>
-            </div>
-          </div>
-          <p className="sm mut mt16">{policy}</p>
-          {pay.mode === "setup" && <p className="sm mt16">Next you&rsquo;ll save a card with Stripe to hold your spot. You won&rsquo;t be charged unless you miss your appointment.</p>}
-          {pay.mode === "payment" && <p className="sm mt16">Next you&rsquo;ll pay the {money(dep)} deposit securely with Stripe.</p>}
-          <button className="btn block mt16">{pay.mode === "payment" ? `Pay ${money(dep)} deposit` : pay.mode === "setup" ? "Continue to save card" : "Confirm booking"}</button>
-        </form>
-      </main>
+      <section className="hero">
+        {b.avatar_path ? (
+          <img className="avatar-img" src={photoUrl(b.avatar_path)} alt={b.business_name} width={72} height={72} />
+        ) : (
+          <div className="av">{initials(b.business_name)}</div>
+        )}
+        <h1>{b.business_name}</h1>
+        <p>{b.city ? `${b.city} · ` : ""}{shop.team.length} barbers</p>
+      </section>
+      <section className="pad">
+        <h2>Pick your barber</h2>
+        <div className="list">
+          {shop.team.map((t) => {
+            const pic = t.avatar_path ?? (t.role === "owner" ? b.avatar_path : null);
+            const low = from(t.id);
+            return (
+              <Link key={t.id} className="svc barber" href={`/${b.handle}/${t.slug}`}>
+                {pic ? <img className="bav" src={photoUrl(pic)} alt="" width={48} height={48} /> : <span className="bav">{initials(t.name)}</span>}
+                <span className="sp"><b>{t.name}</b><span className="mut sm">{low !== null ? `From ${money(low)}` : "See services"}</span></span>
+                <span className="go">Book {firstName(t.name)} ›</span>
+              </Link>
+            );
+          })}
+        </div>
+        {b.phone && <p className="mut sm mt16">Questions? Call or text <a href={`tel:${b.phone}`}>{b.phone}</a>.</p>}
+        <div className="foot"><Image src="/brand/icon-192.png" alt="SideKick" width={44} height={44} /></div>
+        <p className="foot mut" style={{ marginTop: 0 }}>Booked with SideKick. No account needed and no booking fee.</p>
+      </section>
     </div>
   );
 }

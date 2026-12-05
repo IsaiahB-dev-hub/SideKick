@@ -21,3 +21,10 @@ export function dollarsToCents(v: string | number) {
   const n = typeof v === "number" ? v : Number(String(v).replace(/[^0-9.]/g, ""));
   return Number.isFinite(n) ? Math.max(0, Math.round(n * 100)) : 0;
 }
+
+/** What a barber owes the shop for a stretch of days: rent spread over the days, or commission on services. */
+export function shopCut(t: { pay_model: string; rent_cents: number; rent_period: string; commission_pct: number }, serviceCents: number, days: number) {
+  if (t.pay_model === "commission") return Math.round((serviceCents * t.commission_pct) / 100);
+  if (t.pay_model === "rent") return Math.round(t.rent_period === "week" ? (t.rent_cents * days) / 7 : (t.rent_cents * days * 12) / 365);
+  return 0;
+}

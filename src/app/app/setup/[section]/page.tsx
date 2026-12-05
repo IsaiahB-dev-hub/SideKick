@@ -11,7 +11,9 @@ export default async function EditSection({ params }: { params: Promise<{ sectio
   const { section } = await params;
   const step = SECTIONS[section];
   if (step === undefined) notFound();
-  const { supabase, business } = await requireBusiness();
-  const { services, hours } = await loadServicesAndHours(supabase, business.id);
+  const { supabase, business, me, isOwner } = await requireBusiness();
+  // Barbers edit only their own services and hours.
+  if (!isOwner && section !== "services" && section !== "hours") notFound();
+  const { services, hours } = await loadServicesAndHours(supabase, me.id);
   return <SetupWizard initial={setupFromBusiness(business, services, hours)} siteHost={new URL(siteUrl()).host} editStep={step} />;
 }
