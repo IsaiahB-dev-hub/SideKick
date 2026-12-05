@@ -6,10 +6,16 @@ import { siteUrl } from "@/lib/env";
 
 // ManyChat's External Request calls this when a client DMs the pro.
 // URL: /api/manychat?key=skmc_...   Body: ManyChat's "Full Contact Data" (optional).
-// Optional URL settings: ask=book|price|hours|today, ch=ig|fb, format=fields.
-// The answer is a ManyChat Dynamic Block, which ManyChat sends back in the DM.
+// Optional URL settings: ask=book|price|hours|today, ch=ig|fb, mc=<contact id>, format=fields.
+// The answer is a ManyChat Dynamic Block. Set it up as a "Dynamic" block inside a Send Message
+// step (not an Actions > External Request step, which only stores the answer).
 
 export const maxDuration = 10; // ManyChat waits about 10 seconds
+
+/** JSON with the charset spelled out, so emoji and "·" don't arrive garbled in ManyChat. */
+function json(data: unknown, status = 200) {
+  return new NextResponse(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+}
 
 function keyFrom(req: NextRequest, body: Record<string, unknown> | null) {
   const auth = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
@@ -29,11 +35,11 @@ async function handle(req: NextRequest) {
   }
   const q = req.nextUrl.searchParams;
   const key = keyFrom(req, body);
-  if (!looksLikeKey(key)) return NextResponse.json({ error: "Missing or wrong key. Copy the URL from SideKick > Grow > DM booking." }, { status: 401 });
+  if (!looksLikeKey(key)) return json({ error: "Missing or wrong key. Copy the URL from SideKick > Grow > DM booking." }, 401);
 
   const db = createAdminClient();
   const conn = await connectionByKey(key, db);
-  if (!conn) return NextResponse.json({ error: "This key isn't active. Get the current one from SideKick > Grow > DM booking." }, { status: 401 });
+  if (!conn) return json({ error: "This key isn't active. Get the current one from SideKick > Grow > DM booking." }, 401);
 
   const channel = detectChannel(q.get("ch"), body);
   const ask = detectAsk(typeof body?.last_input_text === "string" ? body.last_input_text : q.get("text"), q.get("ask"));
@@ -42,7 +48,7 @@ async function handle(req: NextRequest) {
   const track = { channel, mc, name };
 
   const found = await replyData(conn, db);
-  if (!found) return NextResponse.json({ error: "This booking page isn't live." }, { status: 404 });
+  if (!found) return json({ error: "This booking page isn't live." }, 404);
 
   after(async () => {
     if (!conn.last_used_at || Date.now() - Date.parse(conn.last_used_at) > 10 * 60e3) {
@@ -58,8 +64,8 @@ async function handle(req: NextRequest) {
     messages = [{ type: "text" as const, text: `Thanks for reaching out to ${found.data.businessName}! Book here 👇`, buttons: [{ type: "url" as const, caption: "Book now", url: trackedUrl(found.data.shopUrl, track) }] }];
   }
 
-  if (q.get("format") === "fields") return NextResponse.json({ ask, ...flatReply(messages) });
-  return NextResponse.json(block(channel, messages));
+  if (q.get("format") === "fields") return json({ ask, ...flatReply(messages) });
+  return json(block(channel, messages));
 }
 
 export async function POST(req: NextRequest) {
@@ -68,6 +74,6 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   // Opening the URL in a browser with no key shows how to use it.
-  if (!req.nextUrl.searchParams.get("key")) return NextResponse.json({ ok: true, help: `Set this up from ${siteUrl()}/app/grow` });
+  if (!req.nextUrl.searchParams.get("key")) return json({ ok: true, help: `Set this up from ${siteUrl()}/app/grow` });
   return handle(req);
 }
