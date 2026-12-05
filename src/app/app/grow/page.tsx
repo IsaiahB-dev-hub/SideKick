@@ -144,22 +144,23 @@ async function DmBooking({ sp, isOwner }: { sp: Search; isOwner: boolean }) {
           Add a trigger: <b>Instagram</b> &rsaquo; <b>User sends a message</b>. Choose <b>Message contains</b> and add the keywords <code>BOOK</code>, <code>PRICE</code>, <code>HOURS</code>,{" "}
           <code>TODAY</code>. (Optional: add a second trigger, <b>User comments on your Post or Reel</b>, with the keyword <code>BOOK</code>, for comment-to-DM.)
         </li>
-        <li>Connect the trigger to an <b>Actions</b> step and pick <b>External Request</b>.</li>
-        <li>Set <b>Request type</b> to <b>POST</b> and paste your URL from above into the <b>Request URL</b> box.</li>
-        <li>Open the <b>Body</b> tab and click <b>Add Full Contact Data</b>. That tells SideKick who&rsquo;s asking and what they typed.</li>
-        <li>Open the <b>Response</b> tab and click <b>Test the request</b>. You should see status 200 and your services in the reply. Click <b>Save</b>.</li>
+        <li>Connect the trigger to a <b>Send Message</b> step. Don&rsquo;t type any text in it. At the bottom of the message, click <b>+ Add</b> (or <b>More</b>) and pick <b>Dynamic</b>. (Not <b>Actions &rsaquo; External Request</b>: that only saves the answer, so the client sees code.)</li>
+        <li>In the Dynamic block, set <b>Request type</b> to <b>POST</b> and paste your URL from above.</li>
+        <li>Open the <b>Body</b> tab and click <b>Add Full Contact Data</b>. That tells SideKick who&rsquo;s asking and what they typed, so their name is filled in and the booking is tagged.</li>
+        <li>Click <b>Test the request</b>: you should see status 200. Click <b>Save</b>, then delete any empty text from the message so only the Dynamic block is left.</li>
         <li>Set the automation <b>Live</b>. From another account, DM yourself <code>BOOK</code>. The reply comes back in a few seconds.</li>
         <li>For Facebook Messenger, make the same automation with a <b>Messenger</b> trigger. It uses the same URL.</li>
+        <li>If the client ever sees code like <code>{"{\"version\":\"v2\"..."}</code>, the URL is in the wrong kind of step: move it into a Dynamic block (step 4).</li>
       </ol>
       <p className="mut sm">
         SideKick reads the message, so one automation answers all four words: &ldquo;price&rdquo; or &ldquo;how much&rdquo; gets prices, &ldquo;hours&rdquo; or &ldquo;open&rdquo; gets hours, &ldquo;today&rdquo; gets
         today&rsquo;s open times, and anything else gets the booking cards.
       </p>
       <details className="dm-more">
-        <summary>The reply doesn&rsquo;t show up in the DM?</summary>
+        <summary>No Dynamic option, or want plain text instead of cards?</summary>
         <ol className="dm-steps">
-          <li>Add <code>&amp;format=fields</code> to the end of the URL in ManyChat.</li>
-          <li>In the External Request&rsquo;s <b>Response mapping</b>, save <code>$.reply</code> into a new text field called <code>sk_reply</code>, and <code>$.link</code> into <code>sk_link</code>.</li>
+          <li>Use <b>Actions</b> &rsaquo; <b>External Request</b> (POST, same body) with <code>&amp;format=fields</code> added to the end of the URL.</li>
+          <li>In its <b>Response mapping</b>, save <code>$.reply</code> into a new text field called <code>sk_reply</code>, and <code>$.link</code> into <code>sk_link</code>.</li>
           <li>After the request, add a <b>Send Message</b> step with the text <code>{"{{sk_reply}}"}</code> and a button &ldquo;Book now&rdquo; that opens the URL <code>{"{{sk_link}}"}</code>.</li>
         </ol>
       </details>
