@@ -1,24 +1,30 @@
--- Checks the schema's rules: owners only see their own data, overlaps are refused, plans are guarded.
+-- Checks the schema's rules: owners only see their own data, overlaps are refused, plans are guarded,
+-- and on a team each barber only sees and changes their own work.
 \set ON_ERROR_STOP 1
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.com'),
-  ('22222222-2222-2222-2222-222222222222', 'b@example.com');
+  ('22222222-2222-2222-2222-222222222222', 'b@example.com'),
+  ('33333333-3333-3333-3333-333333333333', 'barber@example.com');
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 insert into businesses (owner_id, pro_name, business_name, handle, plan)
   values ('11111111-1111-1111-1111-111111111111', 'Ann', 'Ann Cuts', 'anncuts', 'shop');
 select plan = 'solo' as plan_forced_to_solo from businesses;
-insert into services (business_id, name, price_cents, duration_min) select id, 'Cut', 4000, 45 from businesses;
+do $$ begin
+  if (select count(*) from staff where role = 'owner') <> 1 then raise exception 'owner team row missing'; end if;
+  raise notice 'ok: owner is on the team';
+end $$;
+insert into services (business_id, staff_id, name, price_cents, duration_min) select b.id, s.id, 'Cut', 4000, 45 from businesses b join staff s on s.business_id = b.id;
 insert into clients (business_id, name, phone_digits) select id, 'Joe', '5105550100' from businesses;
-insert into appointments (business_id, client_id, service_id, service_name, starts_at, ends_at, blocked_until)
-  select b.id, c.id, s.id, 'Cut', '2026-12-10 17:00Z', '2026-12-10 17:45Z', '2026-12-10 17:55Z'
+insert into appointments (business_id, staff_id, client_id, service_id, service_name, starts_at, ends_at, blocked_until)
+  select b.id, s.staff_id, c.id, s.id, 'Cut', '2026-12-10 17:00Z', '2026-12-10 17:45Z', '2026-12-10 17:55Z'
   from businesses b, clients c, services s;
 
 do $$ begin
   begin
-    insert into appointments (business_id, client_id, service_name, starts_at, ends_at, blocked_until)
-      select b.id, c.id, 'Cut', '2026-12-10 17:50Z', '2026-12-10 18:20Z', '2026-12-10 18:30Z' from businesses b, clients c;
+    insert into appointments (business_id, staff_id, client_id, service_name, starts_at, ends_at, blocked_until)
+      select b.id, s.id, c.id, 'Cut', '2026-12-10 17:50Z', '2026-12-10 18:20Z', '2026-12-10 18:30Z' from businesses b, clients c, staff s;
     raise exception 'overlap was allowed';
   exception when exclusion_violation then raise notice 'ok: overlap refused';
   end;
@@ -28,20 +34,57 @@ do $$ begin
   exception when raise_exception then
     if sqlerrm like 'plan can only%' then raise notice 'ok: plan guarded'; else raise; end if;
   end;
+  begin
+    insert into staff (business_id, name, slug) select id, 'Sneaky', 'sneaky' from businesses;
+    raise exception 'browser was allowed to change the team';
+  exception when insufficient_privilege then raise notice 'ok: team changes go through the server';
+  end;
 end $$;
 
 -- A cancelled booking frees the time.
 update appointments set status = 'cancelled';
-insert into appointments (business_id, client_id, service_name, starts_at, ends_at, blocked_until)
-  select b.id, c.id, 'Cut', '2026-12-10 17:50Z', '2026-12-10 18:20Z', '2026-12-10 18:30Z' from businesses b, clients c;
+insert into appointments (business_id, staff_id, client_id, service_name, starts_at, ends_at, blocked_until)
+  select b.id, s.id, c.id, 'Cut', '2026-12-10 17:50Z', '2026-12-10 18:20Z', '2026-12-10 18:30Z' from businesses b, clients c, staff s;
 
 -- Another pro sees nothing.
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
 do $$ begin
-  if (select count(*) from businesses) + (select count(*) from clients) + (select count(*) from appointments) <> 0 then
+  if (select count(*) from businesses) + (select count(*) from clients) + (select count(*) from appointments) + (select count(*) from staff) <> 0 then
     raise exception 'RLS leak';
   end if;
   raise notice 'ok: other pro sees nothing';
+end $$;
+reset role;
+
+-- The server adds a barber who has joined the team.
+set role service_role;
+insert into staff (business_id, user_id, role, name, slug, joined_at)
+  select id, '33333333-3333-3333-3333-333333333333', 'barber', 'Ben', 'ben', now() from businesses;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+-- The barber can book at the same time as the owner: double booking is per barber.
+insert into services (business_id, staff_id, name, price_cents, duration_min)
+  select business_id, id, 'Fade', 3500, 30 from staff where slug = 'ben';
+insert into appointments (business_id, staff_id, client_id, service_name, starts_at, ends_at, blocked_until)
+  select s.business_id, s.id, c.id, 'Fade', '2026-12-10 17:50Z', '2026-12-10 18:20Z', '2026-12-10 18:30Z'
+  from staff s, clients c where s.slug = 'ben';
+do $$ begin
+  if (select count(*) from appointments) <> 1 then raise exception 'barber sees other barbers'' bookings'; end if;
+  if (select count(*) from staff) <> 2 then raise exception 'barber should see the team list'; end if;
+  if (select count(*) from clients) <> 1 then raise exception 'barber should see the shop''s clients'; end if;
+  begin
+    insert into services (business_id, staff_id, name, price_cents, duration_min)
+      select business_id, id, 'Hack', 1, 10 from staff where role = 'owner';
+    raise exception 'barber added a service for someone else';
+  exception when insufficient_privilege then raise notice 'ok: barbers only change their own work';
+  end;
+  begin
+    update businesses set business_name = 'Mine now';
+    if found then raise exception 'barber changed the shop'; end if;
+  end;
+  raise notice 'ok: barber sees only their own bookings';
 end $$;
 reset role;
 
