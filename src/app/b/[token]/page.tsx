@@ -6,6 +6,7 @@ import { finalizeCheckout, releaseHold } from "@/lib/payments";
 import { cancelAction, rescheduleAction } from "@/lib/actions/book";
 import { SlotPicker } from "@/components/SlotPicker";
 import { isSupabaseConfigured } from "@/lib/env";
+import { isEmailConfigured } from "@/lib/email";
 import { money } from "@/lib/money";
 import { firstName } from "@/lib/text";
 import { fmtDay, fmtTime, isDay, weekdayOf, zonedParts } from "@/lib/time";
@@ -144,13 +145,18 @@ export default async function ManageBooking({ params, searchParams }: { params: 
               </p>
             </div>
             <div className="acts">
+              <a className="btn block" href={`${self}/calendar`}>Add to calendar</a>
               {free && <Link className="btn ghost block" href={`${self}?pick=1`}>Reschedule</Link>}
               <form action={cancelAction}>
                 <input type="hidden" name="token" value={token} />
                 <button className="btn warn block">Cancel booking</button>
               </form>
             </div>
-            <p className="mut sm mt16">Save this page. It&rsquo;s your link to change or cancel.</p>
+            <p className="mut sm mt16">
+              {appt.clients?.email && isEmailConfigured() && (sp.new || sp.paid)
+                ? <>We emailed this to {appt.clients.email}, with a link to change or cancel.</>
+                : <>Save this page. It&rsquo;s your link to change or cancel.</>}
+            </p>
           </>
         )}
         <div className="acts">

@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { clientEmail, proEmail, type BookingFacts } from "./email";
+import { icsEvent } from "./ics";
+
+const f: BookingFacts = {
+  shop: "Fade Theory", pro: "Marcus Reid", client: "Jay Smith", clientPhone: "(602) 555-0100", service: "Skin fade",
+  when: "Fri, Dec 12 at 2:30 PM", price: "$40", deposit: "$10", shopPhone: "(602) 555-0199", city: "Phoenix",
+  manageUrl: "https://x.test/b/abc", calendarUrl: "https://x.test/b/abc/calendar", appUrl: "https://x.test/app", note: "<b>hi</b>",
+};
+
+describe("booking emails", () => {
+  it("confirms to the client with change and calendar links", () => {
+    const e = clientEmail("booked", "jay@x.test", f);
+    expect(e.subject).toBe("Booked: Skin fade with Marcus Reid, Fri, Dec 12 at 2:30 PM");
+    expect(e.text).toContain("You're booked, Jay!");
+    expect(e.text).toContain("$10 deposit paid");
+    expect(e.html).toContain("https://x.test/b/abc/calendar");
+  });
+  it("leaves the calendar link off a cancellation", () => {
+    expect(clientEmail("cancelled", "jay@x.test", f).html).not.toContain("/calendar");
+  });
+  it("alerts the pro and escapes client text", () => {
+    const e = proEmail("booked", "m@x.test", f);
+    expect(e.subject).toBe("New booking: Jay Smith, Fri, Dec 12 at 2:30 PM");
+    expect(e.html).toContain("&lt;b&gt;hi&lt;/b&gt;");
+    expect(e.html).not.toContain("<b>hi</b>");
+  });
+});
+
+describe("calendar file", () => {
+  it("writes a valid event in UTC", () => {
+    const ics = icsEvent({ uid: "a1", start: new Date("2026-12-12T21:30:00Z"), end: new Date("2026-12-12T22:15:00Z"), title: "Skin fade, with Marcus", location: "Fade Theory; Phoenix", now: new Date("2026-12-05T00:00:00Z") });
+    expect(ics).toContain("DTSTART:20261212T213000Z\r\n");
+    expect(ics).toContain("DTEND:20261212T221500Z\r\n");
+    expect(ics).toContain("SUMMARY:Skin fade\\, with Marcus\r\n");
+    expect(ics).toContain("LOCATION:Fade Theory\\; Phoenix\r\n");
+    expect(ics.split("\r\n").every((l) => l.length <= 75)).toBe(true);
+  });
+});

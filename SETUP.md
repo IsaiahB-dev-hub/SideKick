@@ -59,6 +59,26 @@ SideKick never takes a cut. Clients' deposits and no-show fees go straight into 
 
 When you go live, repeat steps 3 to 6 with Test mode off and use the `sk_live_` key.
 
+## Booking emails (Resend)
+
+When a client books, moves or cancels, SideKick emails the client (if they left an email) and their pro. The client's email has "Change or cancel" and "Add to calendar" buttons. If you cancel or move a booking from your calendar, the client gets an email too. Until these settings are added, nothing is sent and booking still works.
+
+1. Make a free account at resend.com.
+2. **Domains > Add domain**: add the domain you'll send from (for example `sidekickbooking.com`) and add the records it shows at your domain company. Resend can only email other people once a domain is verified.
+3. **API Keys > Create API key** (Sending access). Copy it.
+4. In Vercel, **Settings > Environment Variables**, add:
+   - `RESEND_API_KEY` = the key
+   - `EMAIL_FROM` = `SideKick <bookings@your-domain.com>`
+5. Redeploy (Deployments, three dots, **Redeploy**).
+
+Tip: use the same Resend account for Supabase's sign-up and password emails (**Authentication > Emails > SMTP Settings**), so those stop hitting Supabase's few-an-hour limit.
+
+## Booking pages need a plan
+
+A pro can sign up and set everything up for free, but clients can't book until the shop picks a SideKick plan in **Setup > Your SideKick plan**. Until then their booking page says online booking isn't open yet, and the app shows a "Pick a plan" note.
+
+To keep a shop open without a plan (your own demo shop, friends, testers), add `FREE_HANDLES` in Vercel with their links, separated by commas, for example `fade-theory,dwaynes-shop`, then redeploy.
+
 ## Your owner dashboard
 
 `your-address/admin` shows how SideKick is doing: signups, paying members by plan, monthly revenue, cancellations, bookings and deposits across every shop, and a list of every shop. Only you can open it.
@@ -89,7 +109,10 @@ Works now:
 - Calendar with day and week views: tap a time to book someone or block time, tap a booking to mark it done (with tip), no-show, cancel or move it
 - Clients list with visit history, money spent and private notes
 - Public booking page at `/your-link`: pick a service, see live open times, book with name and phone. No account needed.
-- Clients get a private link to reschedule (outside the cancel window) or cancel
+- Clients get a private link to reschedule (outside the cancel window) or cancel, plus an "Add to calendar" button
+- Booking emails to the client and the pro (needs Resend, see above)
+- Forgot password: pros reset it from the sign-in page
+- Booking pages open once the shop is on a plan
 - The database refuses double bookings, even if two people tap the same time at once
 - Installable on a phone home screen
 - Deposits paid at booking (straight to the pro's Stripe), or a saved card when the pro only has a no-show fee
@@ -98,5 +121,5 @@ Works now:
 - Shop plan teams: the owner adds barbers in Setup > Team and texts each one a join link. Every barber gets their own login, calendar, services, hours, photos and booking link (`/shop-link/name`). Clients pick a barber at `/shop-link`. The owner sees everyone's calendar side by side, money by barber, and chair rent or commission owed. Chairs on the Stripe plan go up or down as barbers are added or removed. Deposits go to each barber's own Stripe or to the shop's, the owner picks.
 
 Coming next, in this order:
-1. **Twilio**: confirmation and reminder texts.
+1. **Twilio**: confirmation and reminder texts. Apply for business texting (A2P 10DLC) early: carrier approval can take a week or more.
 2. **ManyChat connection**: on the Pro plan, SideKick connects to the pro's own ManyChat account for DM auto-replies and comment-to-DM booking. ManyChat itself is a separate subscription the pro pays ManyChat for.
