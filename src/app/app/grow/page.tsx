@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { requireBusiness } from "@/lib/data";
+import { myLinkPath, requireBusiness } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { CopyButton } from "@/components/CopyButton";
 
@@ -13,8 +13,8 @@ const SOON = [
 ];
 
 export default async function GrowPage() {
-  const { business: b } = await requireBusiness();
-  const link = `${siteUrl()}/${b.handle}`;
+  const { business: b, me } = await requireBusiness();
+  const link = `${siteUrl()}${myLinkPath(b, me)}`;
   return (
     <div className="pad">
       <h1>Grow</h1>

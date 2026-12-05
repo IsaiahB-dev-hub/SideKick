@@ -1,7 +1,7 @@
 export const RESERVED_HANDLES = new Set([
   "app", "api", "auth", "login", "logout", "signup", "onboarding", "b", "book", "settings", "admin",
   "pricing", "about", "help", "support", "terms", "privacy", "legal", "blog", "manifest", "icons",
-  "static", "public", "_next", "sidekick", "www", "mail", "dashboard", "webhooks", "manychat", "stripe",
+  "static", "public", "_next", "sidekick", "www", "mail", "dashboard", "webhooks", "manychat", "stripe", "join", "team",
 ]);
 
 export function cleanHandle(s: string) {

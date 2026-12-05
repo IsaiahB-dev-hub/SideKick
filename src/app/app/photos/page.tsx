@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- photos come from Supabase Storage at a per-project address */
 import Link from "next/link";
 import type { Metadata } from "next";
-import { requireBusiness } from "@/lib/data";
+import { myLinkPath, requireBusiness } from "@/lib/data";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { deletePhotoAction, removeAvatarAction, updatePhotoAction } from "@/lib/actions/photos";
 import { MAX_PHOTOS, photoUrl, type Photo } from "@/lib/photos";
@@ -11,11 +11,12 @@ import type { Service } from "@/lib/types";
 export const metadata: Metadata = { title: "Photos" };
 
 export default async function PhotosPage() {
-  const { supabase, business: b } = await requireBusiness();
+  const { supabase, business: b, me } = await requireBusiness();
   const [{ data: photos, error }, { data: services }] = await Promise.all([
-    supabase.from("photos").select("*").eq("business_id", b.id).order("sort").order("created_at", { ascending: false }),
-    supabase.from("services").select("id, name").eq("business_id", b.id).eq("active", true).order("sort"),
+    supabase.from("photos").select("*").eq("staff_id", me.id).order("sort").order("created_at", { ascending: false }),
+    supabase.from("services").select("id, name").eq("staff_id", me.id).eq("active", true).order("sort"),
   ]);
+  const avatar = me.avatar_path ?? (me.role === "owner" ? b.avatar_path : null);
   const list = (photos ?? []) as Photo[];
   const svcs = (services ?? []) as Pick<Service, "id" | "name">[];
 
@@ -23,19 +24,19 @@ export default async function PhotosPage() {
     <div className="pad">
       <Link className="back" href="/app/setup">‹ Setup</Link>
       <h1>Photos</h1>
-      <p className="mut sm">Show clients your work. These appear on your booking page at /{b.handle}.</p>
+      <p className="mut sm">Show clients your work. These appear on your booking page at {myLinkPath(b, me)}.</p>
       {error && <p className="err" role="alert">Photos aren&rsquo;t set up yet. Run the photos SQL update in Supabase first.</p>}
 
       <div className="card mt16">
         <b>Profile photo</b>
         <div className="row mt8" style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          {b.avatar_path ? (
-            <img className="avatar-img" src={photoUrl(b.avatar_path)} alt="Your profile photo" width={64} height={64} />
+          {avatar ? (
+            <img className="avatar-img" src={photoUrl(avatar)} alt="Your profile photo" width={64} height={64} />
           ) : (
-            <div className="av" style={{ width: 64, height: 64 }}>{initials(b.pro_name)}</div>
+            <div className="av" style={{ width: 64, height: 64 }}>{initials(me.name)}</div>
           )}
-          <PhotoUpload kind="avatar" label={b.avatar_path ? "Change photo" : "Add profile photo"} />
-          {b.avatar_path && <form action={removeAvatarAction}><button className="btn ghost sm">Remove</button></form>}
+          <PhotoUpload kind="avatar" label={avatar ? "Change photo" : "Add profile photo"} />
+          {avatar && <form action={removeAvatarAction}><button className="btn ghost sm">Remove</button></form>}
         </div>
       </div>
 
@@ -69,7 +70,7 @@ export default async function PhotosPage() {
           </div>
         )}
       </div>
-      <Link className="btn ghost sm mt16" href={`/${b.handle}`}>See your booking page</Link>
+      <Link className="btn ghost sm mt16" href={myLinkPath(b, me)}>See your booking page</Link>
     </div>
   );
 }

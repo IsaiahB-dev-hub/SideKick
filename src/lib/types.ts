@@ -23,11 +23,36 @@ export type Business = {
   subscription_status: string;
   onboarded_at: string | null;
   avatar_path?: string | null;
+  payments_mode: "staff" | "shop";
+};
+
+/** A team member: the shop owner or a barber. */
+export type Staff = {
+  id: string;
+  business_id: string;
+  user_id: string | null;
+  role: "owner" | "barber";
+  name: string;
+  slug: string;
+  email: string;
+  avatar_path: string | null;
+  invite_token: string | null;
+  joined_at: string | null;
+  active: boolean;
+  sort: number;
+  stripe_account_id: string | null;
+  stripe_payments_status: "none" | "pending" | "active" | "restricted";
+  pay_model: "none" | "rent" | "commission";
+  rent_cents: number;
+  rent_period: "week" | "month";
+  commission_pct: number;
+  created_at: string;
 };
 
 export type Service = {
   id: string;
   business_id: string;
+  staff_id: string;
   name: string;
   price_cents: number;
   duration_min: number;
@@ -36,9 +61,9 @@ export type Service = {
   sort: number;
 };
 
-export type WorkingHours = { business_id: string; weekday: number; open_min: number; close_min: number };
+export type WorkingHours = { business_id: string; staff_id: string; weekday: number; open_min: number; close_min: number };
 
-export type TimeBlock = { id: string; business_id: string; starts_at: string; ends_at: string; label: string };
+export type TimeBlock = { id: string; business_id: string; staff_id: string; starts_at: string; ends_at: string; label: string };
 
 export type Client = {
   id: string;
@@ -56,6 +81,7 @@ export type AppointmentStatus = "pending" | "booked" | "done" | "no_show" | "can
 export type Appointment = {
   id: string;
   business_id: string;
+  staff_id: string;
   client_id: string;
   service_id: string | null;
   service_name: string;
@@ -79,6 +105,7 @@ export type Appointment = {
   stripe_payment_intent_id: string | null;
   stripe_customer_id: string | null;
   stripe_payment_method_id: string | null;
+  stripe_account_id: string | null;
 };
 
 export type DayHours = { open: number; close: number } | null;

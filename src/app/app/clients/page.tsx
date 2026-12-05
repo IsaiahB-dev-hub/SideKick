@@ -8,14 +8,20 @@ export const metadata: Metadata = { title: "Clients" };
 
 export default async function Clients({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
-  const { supabase, business: b } = await requireBusiness();
-  let query = supabase.from("clients").select("id, name, phone, appointments(starts_at, status)").eq("business_id", b.id).order("name").limit(300);
+  const { supabase, business: b, me, isOwner } = await requireBusiness();
+  let query = supabase.from("clients").select("id, name, phone, appointments(starts_at, status, staff_id)").eq("business_id", b.id).order("name").limit(300);
+  // On a team, barbers see the clients who have booked with them. Owners see the whole shop.
+  if (!isOwner) {
+    const { data: mine } = await supabase.from("appointments").select("client_id").eq("staff_id", me.id).limit(5000);
+    const ids = [...new Set((mine ?? []).map((r) => r.client_id as string))];
+    query = query.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  }
   const term = q.trim().replace(/[%,()]/g, "");
   if (term) query = query.or(`name.ilike.%${term}%,phone.ilike.%${term}%`);
   const { data } = await query;
   const now = new Date().getTime();
   const rows = (data ?? []).map((c) => {
-    const appts = (c.appointments ?? []) as { starts_at: string; status: string }[];
+    const appts = ((c.appointments ?? []) as { starts_at: string; status: string; staff_id: string }[]).filter((a) => isOwner || a.staff_id === me.id);
     const done = appts.filter((a) => a.status === "done").map((a) => Date.parse(a.starts_at)).sort((x, y) => y - x);
     const next = appts.filter((a) => a.status === "booked" && Date.parse(a.starts_at) > now).map((a) => Date.parse(a.starts_at)).sort((x, y) => x - y)[0];
     return { ...c, visits: done.length, last: done[0], next };

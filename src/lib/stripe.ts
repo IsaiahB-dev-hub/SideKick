@@ -2,7 +2,7 @@ import "server-only";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PLANS, type PlanId } from "@/lib/plans";
-import type { Business } from "@/lib/types";
+import type { Business, Staff } from "@/lib/types";
 
 export const isStripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY);
 
@@ -29,11 +29,10 @@ export function stripe() {
 // SideKick takes nothing), and it's also the customer that pays for the plan.
 // ---------------------------------------------------------------------------
 
-export async function ensureStripeAccount(b: Business, email: string) {
-  if (b.stripe_account_id) return b.stripe_account_id;
-  const account = await stripe().v2.core.accounts.create({
+function newAccount(email: string, displayName: string, metadata: Record<string, string>) {
+  return stripe().v2.core.accounts.create({
     contact_email: email,
-    display_name: b.business_name,
+    display_name: displayName,
     dashboard: "full",
     identity: { country: "us" },
     configuration: {
@@ -45,8 +44,13 @@ export async function ensureStripeAccount(b: Business, email: string) {
       responsibilities: { fees_collector: "stripe", losses_collector: "stripe" },
       locales: ["en-US"],
     },
-    metadata: { business_id: b.id },
+    metadata,
   });
+}
+
+export async function ensureStripeAccount(b: Business, email: string) {
+  if (b.stripe_account_id) return b.stripe_account_id;
+  const account = await newAccount(email, b.business_name, { business_id: b.id });
   const db = createAdminClient();
   // Only set it if nobody else did in the meantime (double tap).
   const { data, error } = await db
@@ -60,6 +64,25 @@ export async function ensureStripeAccount(b: Business, email: string) {
   if (data?.stripe_account_id) return data.stripe_account_id as string;
   const { data: again, error: readError } = await db.from("businesses").select("stripe_account_id").eq("id", b.id).maybeSingle();
   if (readError || !again?.stripe_account_id) throw new Error(dbHint(readError?.message ?? "the shop wasn't found with the secret key"));
+  return again.stripe_account_id as string;
+}
+
+/** A barber's own Stripe account, for shops where each barber takes their own deposits. */
+export async function ensureStaffStripeAccount(st: Staff, b: Business, email: string) {
+  if (st.stripe_account_id) return st.stripe_account_id;
+  const account = await newAccount(email || st.email, `${st.name} at ${b.business_name}`, { business_id: b.id, staff_id: st.id });
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("staff")
+    .update({ stripe_account_id: account.id, stripe_payments_status: "pending" })
+    .eq("id", st.id)
+    .is("stripe_account_id", null)
+    .select("stripe_account_id")
+    .maybeSingle();
+  if (error) throw new Error(dbHint(error.message));
+  if (data?.stripe_account_id) return data.stripe_account_id as string;
+  const { data: again } = await db.from("staff").select("stripe_account_id").eq("id", st.id).maybeSingle();
+  if (!again?.stripe_account_id) throw new Error("SideKick couldn't save your Stripe account. Try again.");
   return again.stripe_account_id as string;
 }
 
@@ -93,12 +116,23 @@ export async function onboardingLink(accountId: string, siteUrl: string) {
 }
 
 /** Reads whether the pro can take card payments yet, and saves it. */
+async function accountStatus(accountId: string) {
+  const acct = await stripe().v2.core.accounts.retrieve(accountId, { include: ["configuration.merchant"] });
+  const s = acct.configuration?.merchant?.capabilities?.card_payments?.status;
+  return s === "active" ? ("active" as const) : s === "restricted" || s === "unsupported" ? ("restricted" as const) : ("pending" as const);
+}
+
 export async function refreshPaymentsStatus(b: Pick<Business, "id" | "stripe_account_id">) {
   if (!b.stripe_account_id) return "none" as const;
-  const acct = await stripe().v2.core.accounts.retrieve(b.stripe_account_id, { include: ["configuration.merchant"] });
-  const s = acct.configuration?.merchant?.capabilities?.card_payments?.status;
-  const status = s === "active" ? "active" : s === "restricted" || s === "unsupported" ? "restricted" : "pending";
+  const status = await accountStatus(b.stripe_account_id);
   await createAdminClient().from("businesses").update({ stripe_payments_status: status }).eq("id", b.id);
+  return status;
+}
+
+export async function refreshStaffPaymentsStatus(st: Pick<Staff, "id" | "stripe_account_id">) {
+  if (!st.stripe_account_id) return "none" as const;
+  const status = await accountStatus(st.stripe_account_id);
+  await createAdminClient().from("staff").update({ stripe_payments_status: status }).eq("id", st.id);
   return status;
 }
 
@@ -206,4 +240,37 @@ export async function syncSubscription(sub: Stripe.Subscription) {
       subscription_status: sub.status,
     })
     .eq("id", businessId);
+}
+
+/**
+ * The Stripe account the signed-in person sets up: the shop's for the owner,
+ * their own for a barber (only when the shop lets each barber take their own payments).
+ */
+export async function connectAccountFor(b: Business, me: Staff, email: string) {
+  if (me.role === "owner") return ensureStripeAccount(b, email);
+  if (b.payments_mode === "shop") throw new Error("SideKick: Your shop collects deposits on its own Stripe account, so you don't need to connect one.");
+  return ensureStaffStripeAccount(me, b, email);
+}
+
+/**
+ * Keeps the Shop plan's chair count in step with the team: 2 chairs are included,
+ * each extra active team member is one extra chair on the subscription (prorated by Stripe).
+ * Returns the chair count now billed, or null when there's no Shop subscription to change.
+ */
+export async function syncChairs(b: Pick<Business, "id" | "plan" | "stripe_subscription_id" | "subscription_status">, activeCount: number) {
+  if (!isStripeConfigured || b.plan !== "shop" || !b.stripe_subscription_id || !["active", "trialing", "past_due"].includes(b.subscription_status)) return null;
+  const included = PLANS.find((p) => p.id === "shop")!.extraChair!.included;
+  const extra = Math.max(0, activeCount - included);
+  const s = stripe();
+  const sub = await s.subscriptions.retrieve(b.stripe_subscription_id);
+  const item = sub.items.data.find((i) => i.price.metadata?.sidekick_plan === "extra_chair");
+  const base = sub.items.data.find((i) => i.price.metadata?.sidekick_plan && i.price.metadata.sidekick_plan !== "extra_chair");
+  const period: Period = base?.price.recurring?.interval === "year" ? "yearly" : "monthly";
+  if ((item?.quantity ?? 0) === extra) return included + extra;
+  const items = item
+    ? [extra ? { id: item.id, quantity: extra } : { id: item.id, deleted: true }]
+    : [{ price: await ensurePrice("extra_chair", period), quantity: extra }];
+  const updated = await s.subscriptions.update(sub.id, { items, proration_behavior: "create_prorations" });
+  await syncSubscription(updated);
+  return included + extra;
 }

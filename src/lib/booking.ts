@@ -7,44 +7,71 @@ import { clipToDay, openSlots, type Interval } from "@/lib/availability";
 import { addDays, zonedParts, zonedToUtc } from "@/lib/time";
 
 import { digitsOnly } from "@/lib/text";
-import { hoursMap, type Appointment, type Business, type HoursMap, type Service } from "@/lib/types";
-import { HOLD_MINUTES, keepDeposit, paymentPlan, refundDeposit, releaseHold, startCheckout } from "@/lib/payments";
+import { hoursMap, type Appointment, type Business, type HoursMap, type Service, type Staff } from "@/lib/types";
+import { HOLD_MINUTES, keepDeposit, payeeFor, paymentPlan, refundDeposit, releaseHold, startCheckout } from "@/lib/payments";
 import { siteUrl } from "@/lib/env";
 
 /** How far ahead clients can book, and how soon. */
 export const BOOKING_DAYS = 21;
 export const LEAD_MINUTES = 30;
 
-export type PublicBusiness = { business: Business; services: Service[]; hours: HoursMap; photos?: Photo[] };
+/** One barber's booking page: their shop, their services, hours and photos. */
+export type PublicBusiness = { business: Business; staff: Staff; team: Staff[]; services: Service[]; hours: HoursMap; photos?: Photo[] };
 
-export async function loadPublicBusiness(handle: string, db: SupabaseClient = createAdminClient()): Promise<PublicBusiness | null> {
+/** A shop and the barbers clients can book with (active, with at least one service). Owner first. */
+export async function loadPublicShop(handle: string, db: SupabaseClient = createAdminClient()) {
   const { data: business } = await db.from("businesses").select("*").eq("handle", handle.toLowerCase()).not("onboarded_at", "is", null).maybeSingle();
   if (!business) return null;
-  const [{ data: services }, { data: hours }, { data: photos }] = await Promise.all([
-    db.from("services").select("*").eq("business_id", business.id).eq("active", true).order("sort"),
-    db.from("working_hours").select("weekday, open_min, close_min").eq("business_id", business.id),
-    // Photos are optional: if the photos update isn't installed yet this just comes back empty.
-    db.from("photos").select("*").eq("business_id", business.id).order("sort").order("created_at", { ascending: false }).limit(MAX_PHOTOS),
+  const [{ data: staff }, { data: svc }] = await Promise.all([
+    db.from("staff").select("*").eq("business_id", business.id).eq("active", true).order("sort").order("created_at"),
+    db.from("services").select("staff_id").eq("business_id", business.id).eq("active", true),
   ]);
-  return { business: business as Business, services: (services ?? []) as Service[], hours: hoursMap(hours ?? []), photos: (photos ?? []) as Photo[] };
+  const withServices = new Set((svc ?? []).map((r) => r.staff_id as string));
+  const team = ((staff ?? []) as Staff[])
+    .filter((t) => t.role === "owner" || withServices.has(t.id))
+    .sort((a, b) => (a.role === "owner" ? -1 : b.role === "owner" ? 1 : 0));
+  return { business: business as Business, team };
+}
+
+/**
+ * One barber's booking data. Without a slug this is the shop's owner, which is
+ * what a solo pro's link has always shown.
+ */
+export async function loadPublicBusiness(handle: string, slug?: string | null, db: SupabaseClient = createAdminClient()): Promise<PublicBusiness | null> {
+  const shop = await loadPublicShop(handle, db);
+  if (!shop) return null;
+  const staff = slug ? shop.team.find((t) => t.slug === slug.toLowerCase()) : shop.team.find((t) => t.role === "owner");
+  if (!staff) return null;
+  const [{ data: services }, { data: hours }, { data: photos }] = await Promise.all([
+    db.from("services").select("*").eq("staff_id", staff.id).eq("active", true).order("sort"),
+    db.from("working_hours").select("weekday, open_min, close_min").eq("staff_id", staff.id),
+    // Photos are optional: if the photos update isn't installed yet this just comes back empty.
+    db.from("photos").select("*").eq("staff_id", staff.id).order("sort").order("created_at", { ascending: false }).limit(MAX_PHOTOS),
+  ]);
+  return { business: shop.business, staff, team: shop.team, services: (services ?? []) as Service[], hours: hoursMap(hours ?? []), photos: (photos ?? []) as Photo[] };
+}
+
+/** Where a barber's booking page lives: the shop link for a solo owner, otherwise /shop/barber. */
+export function bookingPath(pb: Pick<PublicBusiness, "business" | "staff" | "team">) {
+  return pb.staff.role === "owner" && pb.team.length <= 1 ? `/${pb.business.handle}` : `/${pb.business.handle}/${pb.staff.slug}`;
 }
 
 type Busy = { appts: { s: number; e: number }[]; blocks: { s: number; e: number }[] };
 
-async function loadBusy(db: SupabaseClient, businessId: string, fromMs: number, toMs: number, excludeId?: string): Promise<Busy> {
+async function loadBusy(db: SupabaseClient, staffId: string, fromMs: number, toMs: number, excludeId?: string): Promise<Busy> {
   const from = new Date(fromMs).toISOString();
   const to = new Date(toMs).toISOString();
   let q = db
     .from("appointments")
     .select("id, starts_at, blocked_until, status, hold_expires_at")
-    .eq("business_id", businessId)
+    .eq("staff_id", staffId)
     .in("status", ["pending", "booked", "done"])
     .lt("starts_at", to)
     .gt("blocked_until", from);
   if (excludeId) q = q.neq("id", excludeId);
   const [{ data: appts }, { data: blocks }] = await Promise.all([
     q,
-    db.from("time_blocks").select("starts_at, ends_at").eq("business_id", businessId).lt("starts_at", to).gt("ends_at", from),
+    db.from("time_blocks").select("starts_at, ends_at").eq("staff_id", staffId).lt("starts_at", to).gt("ends_at", from),
   ]);
   return {
     appts: (appts ?? [])
@@ -80,7 +107,7 @@ export async function availability(pb: PublicBusiness, durationMin: number, opts
   const tz = pb.business.timezone;
   const today = zonedParts(now, tz).day;
   const days = Array.from({ length: BOOKING_DAYS }, (_, i) => addDays(today, i));
-  const busy = await loadBusy(db, pb.business.id, zonedToUtc(today, 0, tz).getTime(), zonedToUtc(addDays(today, BOOKING_DAYS), 0, tz).getTime(), opts.excludeId);
+  const busy = await loadBusy(db, pb.staff.id, zonedToUtc(today, 0, tz).getTime(), zonedToUtc(addDays(today, BOOKING_DAYS), 0, tz).getTime(), opts.excludeId);
   const out: Record<string, number[]> = {};
   for (const d of days) out[d] = openSlots(dayInput(pb.business, pb.hours, durationMin, d, busy, now));
   return { today, days, slots: out };
@@ -92,7 +119,7 @@ async function slotIsOpen(pb: PublicBusiness, durationMin: number, day: string, 
   const now = new Date();
   const today = zonedParts(now, tz).day;
   if (day < today || day > addDays(today, BOOKING_DAYS)) return false;
-  const busy = await loadBusy(db, pb.business.id, zonedToUtc(day, 0, tz).getTime(), zonedToUtc(addDays(day, 1), 0, tz).getTime(), excludeId);
+  const busy = await loadBusy(db, pb.staff.id, zonedToUtc(day, 0, tz).getTime(), zonedToUtc(addDays(day, 1), 0, tz).getTime(), excludeId);
   return openSlots(dayInput(pb.business, pb.hours, durationMin, day, busy, now)).includes(minutes);
 }
 
@@ -102,6 +129,7 @@ const TAKEN = "Someone just took that time. Pick another.";
 
 export async function bookOnline(input: {
   handle: string;
+  slug?: string | null;
   serviceId: string;
   day: string;
   minutes: number;
@@ -111,7 +139,7 @@ export async function bookOnline(input: {
   note: string;
   source?: "online" | "instagram" | "facebook";
 }): Promise<BookResult> {
-  const pb = await loadPublicBusiness(input.handle);
+  const pb = await loadPublicBusiness(input.handle, input.slug);
   if (!pb) return { ok: false, error: "This booking page doesn't exist anymore." };
   const svc = pb.services.find((s) => s.id === input.serviceId);
   if (!svc) return { ok: false, error: "That service isn't offered anymore." };
@@ -120,7 +148,8 @@ export async function bookOnline(input: {
   const db = createAdminClient();
   const b = pb.business;
   await db.rpc("release_expired_holds", { bid: b.id });
-  const pay = paymentPlan(b, svc.price_cents);
+  const payee = payeeFor(b, pb.staff);
+  const pay = paymentPlan(b, svc.price_cents, payee);
   const client = await findOrCreateClient(db, b.id, input.name, input.phone, input.email, input.note);
   if (!client) return { ok: false, error: "Couldn't save your details. Try again." };
 
@@ -131,6 +160,7 @@ export async function bookOnline(input: {
     .from("appointments")
     .insert({
       business_id: b.id,
+      staff_id: pb.staff.id,
       client_id: client.id,
       service_id: svc.id,
       service_name: svc.name,
@@ -157,6 +187,7 @@ export async function bookOnline(input: {
     try {
       const checkoutUrl = await startCheckout({
         business: b,
+        payee,
         service: svc,
         appointment: { id: data.id, manage_token: data.manage_token },
         plan: pay,
@@ -204,8 +235,11 @@ export async function loadByToken(token: string) {
   const db = createAdminClient();
   const { data: appt } = await db.from("appointments").select("*, clients(name, phone, email)").eq("manage_token", token).maybeSingle();
   if (!appt) return null;
-  const { data: business } = await db.from("businesses").select("handle").eq("id", appt.business_id).single();
-  const pb = business ? await loadPublicBusiness(business.handle, db) : null;
+  const [{ data: business }, { data: staff }] = await Promise.all([
+    db.from("businesses").select("handle").eq("id", appt.business_id).single(),
+    db.from("staff").select("slug").eq("id", appt.staff_id).single(),
+  ]);
+  const pb = business && staff ? await loadPublicBusiness(business.handle, staff.slug, db) : null;
   if (!pb) return null;
   return { appt, pb };
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/data";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { setupSchema, type SetupInput } from "@/lib/setup-schema";
 import { dollarsToCents } from "@/lib/money";
 
@@ -9,12 +10,20 @@ export type SaveResult = { ok: true; handle: string } | { ok: false; error: stri
 
 /** Saves everything from the setup wizard (first time, or later edits). */
 export async function saveSetup(input: SetupInput): Promise<SaveResult> {
-  const { supabase, user, business } = await getSession();
+  const { supabase, user, business, me } = await getSession();
   if (!supabase || !user) return { ok: false, error: "Your sign-in expired. Sign in again." };
 
   const parsed = setupSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check your details" };
   const v = parsed.data;
+
+  // Barbers on a team only change their own services and hours. The shop's details belong to the owner.
+  if (me && me.role === "barber" && business) {
+    const r = await saveServicesAndHours(supabase, business.id, me.id, v);
+    if (!r.ok) return r;
+    revalidatePath("/app", "layout");
+    return { ok: true, handle: business.handle };
+  }
 
   const row = {
     owner_id: user.id,
@@ -43,11 +52,26 @@ export async function saveSetup(input: SetupInput): Promise<SaveResult> {
   }
   const bid = res.data.id as string;
 
+  // The owner's own team row (made by the database when the shop was created).
+  const db = createAdminClient();
+  const { data: owner } = await db.from("staff").select("id").eq("business_id", bid).eq("role", "owner").maybeSingle();
+  if (!owner) return { ok: false, error: "Couldn't find your team profile. Run the newest SQL update in Supabase, then try again." };
+  await db.from("staff").update({ name: v.pro_name }).eq("id", owner.id);
+
+  const r = await saveServicesAndHours(supabase, bid, owner.id as string, v);
+  if (!r.ok) return r;
+  revalidatePath("/app", "layout");
+  return { ok: true, handle: v.handle };
+}
+
+type Db = NonNullable<Awaited<ReturnType<typeof getSession>>["supabase"]>;
+
+async function saveServicesAndHours(supabase: Db, bid: string, sid: string, v: SetupInput): Promise<{ ok: true } | { ok: false; error: string }> {
   // Services: update the ones we know, add new ones, hide removed ones (history keeps their name).
-  const { data: existing } = await supabase.from("services").select("id").eq("business_id", bid);
+  const { data: existing } = await supabase.from("services").select("id").eq("staff_id", sid);
   const keep = new Set<string>();
   for (const [i, s] of v.services.entries()) {
-    const data = { business_id: bid, name: s.name, price_cents: dollarsToCents(s.price), duration_min: s.duration_min, rebook_weeks: s.rebook_weeks, active: true, sort: i };
+    const data = { business_id: bid, staff_id: sid, name: s.name, price_cents: dollarsToCents(s.price), duration_min: s.duration_min, rebook_weeks: s.rebook_weeks, active: true, sort: i };
     if (s.id && existing?.some((e) => e.id === s.id)) {
       keep.add(s.id);
       const { error } = await supabase.from("services").update(data).eq("id", s.id);
@@ -61,15 +85,13 @@ export async function saveSetup(input: SetupInput): Promise<SaveResult> {
   if (hide.length) await supabase.from("services").update({ active: false }).in("id", hide);
 
   // Hours: replace the whole week.
-  await supabase.from("working_hours").delete().eq("business_id", bid);
+  await supabase.from("working_hours").delete().eq("staff_id", sid);
   const hours = Object.entries(v.hours)
     .filter(([, h]) => h)
-    .map(([d, h]) => ({ business_id: bid, weekday: Number(d), open_min: h!.open, close_min: h!.close }));
+    .map(([d, h]) => ({ business_id: bid, staff_id: sid, weekday: Number(d), open_min: h!.open, close_min: h!.close }));
   if (hours.length) {
     const { error } = await supabase.from("working_hours").insert(hours);
     if (error) return { ok: false, error: "Couldn't save hours. " + error.message };
   }
-
-  revalidatePath("/app", "layout");
-  return { ok: true, handle: v.handle };
+  return { ok: true };
 }

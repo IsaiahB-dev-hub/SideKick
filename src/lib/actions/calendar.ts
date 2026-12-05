@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { requireBusiness } from "@/lib/data";
+import { loadTeam, requireBusiness } from "@/lib/data";
 import { findOrCreateClient } from "@/lib/booking";
 import { dollarsToCents } from "@/lib/money";
 import { fromHHMM, isDay, zonedToUtc } from "@/lib/time";
@@ -13,8 +13,10 @@ function back(form: FormData, extra: Record<string, string> = {}) {
   const p = new URLSearchParams();
   const day = String(form.get("return_day") ?? "");
   const view = String(form.get("return_view") ?? "");
+  const who = String(form.get("return_who") ?? "");
   if (isDay(day)) p.set("day", day);
   if (view === "week") p.set("view", "week");
+  if (/^(all|[0-9a-f-]{36})$/.test(who)) p.set("who", who);
   for (const [k, v] of Object.entries(extra)) p.set(k, v);
   const to = String(form.get("return_to") ?? "");
   const base = to.startsWith("/app") ? to : "/app";
@@ -22,6 +24,15 @@ function back(form: FormData, extra: Record<string, string> = {}) {
 }
 
 const TAKEN = "That overlaps another booking (including your buffer). Pick another time.";
+
+/** Who a new booking or block is for. Barbers can only add to their own calendar. */
+async function targetStaff(form: FormData) {
+  const s = await requireBusiness();
+  const want = String(form.get("staff") ?? "");
+  if (!s.isOwner || !want || want === s.me.id) return { ...s, staffId: s.me.id };
+  const team = await loadTeam(s.supabase, s.business.id);
+  return { ...s, staffId: team.some((t) => t.id === want) ? want : s.me.id };
+}
 
 export async function setStatusAction(form: FormData) {
   const { supabase, business } = await requireBusiness();
@@ -87,7 +98,7 @@ export async function moveAppointmentAction(form: FormData) {
 }
 
 export async function createAppointmentAction(form: FormData) {
-  const { supabase, business: b } = await requireBusiness();
+  const { supabase, business: b, staffId } = await targetStaff(form);
   const day = String(form.get("day") ?? "");
   const time = String(form.get("time") ?? "");
   const minutes = fromHHMM(time);
@@ -95,11 +106,11 @@ export async function createAppointmentAction(form: FormData) {
   const phone = String(form.get("phone") ?? "").trim().slice(0, 30);
   const serviceId = String(form.get("service") ?? "");
   function retry(err: string): never {
-    redirect(back(form, { new: time || "09:00", err, ...(isDay(day) ? { day } : {}), ...(name ? { name } : {}), ...(phone ? { phone } : {}) }));
+    redirect(back(form, { new: time || "09:00", for: staffId, err, ...(isDay(day) ? { day } : {}), ...(name ? { name } : {}), ...(phone ? { phone } : {}) }));
   }
   if (!isDay(day) || Number.isNaN(minutes)) retry("Pick a date and time.");
   if (!name) retry("Add the client's name.");
-  const { data: svc } = await supabase.from("services").select("*").eq("id", serviceId).eq("business_id", b.id).maybeSingle();
+  const { data: svc } = await supabase.from("services").select("*").eq("id", serviceId).eq("staff_id", staffId).maybeSingle();
   if (!svc) retry("Pick a service.");
   const client = await findOrCreateClient(supabase, b.id, name, phone, "");
   if (!client) retry("Couldn't save the client.");
@@ -107,6 +118,7 @@ export async function createAppointmentAction(form: FormData) {
   const end = new Date(start.getTime() + svc.duration_min * 60e3);
   const { error } = await supabase.from("appointments").insert({
     business_id: b.id,
+    staff_id: staffId,
     client_id: client.id,
     service_id: svc.id,
     service_name: svc.name,
@@ -124,14 +136,15 @@ export async function createAppointmentAction(form: FormData) {
 }
 
 export async function createBlockAction(form: FormData) {
-  const { supabase, business: b } = await requireBusiness();
+  const { supabase, business: b, staffId } = await targetStaff(form);
   const day = String(form.get("day") ?? "");
   const from = fromHHMM(String(form.get("from") ?? ""));
   const to = fromHHMM(String(form.get("to") ?? ""));
   const label = String(form.get("label") ?? "").trim().slice(0, 60) || "Blocked";
-  if (!isDay(day) || Number.isNaN(from) || Number.isNaN(to) || to <= from) redirect(back(form, { block: "1", err: "The end time must be after the start time." }));
+  if (!isDay(day) || Number.isNaN(from) || Number.isNaN(to) || to <= from) redirect(back(form, { block: "1", for: staffId, err: "The end time must be after the start time." }));
   const { error } = await supabase.from("time_blocks").insert({
     business_id: b.id,
+    staff_id: staffId,
     starts_at: zonedToUtc(day, from, b.timezone).toISOString(),
     ends_at: zonedToUtc(day, to, b.timezone).toISOString(),
     label,
