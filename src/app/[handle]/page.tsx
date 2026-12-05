@@ -10,6 +10,8 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { money } from "@/lib/money";
 import { firstName, initials } from "@/lib/text";
 import { photoUrl } from "@/lib/photos";
+import { canTakeBookings } from "@/lib/access";
+import { BookingPaused } from "@/components/BookingPaused";
 
 type Params = { handle: string };
 
@@ -45,6 +47,7 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
 
   // Shop page: pick a barber.
   const b = shop.business;
+  if (!canTakeBookings(b)) return <BookingPaused b={b} />;
   const { data: prices } = await db.from("services").select("staff_id, price_cents").eq("business_id", b.id).eq("active", true);
   const from = (id: string) => {
     const p = (prices ?? []).filter((r) => r.staff_id === id).map((r) => r.price_cents as number);

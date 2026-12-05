@@ -11,12 +11,15 @@ import { firstName, initials } from "@/lib/text";
 import { fmtDay, fmtDuration, fmtTime, isDay, weekdayOf } from "@/lib/time";
 import { policyText } from "@/lib/types";
 import { photoUrl } from "@/lib/photos";
+import { canTakeBookings } from "@/lib/access";
+import { BookingPaused } from "@/components/BookingPaused";
 
 export type BookingSearch = { service?: string; day?: string; time?: string; err?: string; name?: string; phone?: string; email?: string; note?: string };
 
 /** The three booking steps (service, time, details) for one barber. */
 export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingSearch }) {
   const { business: b, services, staff } = pb;
+  if (!canTakeBookings(b)) return <BookingPaused b={b} />;
   const payee = payeeFor(b, staff);
   const photos = pb.photos ?? [];
   // Only promise deposits once the pro can actually take card payments.
@@ -134,7 +137,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           <label className="f" htmlFor="bP">Mobile number</label>
           <input id="bP" name="phone" type="tel" inputMode="tel" autoComplete="tel" required defaultValue={sp.phone} placeholder="For your reminders" />
           <label className="f" htmlFor="bE">Email (optional)</label>
-          <input id="bE" name="email" type="email" autoComplete="email" defaultValue={sp.email} />
+          <input id="bE" name="email" type="email" autoComplete="email" defaultValue={sp.email} placeholder="For your confirmation" />
           <label className="f" htmlFor="bT">Anything {pro} should know? (optional)</label>
           <textarea id="bT" name="note" maxLength={500} defaultValue={sp.note} placeholder="Same as last time, bring a photo, etc." />
           <div className="card mt16">

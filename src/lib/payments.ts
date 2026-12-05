@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyBooking } from "@/lib/notify";
 import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canTakePayments, isStripeConfigured, stripe } from "@/lib/stripe";
@@ -117,6 +118,8 @@ export async function finalizeCheckout(sessionId: string, accountId: string) {
     await db.from("appointments").update({ status: "cancelled", deposit_status: "refunded", stripe_payment_intent_id: pi.id }).eq("id", appt.id);
     return { ...(appt as Appointment), status: "cancelled", deposit_status: "refunded" } as Appointment;
   }
+  // Only the call that actually confirmed the booking sends the emails.
+  if (data) await notifyBooking(appt.id, "booked");
   return (data as Appointment | null) ?? (appt as Appointment);
 }
 

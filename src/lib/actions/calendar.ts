@@ -1,5 +1,6 @@
 "use server";
 
+import { notifyBooking } from "@/lib/notify";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { loadTeam, requireBusiness } from "@/lib/data";
@@ -52,6 +53,8 @@ export async function setStatusAction(form: FormData) {
       const r = await refundDeposit(a, business);
       msg = r.ok ? "Cancelled. The deposit was refunded." : "Cancelled, but the refund didn't go through. Refund it in Stripe.";
     }
+    // Let the client know you cancelled.
+    if (status === "cancelled" && a.status === "booked") await notifyBooking(a.id, "cancelled", { pro: false });
     if (status === "no_show" && a.status !== "no_show") {
       if (business.auto_charge_no_show) msg = (await chargeNoShow(a, business)).message;
       else {
@@ -93,6 +96,7 @@ export async function moveAppointmentAction(form: FormData) {
     .eq("id", id);
   revalidatePath("/app", "layout");
   if (error) redirect(back(form, { appt: id, err: error.code === "23P01" ? TAKEN : "Couldn't move it." }));
+  await notifyBooking(id, "moved", { pro: false });
   form.set("return_day", day);
   redirect(back(form));
 }
