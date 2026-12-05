@@ -12,7 +12,20 @@ import { fmtDay, fmtDuration, fmtTime, isDay, weekdayOf } from "@/lib/time";
 import { policyText } from "@/lib/types";
 import { photoUrl } from "@/lib/photos";
 
-export type BookingSearch = { service?: string; day?: string; time?: string; err?: string; name?: string; phone?: string; email?: string; note?: string };
+export type BookingSearch = {
+  service?: string; day?: string; time?: string; err?: string; name?: string; phone?: string; email?: string; note?: string;
+  /** Set by DM links: where the client came from (ig or fb), and their ManyChat contact id. */
+  src?: string; mc?: string;
+};
+
+/** Keeps DM tracking (and the client's name from the DM) on every link through the booking steps. */
+export function dmTrail(sp: BookingSearch) {
+  const p = new URLSearchParams();
+  if (sp.src === "ig" || sp.src === "fb") p.set("src", sp.src);
+  if (sp.mc && /^\d{1,30}$/.test(sp.mc)) p.set("mc", sp.mc);
+  if (p.size && sp.name) p.set("name", sp.name.slice(0, 80));
+  return p.size ? `&${p}` : "";
+}
 
 /** The three booking steps (service, time, details) for one barber. */
 export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingSearch }) {
@@ -24,6 +37,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
   const pro = firstName(staff.name);
   const svc = services.find((s) => s.id === sp.service);
   const base = bookingPath(pb);
+  const trail = dmTrail(sp);
   const avatar = staff.role === "owner" ? staff.avatar_path ?? b.avatar_path : staff.avatar_path;
 
   // Step 1: pick a service
@@ -31,7 +45,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
     return (
       <div className="app">
         <section className="hero">
-          {pb.team.length > 1 && <Link className="back" href={`/${b.handle}`}>‹ All barbers</Link>}
+          {pb.team.length > 1 && <Link className="back" href={`/${b.handle}${trail.replace(/^&/, "?")}`}>‹ All barbers</Link>}
           {avatar ? (
             <img className="avatar-img" src={photoUrl(avatar)} alt={staff.name} width={72} height={72} />
           ) : (
@@ -47,7 +61,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
               {services.map((s) => {
                 const dep = paymentPlan(b, s.price_cents, payee).depositCents;
                 return (
-                  <Link key={s.id} className="svc" href={`${base}?service=${s.id}`}>
+                  <Link key={s.id} className="svc" href={`${base}?service=${s.id}${trail}`}>
                     <span><b>{s.name}</b><span className="mut sm">{fmtDuration(s.duration_min)}{dep ? ` · ${money(dep)} deposit` : ""}</span></span>
                     <span className="pr">{money(s.price_cents)}</span>
                   </Link>
@@ -66,7 +80,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
                   return (
                     <figure key={p.id}>
                       <img src={photoUrl(p.path)} alt={p.caption || `Work by ${staff.name}`} loading="lazy" />
-                      {look && <Link className="look" href={`${base}?service=${look.id}`}>Book this look</Link>}
+                      {look && <Link className="look" href={`${base}?service=${look.id}${trail}`}>Book this look</Link>}
                       {p.caption && <figcaption>{p.caption}</figcaption>}
                     </figure>
                   );
@@ -95,7 +109,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
     return (
       <div className="app">
         <main className="pad">
-          <Link className="back" href={base}>‹ Back</Link>
+          <Link className="back" href={`${base}${trail.replace(/^&/, "?")}`}>‹ Back</Link>
           <h1>Pick a time</h1>
           <p className="mut">{svc.name} · {fmtDuration(svc.duration_min)} · {money(svc.price_cents)}</p>
           {sp.err && <p className="err" role="alert">{sp.err}</p>}
@@ -104,8 +118,8 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
             slots={av.slots}
             selected={day}
             closedDays={closed}
-            dayHref={(d) => `${base}?service=${svc.id}&day=${d}`}
-            slotHref={(t) => `${base}?service=${svc.id}&day=${day}&time=${t}`}
+            dayHref={(d) => `${base}?service=${svc.id}&day=${d}${trail}`}
+            slotHref={(t) => `${base}?service=${svc.id}&day=${day}&time=${t}${trail}`}
           />
           <p className="mut sm mt24">These are live from {pro}&rsquo;s calendar.</p>
         </main>
@@ -119,7 +133,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
   return (
     <div className="app">
       <main className="pad">
-        <Link className="back" href={`${base}?service=${svc.id}&day=${day}`}>‹ Back</Link>
+        <Link className="back" href={`${base}?service=${svc.id}&day=${day}${trail}`}>‹ Back</Link>
         <h1>Your details</h1>
         <p className="mut">{svc.name} · {fmtDay(day, { weekday: "long", month: "short", day: "numeric" })} at {fmtTime(time)}</p>
         {sp.err && <p className="err" role="alert">{sp.err}</p>}
@@ -129,6 +143,8 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           <input type="hidden" name="service" value={svc.id} />
           <input type="hidden" name="day" value={day} />
           <input type="hidden" name="time" value={time} />
+          {(sp.src === "ig" || sp.src === "fb") && <input type="hidden" name="src" value={sp.src} />}
+          {sp.mc && /^\d{1,30}$/.test(sp.mc) && <input type="hidden" name="mc" value={sp.mc} />}
           <label className="f" htmlFor="bN">Name</label>
           <input id="bN" name="name" autoComplete="name" required minLength={2} defaultValue={sp.name} placeholder="First and last name" />
           <label className="f" htmlFor="bP">Mobile number</label>
