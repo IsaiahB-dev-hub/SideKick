@@ -17,7 +17,7 @@ export default function Terms() {
 
       <h2>1. Who&rsquo;s who</h2>
       <ul>
-        <li><b>Pros</b> are the barbers, stylists, shop owners and other service providers who sign up for SideKick to take bookings.</li>
+        <li><b>Pros</b> are the barbers, stylists, nail techs, lash artists, salon and shop owners and other beauty and service providers who sign up for SideKick to take bookings.</li>
         <li><b>Clients</b> are the people who book appointments with Pros through a SideKick booking page.</li>
         <li>SideKick provides software only. We are not a party to the appointment between a Pro and a Client, we don&rsquo;t provide the services being booked, and we don&rsquo;t employ or supervise Pros.</li>
       </ul>
@@ -31,10 +31,10 @@ export default function Terms() {
 
       <h2>3. Plans and billing for Pros</h2>
       <ul>
-        <li>Paid plans are billed in advance, monthly or yearly, through Stripe. Prices are shown on our pricing page at the time you subscribe. Shop plans include a set number of chairs and charge for each extra chair.</li>
+        <li>Paid plans are billed in advance, monthly or yearly, through Stripe. Prices are shown on our pricing page at the time you subscribe. Shop plans include a set number of chairs (or stations) and charge for each extra one.</li>
         <li>Your plan renews automatically until you cancel. You can cancel any time; you keep access until the end of the period you already paid for. Except where the law requires otherwise, payments are non-refundable and we don&rsquo;t give credits for partial periods.</li>
         <li>We may change prices with at least 30 days&rsquo; notice. A new price applies from your next billing period after the notice.</li>
-        <li>Plans that include text messages include a monthly amount per chair. Use above that amount may carry a small extra charge, shown before it applies.</li>
+        <li>Plans that include text messages include a monthly amount per chair (or station). Use above that amount may carry a small extra charge, shown before it applies.</li>
         <li>SideKick does not take a commission or percentage of what your Clients pay you.</li>
       </ul>
 

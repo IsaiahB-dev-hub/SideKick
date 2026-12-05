@@ -19,7 +19,7 @@ export default function Privacy() {
       </p>
 
       <h2>1. Information we collect</h2>
-      <p><b>From Pros</b> (barbers, stylists, shop owners and their team):</p>
+      <p><b>From Pros</b> (barbers, stylists, nail techs, lash artists, salon and shop owners and their team):</p>
       <ul>
         <li>Account details: name, email, password (stored encrypted by our login provider).</li>
         <li>Business details: business name, booking link, city, phone, services, prices, hours, policies, profile and work photos.</li>

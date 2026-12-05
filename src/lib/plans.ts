@@ -23,7 +23,7 @@ export const PLANS: Plan[] = [
     name: "Solo",
     monthly: 24,
     yearly: 240,
-    blurb: "Everything one pro needs to fill the chair.",
+    blurb: "Everything one pro needs to stay booked.",
     feats: ["Your own booking link and QR code", "Calendar, clients and notes", "Deposits and no-show fees", `Text reminders (${TEXTS_PER_CHAIR} texts a month)`],
   },
   {
@@ -41,8 +41,8 @@ export const PLANS: Plan[] = [
     name: "Shop",
     monthly: 69,
     yearly: 690,
-    blurb: "For a shop with several chairs.",
-    feats: ["Everything in Pro, for every chair", "2 chairs included", "Chair rent or commission tracking", `${TEXTS_PER_CHAIR} texts a month per chair`],
+    blurb: "For a shop or salon with a team.",
+    feats: ["Everything in Pro, for everyone on your team", "2 chairs or stations included", "Chair or booth rent, or commission tracking", `${TEXTS_PER_CHAIR} texts a month per chair`],
     extraChair: { monthly: 15, yearly: 150, included: 2 },
   },
   {

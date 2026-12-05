@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { saveSetup } from "@/lib/actions/setup";
 import type { SetupInput } from "@/lib/setup-schema";
 import { cleanHandle, handleProblem } from "@/lib/text";
+import { CRAFTS, starterServices } from "@/lib/setup-initial";
 import { DAY_LONG, DAY_SHORT, fromHHMM, toHHMM } from "@/lib/time";
 
-export const STEPS = ["Your shop", "Services", "Hours", "Deposits"] as const;
+export const STEPS = ["Your business", "Services", "Hours", "Deposits"] as const;
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
 type Props = {
@@ -29,13 +30,21 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
     }
     return initial;
   });
+  const [craft, setCraft] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const set = (patch: Partial<SetupInput>) => setD((x) => ({ ...x, ...patch }));
 
+  // Picking what you do fills in starter services, unless you've already changed them.
+  function pickCraft(id: string) {
+    const untouched = JSON.stringify(d.services) === JSON.stringify(craft ? starterServices(craft) : initial.services);
+    setCraft(id);
+    if (untouched) set({ services: starterServices(id) });
+  }
+
   function problem(): string {
     if (step === 0) {
-      if (!d.pro_name.trim() || !d.business_name.trim()) return "Add your name and shop name";
+      if (!d.pro_name.trim() || !d.business_name.trim()) return "Add your name and business name";
       return handleProblem(cleanHandle(d.handle)) ?? "";
     }
     if (step === 1) {
@@ -89,11 +98,22 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
 
         {step === 0 && (
           <>
-            <h1 className={editing ? "" : "mt16"}>{editing ? "Your shop" : "Let’s set up your SideKick"}</h1>
-            {!editing && <p className="mut">This becomes your booking page. Takes about two minutes.</p>}
+            <h1 className={editing ? "" : "mt16"}>{editing ? "Your business" : "Let’s set up your SideKick"}</h1>
+            {!editing && (
+              <>
+                <p className="mut">This becomes your booking page. Takes about two minutes.</p>
+                <p className="f" id="w-craft">What do you do?</p>
+                <div className="crafts" role="group" aria-labelledby="w-craft">
+                  {CRAFTS.map((c) => (
+                    <button key={c.id} type="button" className={craft === c.id ? "on" : ""} aria-pressed={craft === c.id} onClick={() => pickCraft(c.id)}>{c.label}</button>
+                  ))}
+                </div>
+                <p className="mut sm">We&rsquo;ll start you with a few services you can change.</p>
+              </>
+            )}
             <label className="f" htmlFor="w-name">Your name</label>
-            <input id="w-name" value={d.pro_name} onChange={(e) => set({ pro_name: e.target.value })} placeholder="Marcus Reid" autoComplete="name" />
-            <label className="f" htmlFor="w-shop">Shop or brand name</label>
+            <input id="w-name" value={d.pro_name} onChange={(e) => set({ pro_name: e.target.value })} placeholder="Jordan Reed" autoComplete="name" />
+            <label className="f" htmlFor="w-shop">Business or brand name</label>
             <input
               id="w-shop"
               value={d.business_name}
@@ -102,12 +122,12 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
                 const auto = !d.handle || d.handle === cleanHandle(d.business_name.replace(/\s+/g, ""));
                 set({ business_name, ...(auto && !editing ? { handle: cleanHandle(business_name.replace(/\s+/g, "")) } : {}) });
               }}
-              placeholder="Fade Theory Studio"
+              placeholder="Glow Theory Studio"
             />
             <label className="f" htmlFor="w-handle">Booking link</label>
             <div className="row" style={{ flexWrap: "nowrap" }}>
               <span className="mut" style={{ flex: "none" }}>{siteHost}/</span>
-              <input id="w-handle" value={d.handle} onChange={(e) => set({ handle: cleanHandle(e.target.value) })} placeholder="fadetheory" autoCapitalize="off" autoCorrect="off" />
+              <input id="w-handle" value={d.handle} onChange={(e) => set({ handle: cleanHandle(e.target.value) })} placeholder="glowtheory" autoCapitalize="off" autoCorrect="off" />
             </div>
             <div className="g2">
               <div>
@@ -115,7 +135,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
                 <input id="w-city" value={d.city} onChange={(e) => set({ city: e.target.value })} placeholder="Oakland, CA" />
               </div>
               <div>
-                <label className="f" htmlFor="w-phone">Shop phone</label>
+                <label className="f" htmlFor="w-phone">Business phone</label>
                 <input id="w-phone" type="tel" value={d.phone} onChange={(e) => set({ phone: e.target.value })} placeholder="(510) 555-0142" />
               </div>
             </div>
@@ -126,7 +146,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
         {step === 1 && (
           <>
             <h1>What do you offer?</h1>
-            <p className="mut">Rebook is how many weeks until SideKick nudges a client to come back.</p>
+            <p className="mut">Change the names, prices and times to match yours. Rebook is how many weeks until SideKick nudges a client to come back.</p>
             <div className="svhead"><span>Service</span><span>Price $</span><span>Minutes</span><span /></div>
             {d.services.map((s, i) => (
               <div key={i}>
@@ -167,7 +187,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
             <select id="w-buf" value={d.buffer_minutes} onChange={(e) => set({ buffer_minutes: Number(e.target.value) })}>
               {[0, 5, 10, 15, 20, 30].map((m) => <option key={m} value={m}>{m ? `${m} minutes` : "No buffer"}</option>)}
             </select>
-            <p className="mut sm">Time to sweep up and reset. Clients never see it.</p>
+            <p className="mut sm">Time to clean up and reset. Clients never see it.</p>
           </>
         )}
 
