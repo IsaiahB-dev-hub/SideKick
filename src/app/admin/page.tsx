@@ -1,0 +1,237 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { Logo } from "@/components/Logo";
+import { loadAdminData, requireAdmin } from "@/lib/admin";
+import { countSince, summarizePlans, weeklyCounts } from "@/lib/admin-stats";
+import { money } from "@/lib/money";
+import { PLANS } from "@/lib/plans";
+
+export const metadata: Metadata = { title: "Owner dashboard", robots: { index: false, follow: false } };
+
+// Dates show in the owner's time zone. Set ADMIN_TIMEZONE in Vercel to change it.
+const TZ = process.env.ADMIN_TIMEZONE || "America/Phoenix";
+const DAY = 86400e3;
+
+function fmtDate(t: number, opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }) {
+  return new Date(t).toLocaleDateString("en-US", { timeZone: TZ, ...opts });
+}
+
+function ago(t: number, now: number) {
+  const d = Math.floor((now - t) / DAY);
+  if (d <= 0) {
+    const h = Math.floor((now - t) / 3600e3);
+    return h <= 0 ? "just now" : `${h}h ago`;
+  }
+  if (d === 1) return "yesterday";
+  if (d < 30) return `${d} days ago`;
+  return fmtDate(t, { month: "short", day: "numeric", year: "numeric" });
+}
+
+const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
+
+const STATUS: Record<string, { label: string; cls: string }> = {
+  active: { label: "Paying", cls: "a" },
+  trialing: { label: "Trial", cls: "" },
+  past_due: { label: "Payment failed", cls: "d" },
+  unpaid: { label: "Unpaid", cls: "d" },
+  canceled: { label: "Cancelled", cls: "" },
+  incomplete: { label: "Checkout not finished", cls: "" },
+  incomplete_expired: { label: "Checkout expired", cls: "" },
+  paused: { label: "Paused", cls: "" },
+};
+
+function Bars({ data, label }: { data: { start: number; count: number }[]; label: string }) {
+  const max = Math.max(1, ...data.map((d) => d.count));
+  return (
+    <div className="mbars wk8" aria-label={label}>
+      {data.map((d) => (
+        <div key={d.start} className="mbar">
+          <span className="v">{d.count || ""}</span>
+          <span className="b" style={{ height: `${Math.round((d.count / max) * 100)}%` }} />
+          <span className="d">{fmtDate(d.start + DAY)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default async function AdminPage() {
+  await requireAdmin();
+  let data: Awaited<ReturnType<typeof loadAdminData>>;
+  try {
+    data = await loadAdminData();
+  } catch (e) {
+    return (
+      <div className="admin pad">
+        <h1>Owner dashboard</h1>
+        <div className="card mt16">
+          <b>Couldn&rsquo;t load the numbers.</b>
+          <p className="mut sm">{e instanceof Error ? e.message : String(e)}</p>
+          <p className="sm">Check that SUPABASE_SECRET_KEY in Vercel is the Supabase secret key (starts with sb_secret_), then refresh.</p>
+        </div>
+      </div>
+    );
+  }
+  const { now, users, businesses, appts, staff, subs, source, stripeError, testMode } = data;
+  const plans = summarizePlans(subs, now);
+
+  // Signups and the path from sign-up to paying.
+  // Barbers who joined someone's shop aren't separate signups.
+  const barberIds = new Set(staff.filter((s) => s.role === "barber" && s.user_id).map((s) => s.user_id));
+  const shopUsers = users.filter((u) => !barberIds.has(u.id));
+  const finished = businesses.filter((b) => b.onboarded_at);
+  const booked = new Set(appts.map((a) => a.business_id));
+  const finishedWithBooking = finished.filter((b) => booked.has(b.id)).length;
+
+  // Bookings and deposits across every shop.
+  const real = appts.filter((a) => a.status !== "cancelled");
+  const bookingTimes = real.map((a) => Date.parse(a.created_at));
+  const online = real.filter((a) => a.source !== "pro").length;
+  const depositCents = appts.filter((a) => a.deposit_status === "paid" || a.deposit_status === "kept").reduce((t, a) => t + a.deposit_cents, 0);
+  const depositCount = appts.filter((a) => a.deposit_status === "paid" || a.deposit_status === "kept").length;
+  const noShows = appts.filter((a) => a.status === "no_show").length;
+
+  // Per shop.
+  const emailOf = new Map(users.map((u) => [u.id, u.email]));
+  const perShop = new Map<string, { n: number; last: number }>();
+  for (const a of appts) {
+    const t = Date.parse(a.created_at);
+    const cur = perShop.get(a.business_id) ?? { n: 0, last: 0 };
+    if (a.status !== "cancelled") cur.n++;
+    cur.last = Math.max(cur.last, t);
+    perShop.set(a.business_id, cur);
+  }
+  const team = new Map<string, number>();
+  for (const s of staff) if (s.active) team.set(s.business_id, (team.get(s.business_id) ?? 0) + 1);
+  const latestSub = new Map<string, (typeof subs)[number]>();
+  for (const s of subs) if (!latestSub.has(s.businessId) || s.created > latestSub.get(s.businessId)!.created) latestSub.set(s.businessId, s);
+
+  return (
+    <div className="admin">
+      <header className="top">
+        <Logo href="/app" />
+        <span className="sp" />
+        <span className="mut sm">Only you can see this page</span>
+      </header>
+      <main className="pad">
+        <div className="row">
+          <h1>Owner dashboard</h1>
+          {source === "stripe" && testMode && <span className="pill">Stripe test mode</span>}
+        </div>
+        <p className="mut sm" style={{ margin: "6px 0 0" }}>
+          Updated {new Date(now).toLocaleString("en-US", { timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Refresh the page for the latest numbers.
+        </p>
+        {stripeError && <div className="card mt8 sm">Stripe didn&rsquo;t answer ({stripeError}), so plan numbers below come from the database.</div>}
+
+        <div className="mstats k4 mt16">
+          <div className="card"><div className="mut sm">Monthly revenue (MRR)</div><b className="mint">{money(plans.mrrCents)}</b><div className="mut sm">{money(plans.mrrCents * 12)} a year</div></div>
+          <div className="card"><div className="mut sm">Paying members</div><b>{plans.payingCount}</b><div className="mut sm">+{plans.newPaid7d} this week</div></div>
+          <div className="card"><div className="mut sm">Signups</div><b>{shopUsers.length}</b><div className="mut sm">+{countSince(shopUsers.map((u) => u.created), now, 7)} this week</div></div>
+          <div className="card"><div className="mut sm">Bookings, all shops</div><b>{real.length}</b><div className="mut sm">+{countSince(bookingTimes, now, 7)} this week</div></div>
+        </div>
+
+        <div className="cols mt24">
+          <section>
+            <h2>Members by plan</h2>
+            <div className="card">
+              <table className="cmp adm">
+                <thead><tr><th>Plan</th><th>Paying</th><th>MRR</th></tr></thead>
+                <tbody>
+                  {plans.byPlan.map((p) => (
+                    <tr key={p.id}><td>{p.name}</td><td>{p.count}</td><td>{money(p.mrrCents)}</td></tr>
+                  ))}
+                  <tr><td><b>Total</b></td><td><b>{plans.payingCount}</b></td><td><b>{money(plans.mrrCents)}</b></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="card mt8">
+              <div className="kv"><span>New paying, last 30 days</span><b>{plans.newPaid30d}</b></div>
+              <div className="kv"><span>Cancelled, last 30 days</span><b>{source === "stripe" ? plans.cancelled30d : "–"}</b></div>
+              <div className="kv"><span>Set to cancel at period end</span><b>{source === "stripe" ? plans.cancelling : "–"}</b></div>
+              <div className="kv"><span>Payment failed (past due)</span><b>{plans.pastDue}</b></div>
+              <div className="kv"><span>On a free trial now</span><b>{plans.trialing}</b></div>
+              <div className="kv"><span>Trial to paid</span><b>{plans.trialsOver ? `${plans.trialsConverted} of ${plans.trialsOver} (${pct(plans.trialsConverted, plans.trialsOver)})` : "No trials yet"}</b></div>
+            </div>
+            <p className="mut sm">
+              {source === "stripe"
+                ? "Plan numbers come straight from Stripe, at list price before any promo codes. Yearly plans count as a twelfth each month."
+                : "Stripe isn't connected here, so plan numbers come from each shop's current plan. Cancellation history needs Stripe."}
+            </p>
+          </section>
+
+          <section>
+            <h2>From sign-up to paying</h2>
+            <div className="card">
+              {[
+                { k: "Made an account", n: shopUsers.length },
+                { k: "Finished setup", n: finished.length },
+                { k: "Got a booking", n: finishedWithBooking },
+                { k: "Paying for a plan", n: plans.payingCount },
+              ].map((s, i, arr) => (
+                <div key={s.k} className="funnel">
+                  <div className="row"><span>{s.k}</span><span className="sp" /><b>{s.n}</b>{i > 0 && <span className="mut sm">{pct(s.n, arr[0].n)}</span>}</div>
+                  <span className="fb" style={{ width: `${arr[0].n ? Math.max(2, Math.round((s.n / arr[0].n) * 100)) : 0}%` }} />
+                </div>
+              ))}
+            </div>
+            <h2 className="mt24">Bookings and deposits</h2>
+            <div className="card">
+              <div className="kv"><span>Bookings (not counting cancelled)</span><b>{real.length}</b></div>
+              <div className="kv"><span>Booked online by clients</span><b>{online} ({pct(online, real.length)})</b></div>
+              <div className="kv"><span>Deposits collected for pros</span><b>{money(depositCents)} ({depositCount})</b></div>
+              <div className="kv"><span>No-shows</span><b>{noShows}</b></div>
+              <div className="kv"><span>Barbers who joined a shop</span><b>{staff.filter((s) => s.active && s.role === "barber").length}</b></div>
+            </div>
+          </section>
+        </div>
+
+        <div className="cols mt24">
+          <section>
+            <h2>Signups per week</h2>
+            <div className="card"><Bars data={weeklyCounts(shopUsers.map((u) => u.created), now)} label="Signups per week, last 8 weeks" /></div>
+          </section>
+          <section>
+            <h2>Bookings per week</h2>
+            <div className="card"><Bars data={weeklyCounts(bookingTimes, now)} label="Bookings made per week, last 8 weeks" /></div>
+          </section>
+        </div>
+        <p className="mut sm">Each bar is one week, labelled by the day it starts.</p>
+
+        <h2 className="mt24">Every shop ({businesses.length})</h2>
+        <div className="card scroll-x">
+          <table className="cmp adm shops">
+            <thead>
+              <tr><th>Shop</th><th>Plan</th><th>Team</th><th>Bookings</th><th>Last booking</th><th>Joined</th><th>Deposits</th></tr>
+            </thead>
+            <tbody>
+              {businesses.map((b) => {
+                const sub = latestSub.get(b.id);
+                const st = STATUS[sub?.status ?? b.subscription_status];
+                const planName = PLANS.find((p) => p.id === (sub?.plan ?? b.plan))?.name ?? b.plan;
+                const act = perShop.get(b.id);
+                return (
+                  <tr key={b.id}>
+                    <td>
+                      <Link href={`/${b.handle}`} target="_blank">{b.business_name}</Link>
+                      <div className="mut sm">{b.pro_name}{b.city ? ` · ${b.city}` : ""}</div>
+                      <div className="mut sm">{emailOf.get(b.owner_id) ?? ""}</div>
+                    </td>
+                    <td>
+                      {st ? <>{planName} {b.plan === "shop" && b.chairs > 1 ? `(${b.chairs} chairs)` : ""}<div><span className={`pill ${st.cls}`}>{st.label}</span>{sub?.cancelling && <span className="pill d"> Cancelling</span>}</div></> : <span className="mut">No plan yet</span>}
+                    </td>
+                    <td>{team.get(b.id) ?? 1}</td>
+                    <td>{act?.n ?? 0}</td>
+                    <td>{act ? ago(act.last, now) : <span className="mut">None yet</span>}</td>
+                    <td>{fmtDate(Date.parse(b.created_at), { month: "short", day: "numeric", year: "numeric" })}{!b.onboarded_at && <div className="mut sm">Setup not finished</div>}</td>
+                    <td>{b.stripe_payments_status === "active" ? <span className="pill a">Ready</span> : b.stripe_payments_status === "none" ? <span className="mut">Not set up</span> : <span className="pill">{b.stripe_payments_status === "pending" ? "In progress" : "Needs info"}</span>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {users.length > shopUsers.length && <p className="mut sm">{users.length - shopUsers.length} more accounts belong to barbers who joined someone&rsquo;s shop, so they aren&rsquo;t counted as signups.</p>}
+      </main>
+    </div>
+  );
+}

@@ -59,6 +59,16 @@ SideKick never takes a cut. Clients' deposits and no-show fees go straight into 
 
 When you go live, repeat steps 3 to 6 with Test mode off and use the `sk_live_` key.
 
+## Your owner dashboard
+
+`your-address/admin` shows how SideKick is doing: signups, paying members by plan, monthly revenue, cancellations, bookings and deposits across every shop, and a list of every shop. Only you can open it.
+
+1. In Vercel, go to **Settings > Environment Variables** and add `ADMIN_EMAILS` with the email you sign in to SideKick with. (Several people: separate them with commas.)
+2. Go to **Deployments**, open the three dots on the newest one and click **Redeploy**.
+3. Sign in to SideKick, then open `your-address/admin`.
+
+Anyone not on the list sees "page not found". No database update is needed.
+
 ## Updating the database after a new version
 
 Some updates add to the database. When one does, the newest file in `supabase/migrations/` needs to be run once in Supabase: **SQL Editor**, **New query**, paste the whole file, **Run**. Each file is safe to run twice. Supabase may warn that a query "may be destructive" because it replaces privacy rules; that's expected, click **Run** anyway.
