@@ -10,6 +10,7 @@ import { digitsOnly } from "@/lib/text";
 import { hoursMap, type Appointment, type Business, type HoursMap, type Service, type Staff } from "@/lib/types";
 import { HOLD_MINUTES, keepDeposit, payeeFor, paymentPlan, refundDeposit, releaseHold, startCheckout } from "@/lib/payments";
 import { siteUrl } from "@/lib/env";
+import { canTakeBookings } from "@/lib/access";
 
 /** How far ahead clients can book, and how soon. */
 export const BOOKING_DAYS = 21;
@@ -141,6 +142,7 @@ export async function bookOnline(input: {
 }): Promise<BookResult> {
   const pb = await loadPublicBusiness(input.handle, input.slug);
   if (!pb) return { ok: false, error: "This booking page doesn't exist anymore." };
+  if (!canTakeBookings(pb.business)) return { ok: false, error: "This shop isn't taking online bookings yet." };
   const svc = pb.services.find((s) => s.id === input.serviceId);
   if (!svc) return { ok: false, error: "That service isn't offered anymore." };
   if (!(await slotIsOpen(pb, svc.duration_min, input.day, input.minutes))) return { ok: false, error: TAKEN, taken: true };

@@ -18,7 +18,7 @@ export default function Home() {
           <p className="mut" style={{ maxWidth: "70%" }}>
             Online booking for barbers, stylists and every appointment pro. One flat monthly price. We never take a percentage from you or your clients.
           </p>
-          <Link href="/signup" className="btn mt16">Start free</Link>
+          <Link href="/signup" className="btn mt16">Get started</Link>
           <Image className="mascot" src="/brand/app-icon.png" alt="" width={150} height={150} />
         </section>
         <section className="pad">
@@ -38,7 +38,7 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <Link href="/signup" className="btn mt16">Start free</Link>
+          <Link href="/signup" className="btn mt16">Get started</Link>
         </section>
         <section className="pad">
           <Pricing />
