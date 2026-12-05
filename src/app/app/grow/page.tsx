@@ -18,7 +18,7 @@ export default async function GrowPage() {
   return (
     <div className="pad">
       <h1>Grow</h1>
-      <p className="mut sm">Get more bookings and keep your chair full.</p>
+      <p className="mut sm">Get more bookings and keep your calendar full.</p>
       <div className="card mt16">
         <b>Your booking link</b>
         <p className="sm" style={{ margin: "6px 0" }}>{link.replace(/^https?:\/\//, "")}</p>
@@ -30,7 +30,7 @@ export default async function GrowPage() {
       </div>
       <div className="card mt16">
         <b>Show your work</b>
-        <p className="mut sm" style={{ margin: "6px 0" }}>Clients book more when they see your cuts. Add photos with a &ldquo;Book this look&rdquo; button.</p>
+        <p className="mut sm" style={{ margin: "6px 0" }}>Clients book more when they see your work. Add photos with a &ldquo;Book this look&rdquo; button.</p>
         <Link className="btn sm" href="/app/photos">Manage photos</Link>
       </div>
       {SOON.map(([t, d]) => (

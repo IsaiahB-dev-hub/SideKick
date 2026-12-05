@@ -34,7 +34,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
     return (
       <div className="app">
         <section className="hero">
-          {pb.team.length > 1 && <Link className="back" href={`/${b.handle}`}>‹ All barbers</Link>}
+          {pb.team.length > 1 && <Link className="back" href={`/${b.handle}`}>‹ Everyone</Link>}
           {avatar ? (
             <img className="avatar-img" src={photoUrl(avatar)} alt={staff.name} width={72} height={72} />
           ) : (

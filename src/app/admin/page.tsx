@@ -180,7 +180,7 @@ export default async function AdminPage() {
               <div className="kv"><span>Booked online by clients</span><b>{online} ({pct(online, real.length)})</b></div>
               <div className="kv"><span>Deposits collected for pros</span><b>{money(depositCents)} ({depositCount})</b></div>
               <div className="kv"><span>No-shows</span><b>{noShows}</b></div>
-              <div className="kv"><span>Barbers who joined a shop</span><b>{staff.filter((s) => s.active && s.role === "barber").length}</b></div>
+              <div className="kv"><span>Team members who joined a shop</span><b>{staff.filter((s) => s.active && s.role === "barber").length}</b></div>
             </div>
           </section>
         </div>
@@ -230,7 +230,7 @@ export default async function AdminPage() {
             </tbody>
           </table>
         </div>
-        {users.length > shopUsers.length && <p className="mut sm">{users.length - shopUsers.length} more accounts belong to barbers who joined someone&rsquo;s shop, so they aren&rsquo;t counted as signups.</p>}
+        {users.length > shopUsers.length && <p className="mut sm">{users.length - shopUsers.length} more accounts belong to team members who joined someone&rsquo;s shop, so they aren&rsquo;t counted as signups.</p>}
       </main>
     </div>
   );
