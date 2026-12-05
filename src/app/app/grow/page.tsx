@@ -6,7 +6,7 @@ import { siteUrl } from "@/lib/env";
 import { CopyButton } from "@/components/CopyButton";
 import { SubmitButton } from "@/components/SubmitButton";
 import { connectionForStaff, dmsAllowed, replyData } from "@/lib/manychat-server";
-import { buildReply, DEFAULT_BOOKED_TAG, type Ask } from "@/lib/manychat";
+import { buildReply, DEFAULT_BOOKED_TAG } from "@/lib/manychat";
 import { connectManyChatAction, disconnectManyChatAction, newManyChatKeyAction, saveManyChatTokenAction } from "@/lib/actions/manychat";
 
 export const metadata: Metadata = { title: "Grow" };
@@ -19,18 +19,12 @@ const SOON = [
 /** The ManyChat setup, one action per step. Mirrors what worked in a real Instagram test. */
 const STEPS: [string, React.ReactNode][] = [
   ["Start a new automation", <>In ManyChat, go to <b>Automation</b> and tap <b>New Automation</b>.</>],
-  ["Pick the keywords", <>Choose the trigger <b>Instagram &rsaquo; Direct Message</b>. Add the keywords <span className="kw">BOOK</span> <span className="kw">PRICE</span> <span className="kw">HOURS</span> <span className="kw">TODAY</span></>],
+  ["Pick the keywords", <>Choose the trigger <b>Instagram &rsaquo; Direct Message</b>. Add the keyword <span className="kw">BOOK</span> (add more if you like, such as <span className="kw">PRICE</span> or <span className="kw">HOURS</span>).</>],
   ["Add a message", <>Add a <b>Send Message</b> step. Type a short hello like &ldquo;Hey! Here&rsquo;s how to book 👇&rdquo;. Then tap <b>+ Add</b> and choose <b>Dynamic</b>.</>],
   ["Paste your link", <>Set it to <b>POST</b> and paste your link from above. Open <b>Body</b> and tap <b>Add Full Contact Data</b>. Tap <b>Test</b>, then <b>Save</b>.</>],
   ["Go live", <>Tap <b>Set Live</b>. From another account, DM yourself <span className="kw">BOOK</span>. Your services pop up in a few seconds.</>],
 ];
 
-const ASKS: [Ask, string][] = [
-  ["book", "BOOK"],
-  ["price", "PRICE"],
-  ["hours", "HOURS"],
-  ["today", "TODAY"],
-];
 
 function ago(iso: string | null) {
   if (!iso) return null;
@@ -130,9 +124,8 @@ async function DmBooking({ sp, isOwner }: { sp: Search; isOwner: boolean }) {
   }
 
   const url = `${siteUrl()}/api/manychat?key=${conn.api_key}`;
-  const ask = (ASKS.find(([a]) => a === sp.preview)?.[0] ?? "book") as Ask;
   const found = await replyData(conn);
-  const preview = found ? buildReply(ask, found.data) : null;
+  const preview = found ? buildReply("book", found.data) : null;
   const used = ago(conn.last_used_at);
 
   return (
@@ -160,14 +153,10 @@ async function DmBooking({ sp, isOwner }: { sp: Search; isOwner: boolean }) {
           </li>
         ))}
       </ol>
-      <p className="mut sm">Needs ManyChat Pro (a separate ManyChat plan). One automation answers all four words.</p>
+      <p className="mut sm">Needs ManyChat Pro (a separate ManyChat plan). Every keyword gets the same reply: your hours, next opening, and a card for each service with its photo, price and next open time.</p>
 
       <h2 className="mt24" style={{ fontSize: 20 }}>What clients see</h2>
-      <div className="seg" style={{ margin: "6px 0 10px" }}>
-        {ASKS.map(([a, label]) => (
-          <Link key={a} className={a === ask ? "on" : ""} href={`/app/grow?preview=${a}#dm`} scroll={false}>{label}</Link>
-        ))}
-      </div>
+      <p className="mut sm" style={{ margin: "0 0 8px" }}>This is the reply your clients get when they DM you.</p>
       {preview ? (
         <div className="dm-chat" aria-label="Preview of the DM reply">
           {preview.map((m, i) =>
