@@ -1,3 +1,4 @@
+import { LegalLinks } from "@/components/LegalLinks";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { loadTeam, myLinkPath, requireBusiness } from "@/lib/data";
@@ -164,6 +165,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <div className="mut sm mt8">We never take a percentage of your bookings.</div>
       </Section>}
       <form action={signOut} className="mt24"><button className="btn ghost block">Sign out</button></form>
+      <LegalLinks className="foot mut sm" />
       <div style={{ height: 24 }} />
     </div>
   );

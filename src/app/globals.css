@@ -293,3 +293,9 @@ details.member .pill{margin-left:8px}
 .svc.barber .go{font-weight:700;font-size:14px;color:var(--acc);white-space:nowrap}
 .money-team td:nth-child(2){color:var(--ink);font-weight:400}
 .svc.barber>.bav{flex:0 0 48px;display:grid}
+.legal{max-width:720px;margin:0 auto;line-height:1.55}
+.legal h2{font-size:21px;margin:26px 0 6px}
+.legal p,.legal li{font-size:15px}
+.legal ul{padding-left:20px;margin:6px 0}
+.legal li{margin:4px 0}
+.legal-links a{color:var(--mut);text-decoration:underline}
