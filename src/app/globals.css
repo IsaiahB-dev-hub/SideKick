@@ -337,3 +337,15 @@ details.member .pill{margin-left:8px}
 .crafts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 4px}
 .crafts button{border:1px solid var(--line);background:var(--s1);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;min-height:38px}
 .crafts button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dm-link{display:flex;align-items:center;gap:12px;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:14px 0 4px}
+.dm-link>div{flex:1;display:flex;flex-direction:column;gap:2px}
+.dm-walk{list-style:none;margin:14px 0 8px;padding:0;display:flex;flex-direction:column;gap:14px}
+.dm-walk li{display:flex;gap:12px;align-items:flex-start}
+.dm-walk p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.dm-walk p b{color:var(--ink);font-weight:600}
+.dm-n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--accInk);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.kw{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.03em;padding:2px 8px;border-radius:999px;background:var(--acc2);color:var(--acc);margin:2px 2px 0 0}
+.dm-opt{border-top:1px solid var(--line);padding:12px 0 4px;font-size:14px}
+.dm-opt p{margin:4px 0;color:var(--mut)}
+.dm-opt p b{color:var(--ink);font-weight:600}
+.dm-opt code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--s2);border-radius:5px;padding:1px 4px;word-break:break-all}

@@ -16,6 +16,15 @@ const SOON = [
   ["Rebooking reminders", "Remind each client when it's time for their next visit, based on the service. Coming soon."],
 ];
 
+/** The ManyChat setup, one action per step. Mirrors what worked in a real Instagram test. */
+const STEPS: [string, React.ReactNode][] = [
+  ["Start a new automation", <>In ManyChat, go to <b>Automation</b> and tap <b>New Automation</b>.</>],
+  ["Pick the keywords", <>Choose the trigger <b>Instagram &rsaquo; Direct Message</b>. Add the keywords <span className="kw">BOOK</span> <span className="kw">PRICE</span> <span className="kw">HOURS</span> <span className="kw">TODAY</span></>],
+  ["Add a message", <>Add a <b>Send Message</b> step. Type a short hello like &ldquo;Hey! Here&rsquo;s how to book 👇&rdquo;. Then tap <b>+ Add</b> and choose <b>Dynamic</b>.</>],
+  ["Paste your link", <>Set it to <b>POST</b> and paste your link from above. Open <b>Body</b> and tap <b>Add Full Contact Data</b>. Tap <b>Test</b>, then <b>Save</b>.</>],
+  ["Go live", <>Tap <b>Set Live</b>. From another account, DM yourself <span className="kw">BOOK</span>. Your services pop up in a few seconds.</>],
+];
+
 const ASKS: [Ask, string][] = [
   ["book", "BOOK"],
   ["price", "PRICE"],
@@ -128,44 +137,32 @@ async function DmBooking({ sp, isOwner }: { sp: Search; isOwner: boolean }) {
 
   return (
     <div className="card mt16" id="dm">
-      <b>Instagram and Facebook DM booking</b> <span className="pill a">On</span>
+      <div className="row"><b className="sp">Instagram DM booking</b><span className="pill a">On</span></div>
       {notes}
-      <p className="mut sm" style={{ margin: "6px 0" }}>{used ? `Last DM answered ${used}.` : "Waiting for the first DM. Follow the steps below."}</p>
+      <p className="mut sm" style={{ margin: "4px 0 0" }}>{used ? `Last DM answered ${used}.` : "Finish the 5 steps below, then DM yourself BOOK to try it."}</p>
 
-      <label className="f">Your ManyChat request URL (keep it private)</label>
-      <code className="dm-url">{url}</code>
-      <CopyButton text={url} label="Copy URL" share={false} small />
+      <div className="dm-link">
+        <div>
+          <b>Your ManyChat link</b>
+          <span className="mut sm">Private. You&rsquo;ll paste it in step 4.</span>
+        </div>
+        <CopyButton text={url} label="Copy link" share={false} small />
+      </div>
 
-      <h2 className="mt24" style={{ fontSize: 20 }}>Set it up in ManyChat</h2>
-      <ol className="dm-steps">
-        <li>In ManyChat, connect your Instagram (and Facebook Page, if you want Messenger too). You need <b>ManyChat Pro</b>: the step below is a Pro feature.</li>
-        <li>Go to <b>Automation</b> &rsaquo; <b>New Automation</b> &rsaquo; <b>Start from scratch</b>.</li>
-        <li>
-          Add a trigger: <b>Instagram</b> &rsaquo; <b>User sends a message</b>. Choose <b>Message contains</b> and add the keywords <code>BOOK</code>, <code>PRICE</code>, <code>HOURS</code>,{" "}
-          <code>TODAY</code>. (Optional: add a second trigger, <b>User comments on your Post or Reel</b>, with the keyword <code>BOOK</code>, for comment-to-DM.)
-        </li>
-        <li>Connect the trigger to a <b>Send Message</b> step. Don&rsquo;t type any text in it. At the bottom of the message, click <b>+ Add</b> (or <b>More</b>) and pick <b>Dynamic</b>. (Not <b>Actions &rsaquo; External Request</b>: that only saves the answer, so the client sees code.)</li>
-        <li>In the Dynamic block, set <b>Request type</b> to <b>POST</b> and paste your URL from above.</li>
-        <li>Open the <b>Body</b> tab and click <b>Add Full Contact Data</b>. That tells SideKick who&rsquo;s asking and what they typed, so their name is filled in and the booking is tagged.</li>
-        <li>Click <b>Test the request</b>: you should see status 200. Click <b>Save</b>, then delete any empty text from the message so only the Dynamic block is left.</li>
-        <li>Set the automation <b>Live</b>. From another account, DM yourself <code>BOOK</code>. The reply comes back in a few seconds.</li>
-        <li>For Facebook Messenger, make the same automation with a <b>Messenger</b> trigger. It uses the same URL.</li>
-        <li>If the client ever sees code like <code>{"{\"version\":\"v2\"..."}</code>, the URL is in the wrong kind of step: move it into a Dynamic block (step 4).</li>
+      <ol className="dm-walk">
+        {STEPS.map(([title, body], i) => (
+          <li key={title}>
+            <span className="dm-n">{i + 1}</span>
+            <div>
+              <b>{title}</b>
+              <p>{body}</p>
+            </div>
+          </li>
+        ))}
       </ol>
-      <p className="mut sm">
-        SideKick reads the message, so one automation answers all four words: &ldquo;price&rdquo; or &ldquo;how much&rdquo; gets prices, &ldquo;hours&rdquo; or &ldquo;open&rdquo; gets hours, &ldquo;today&rdquo; gets
-        today&rsquo;s open times, and anything else gets the booking cards.
-      </p>
-      <details className="dm-more">
-        <summary>No Dynamic option, or want plain text instead of cards?</summary>
-        <ol className="dm-steps">
-          <li>Use <b>Actions</b> &rsaquo; <b>External Request</b> (POST, same body) with <code>&amp;format=fields</code> added to the end of the URL.</li>
-          <li>In its <b>Response mapping</b>, save <code>$.reply</code> into a new text field called <code>sk_reply</code>, and <code>$.link</code> into <code>sk_link</code>.</li>
-          <li>After the request, add a <b>Send Message</b> step with the text <code>{"{{sk_reply}}"}</code> and a button &ldquo;Book now&rdquo; that opens the URL <code>{"{{sk_link}}"}</code>.</li>
-        </ol>
-      </details>
+      <p className="mut sm">Needs ManyChat Pro (a separate ManyChat plan). One automation answers all four words.</p>
 
-      <h2 className="mt24" style={{ fontSize: 20 }}>Preview the reply</h2>
+      <h2 className="mt24" style={{ fontSize: 20 }}>What clients see</h2>
       <div className="seg" style={{ margin: "6px 0 10px" }}>
         {ASKS.map(([a, label]) => (
           <Link key={a} className={a === ask ? "on" : ""} href={`/app/grow?preview=${a}#dm`} scroll={false}>{label}</Link>
@@ -195,31 +192,48 @@ async function DmBooking({ sp, isOwner }: { sp: Search; isOwner: boolean }) {
       ) : (
         <p className="mut sm">Your booking page isn&rsquo;t live yet, so there&rsquo;s nothing to preview.</p>
       )}
-      <p className="mut sm">Links in real DMs also mark the booking as coming from Instagram or Facebook.</p>
-
-      <h2 className="mt24" style={{ fontSize: 20 }}>Tag clients who book (optional)</h2>
-      <p className="mut sm" style={{ margin: "6px 0" }}>
-        When someone books from a DM, SideKick can add a tag to them in ManyChat, so you can send a thank-you or stop follow-ups. In ManyChat, go to <b>Settings</b> &rsaquo; <b>API</b>,
-        click <b>Generate your API Key</b>, and paste it here. Then create a tag with the same name as below.
-      </p>
-      {conn.mc_token && <p className="sm">Connected to <b>{conn.mc_page_name || "ManyChat"}</b>.</p>}
-      <form action={saveManyChatTokenAction}>
-        <label className="f" htmlFor="mcT">ManyChat API key</label>
-        <input id="mcT" name="token" type="password" autoComplete="off" placeholder={conn.mc_token ? "Saved. Paste a new one to change it." : "Paste from ManyChat > Settings > API"} />
-        {conn.mc_token && (
-          <label className="row sm mt8"><input type="checkbox" name="clear" /> Remove the saved API key (stop tagging)</label>
-        )}
-        <label className="f" htmlFor="mcG">Tag to add</label>
-        <input id="mcG" name="tag" defaultValue={conn.booked_tag || DEFAULT_BOOKED_TAG} maxLength={60} />
-        <SubmitButton className="btn sm mt8" pending="Checking with ManyChat…">Save</SubmitButton>
-      </form>
 
       <details className="dm-more">
-        <summary>Change or turn off</summary>
-        <p className="mut sm">If your URL got out, make a new one and paste it into ManyChat. The old one stops working right away.</p>
-        <div className="row">
-          <form action={newManyChatKeyAction}><SubmitButton className="btn ghost sm" pending="Making…">Make a new URL</SubmitButton></form>
-          <form action={disconnectManyChatAction}><SubmitButton className="btn warn sm" pending="Turning off…">Turn off DM booking</SubmitButton></form>
+        <summary>Help and more options</summary>
+
+        <div className="dm-opt">
+          <b>The client sees code instead of cards</b>
+          <p>Your link is in an <b>Actions &rsaquo; External Request</b> step. Move it into a <b>Dynamic</b> block inside the message (step 3).</p>
+        </div>
+
+        <div className="dm-opt">
+          <b>Facebook Messenger too</b>
+          <p>Make the same automation with a <b>Messenger</b> trigger. Use the same link.</p>
+        </div>
+
+        <div className="dm-opt">
+          <b>Tag clients who book</b>
+          <p>SideKick can add a tag in ManyChat when someone books from a DM. In ManyChat go to <b>Settings &rsaquo; API</b>, generate a key and paste it here. Then create a tag with the same name.</p>
+          {conn.mc_token && <p>Connected to <b>{conn.mc_page_name || "ManyChat"}</b>.</p>}
+          <form action={saveManyChatTokenAction}>
+            <label className="f" htmlFor="mcT">ManyChat API key</label>
+            <input id="mcT" name="token" type="password" autoComplete="off" placeholder={conn.mc_token ? "Saved. Paste a new one to change it." : "Paste from ManyChat > Settings > API"} />
+            {conn.mc_token && (
+              <label className="row sm mt8"><input type="checkbox" name="clear" /> Remove the saved key (stop tagging)</label>
+            )}
+            <label className="f" htmlFor="mcG">Tag name</label>
+            <input id="mcG" name="tag" defaultValue={conn.booked_tag || DEFAULT_BOOKED_TAG} maxLength={60} />
+            <SubmitButton className="btn sm mt8" pending="Checking with ManyChat…">Save</SubmitButton>
+          </form>
+        </div>
+
+        <div className="dm-opt">
+          <b>No Dynamic option?</b>
+          <p>Use <b>Actions &rsaquo; External Request</b> instead, with <code>&amp;format=fields</code> added to the end of your link. Map <code>$.reply</code> to a text field <code>sk_reply</code> and <code>$.link</code> to <code>sk_link</code>. Then send a message with <code>{"{{sk_reply}}"}</code> and a button that opens <code>{"{{sk_link}}"}</code>. Replies come as plain text instead of cards.</p>
+        </div>
+
+        <div className="dm-opt">
+          <b>New link or turn off</b>
+          <p>If your link got out, make a new one and paste it into ManyChat. The old one stops working right away.</p>
+          <div className="row">
+            <form action={newManyChatKeyAction}><SubmitButton className="btn ghost sm" pending="Making…">Make a new link</SubmitButton></form>
+            <form action={disconnectManyChatAction}><SubmitButton className="btn warn sm" pending="Turning off…">Turn off DM booking</SubmitButton></form>
+          </div>
         </div>
       </details>
     </div>
