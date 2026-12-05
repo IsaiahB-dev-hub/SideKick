@@ -139,7 +139,7 @@ export default async function ManageBooking({ params, searchParams }: { params: 
               <p className="sm" style={{ margin: 0 }}>
                 {free
                   ? `Free to change until ${b.cancel_window_hours} hours before your appointment.`
-                  : `You're inside the ${b.cancel_window_hours}-hour window. To move it, ${b.phone ? `text ${b.phone}` : "contact the shop"}.`}
+                  : `You're inside the ${b.cancel_window_hours}-hour window. To move it, ${b.phone ? `text ${b.phone}` : "contact them"}.`}
                 {appt.deposit_status === "paid" && (free ? " Cancel before then and your deposit comes back." : " If you cancel now, the deposit is kept.")}
               </p>
             </div>

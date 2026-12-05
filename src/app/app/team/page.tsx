@@ -38,7 +38,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
     <div className="pad">
       <Link className="back" href="/app/setup">‹ Setup</Link>
       <h1>Team</h1>
-      <p className="mut sm">Each barber gets their own login, calendar, services, hours, photos and booking link. Clients can pick a barber at {site.replace(/^https?:\/\//, "")}/{b.handle}.</p>
+      <p className="mut sm">Everyone on your team gets their own login, calendar, services, hours, photos and booking link. Clients can pick who they book with at {site.replace(/^https?:\/\//, "")}/{b.handle}.</p>
       {sp.err && <p className="err" role="alert">{sp.err}</p>}
       {sp.msg && <p className="good" role="status">{sp.msg}</p>}
 
@@ -48,11 +48,11 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           <p className="sm" style={{ margin: "6px 0 0" }}>
             {team.length} {team.length === 1 ? "person" : "people"} on the team, so you pay for {chairs} chairs:{" "}
             <b>{yearly ? `${money((shopPlan.yearly + Math.max(0, chairs - x.included) * x.yearly) * 100)} a year` : `${money(shopMonthly(chairs) * 100)} a month`}</b>.
-            <span className="mut"> {x.included} chairs are included. Each extra chair is {money(x.monthly * 100)} a month ({money(x.yearly * 100)} a year). Adding or removing a barber changes this automatically, and Stripe prorates it.</span>
+            <span className="mut"> {x.included} chairs are included. Each extra chair is {money(x.monthly * 100)} a month ({money(x.yearly * 100)} a year). Adding or removing someone changes this automatically, and Stripe prorates it.</span>
           </p>
         ) : (
           <>
-            <p className="sm" style={{ margin: "6px 0 0" }}>Adding barbers is part of the Shop plan: {money(shopPlan.monthly! * 100)} a month with {x.included} chairs, plus {money(x.monthly * 100)} a month for each extra chair.</p>
+            <p className="sm" style={{ margin: "6px 0 0" }}>Adding team members is part of the Shop plan: {money(shopPlan.monthly! * 100)} a month with {x.included} chairs, plus {money(x.monthly * 100)} a month for each extra chair.</p>
             <Link className="btn sm mt8" href="/app/setup#plan">Start the Shop plan</Link>
           </>
         )}
@@ -60,7 +60,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
       {onShop && (
         <form action={inviteAction} className="card mt16">
-          <b>Add a barber</b>
+          <b>Add a team member</b>
           <label className="f" htmlFor="t-name">Name</label>
           <input id="t-name" name="name" required minLength={2} defaultValue={sp.name} placeholder="First and last name" />
           <label className="f" htmlFor="t-email">Email (optional)</label>
@@ -126,7 +126,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                         </select>
                       </div>
                     </div>
-                    <label className="f" htmlFor={`c-${t.id}`}>Commission: shop keeps this % of services (tips stay with the barber)</label>
+                    <label className="f" htmlFor={`c-${t.id}`}>Commission: shop keeps this % of services (tips stay with them)</label>
                     <input id={`c-${t.id}`} name="pct" type="number" inputMode="numeric" min={0} max={100} defaultValue={t.commission_pct || ""} placeholder="40" />
                     <button className="btn ghost sm mt8">Save split</button>
                   </form>
@@ -153,14 +153,14 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           <b>Who collects deposits and no-show fees</b>
           <label className="check mt8">
             <input type="radio" name="mode" value="staff" defaultChecked={b.payments_mode !== "shop"} />
-            <span><b>Each barber</b>, on their own Stripe account. Best when barbers rent their chair.</span>
+            <span><b>Each person</b>, on their own Stripe account. Best when your team rents their chair or booth.</span>
           </label>
           <label className="check mt8">
             <input type="radio" name="mode" value="shop" defaultChecked={b.payments_mode === "shop"} />
-            <span><b>The shop</b>, on your Stripe account. Best when barbers are on commission.</span>
+            <span><b>The shop</b>, on your Stripe account. Best when your team is on commission.</span>
           </label>
           <button className="btn ghost sm mt8">Save</button>
-          <p className="mut sm">Your own bookings always use the shop&rsquo;s account. A barber on their own account takes deposits once they connect Stripe in their Setup.</p>
+          <p className="mut sm">Your own bookings always use the shop&rsquo;s account. Someone on their own account takes deposits once they connect Stripe in their Setup.</p>
         </form>
       )}
 

@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Logo } from "@/components/Logo";
 import { firstName } from "@/lib/text";
 
-export const metadata: Metadata = { title: "Join your shop" };
+export const metadata: Metadata = { title: "Join your team" };
 
 /** Where a barber lands from the join link their shop owner sent. */
 export default async function Join({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ err?: string }> }) {
@@ -28,12 +28,12 @@ export default async function Join({ params, searchParams }: { params: Promise<{
     return shell(
       <>
         <h1>This link doesn&rsquo;t work anymore</h1>
-        <p className="mut">Ask your shop owner to send you a new join link from SideKick (Setup, then Team).</p>
+        <p className="mut">Ask the owner to send you a new join link from SideKick (Setup, then Team).</p>
         <p className="mut sm mt24">Already joined? <Link href="/login">Sign in</Link></p>
       </>,
     );
   }
-  const shop = (invite.businesses as unknown as { business_name: string } | null)?.business_name ?? "your shop";
+  const shop = (invite.businesses as unknown as { business_name: string } | null)?.business_name ?? "your team";
   const { user, business, me } = await getSession();
   const next = `/join/${token}`;
   return shell(

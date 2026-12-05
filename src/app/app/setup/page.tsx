@@ -98,9 +98,9 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <Section title="Your team">
           <p className="sm" style={{ margin: 0 }}>
             {team.length > 1 ? `${team.length} people on your team. ` : "Just you for now. "}
-            Invite barbers so each one gets their own login, calendar and booking link.
+            Invite your team so each person gets their own login, calendar and booking link.
           </p>
-          <Link className="btn sm mt8" href="/app/team">{team.length > 1 ? "Manage team" : "Add barbers"}</Link>
+          <Link className="btn sm mt8" href="/app/team">{team.length > 1 ? "Manage team" : "Add your team"}</Link>
         </Section>
       )}
       <Section title="Services" edit="services">

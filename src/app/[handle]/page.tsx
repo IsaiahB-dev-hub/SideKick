@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const shop = await loadPublicShop(handle);
   if (!shop) return { title: "Not found" };
   const b = shop.business;
-  const who = shop.team.length > 1 ? `${shop.team.length} barbers` : b.pro_name;
+  const who = shop.team.length > 1 ? `${shop.team.length} pros` : b.pro_name;
   return { title: `Book with ${b.business_name}`, description: `Book online with ${who}${b.city ? " in " + b.city : ""}.` };
 }
 
@@ -59,10 +59,10 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
           <div className="av">{initials(b.business_name)}</div>
         )}
         <h1>{b.business_name}</h1>
-        <p>{b.city ? `${b.city} · ` : ""}{shop.team.length} barbers</p>
+        <p>{b.city ? `${b.city} · ` : ""}{shop.team.length} pros</p>
       </section>
       <section className="pad">
-        <h2>Pick your barber</h2>
+        <h2>Who are you booking with?</h2>
         <div className="list">
           {shop.team.map((t) => {
             const pic = t.avatar_path ?? (t.role === "owner" ? b.avatar_path : null);

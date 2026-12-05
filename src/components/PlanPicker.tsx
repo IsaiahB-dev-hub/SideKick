@@ -30,7 +30,7 @@ export function PlanPicker({ action }: { action: (f: FormData) => Promise<void> 
       <input type="hidden" name="period" value={period} />
       {p.extraChair && (
         <>
-          <label className="f" htmlFor="pp-chairs">Chairs in your shop</label>
+          <label className="f" htmlFor="pp-chairs">Chairs or stations in your shop or salon</label>
           <input id="pp-chairs" name="chairs" type="number" inputMode="numeric" min={1} max={50} value={chairs} onChange={(e) => setChairs(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} />
         </>
       )}

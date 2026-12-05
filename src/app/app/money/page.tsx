@@ -104,10 +104,10 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
       </div>
       {isOwner && multi && (
         <>
-          <h2 className="mt24">By barber</h2>
+          <h2 className="mt24">By team member</h2>
           <div className="card">
             <table className="cmp money-team">
-              <thead><tr><th>Barber</th><th>Done</th><th>Took in</th><th>Owed to shop</th></tr></thead>
+              <thead><tr><th>Who</th><th>Done</th><th>Took in</th><th>Owed to shop</th></tr></thead>
               <tbody>
                 {per.map((x) => (
                   <tr key={x.t.id}>
@@ -119,8 +119,8 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                 ))}
               </tbody>
             </table>
-            <p className="sm" style={{ margin: "10px 0 0" }}><b>Shop&rsquo;s cut from barbers: {money(cuts)}</b></p>
-            <p className="mut sm" style={{ margin: "4px 0 0" }}>Rent is spread over the days so far. Commission is on services only; tips stay with the barber. Set each barber&rsquo;s split in <Link href="/app/team">Team</Link>.</p>
+            <p className="sm" style={{ margin: "10px 0 0" }}><b>Shop&rsquo;s cut from the team: {money(cuts)}</b></p>
+            <p className="mut sm" style={{ margin: "4px 0 0" }}>Rent is spread over the days so far. Commission is on services only; tips stay with whoever did the service. Set each person&rsquo;s split in <Link href="/app/team">Team</Link>.</p>
           </div>
         </>
       )}
