@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyBooking } from "@/lib/notify";
 import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canTakePayments, isStripeConfigured, stripe } from "@/lib/stripe";
@@ -121,6 +122,8 @@ export async function finalizeCheckout(sessionId: string, accountId: string) {
   }
   // A DM booking just became real: tag the client in the pro's ManyChat.
   if (data?.manychat_subscriber_id) after(() => tagBookedInManyChat(data as Appointment));
+  // Only the call that actually confirmed the booking sends the emails.
+  if (data) await notifyBooking(appt.id, "booked");
   return (data as Appointment | null) ?? (appt as Appointment);
 }
 

@@ -1,0 +1,89 @@
+// Booking emails: the words in each one, and sending them through Resend.
+// Needs RESEND_API_KEY and EMAIL_FROM in Vercel. Without them, nothing is sent and nothing breaks.
+
+export type EmailKind = "booked" | "cancelled" | "moved";
+
+export type BookingFacts = {
+  shop: string;
+  pro: string;
+  client: string;
+  clientPhone: string;
+  service: string;
+  when: string; // e.g. "Fri, Dec 12 at 2:30 PM"
+  price: string;
+  deposit?: string;
+  shopPhone?: string;
+  city?: string;
+  manageUrl: string;
+  calendarUrl: string;
+  appUrl: string;
+  note?: string;
+};
+
+export type Email = { to: string; subject: string; text: string; html: string };
+
+const h = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+function wrap(lines: string[], button?: { href: string; label: string }, extra?: { href: string; label: string }) {
+  const body = lines.map((l) => `<p style="margin:0 0 12px">${h(l)}</p>`).join("");
+  const btn = (b: { href: string; label: string }, primary: boolean) =>
+    `<a href="${h(b.href)}" style="display:inline-block;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600;margin:4px 8px 4px 0;${primary ? "background:#c93719;color:#fff" : "border:1px solid #d8d0c4;color:#1b1815"}">${h(b.label)}</a>`;
+  return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b1815;max-width:520px">${body}${button ? `<p style="margin:16px 0">${btn(button, true)}${extra ? btn(extra, false) : ""}</p>` : ""}<p style="margin:24px 0 0;color:#5f5850;font-size:13px">Booked with SideKick. No booking fees, ever.</p></div>`;
+}
+
+const text = (lines: string[], links: string[]) => [...lines, "", ...links, "", "Booked with SideKick."].join("\n");
+
+/** The client's email. */
+export function clientEmail(kind: EmailKind, to: string, f: BookingFacts): Email {
+  const first = f.client.split(" ")[0];
+  const head =
+    kind === "booked" ? `You're booked, ${first}!` : kind === "moved" ? `Your appointment moved, ${first}.` : `Your appointment is cancelled, ${first}.`;
+  const lines =
+    kind === "cancelled"
+      ? [head, `${f.service} with ${f.pro} at ${f.shop}, ${f.when}, is cancelled.`]
+      : [
+          head,
+          `${f.service} with ${f.pro} at ${f.shop}`,
+          `${f.when}${f.city ? ` · ${f.city}` : ""}`,
+          `${f.price}${f.deposit ? ` · ${f.deposit} deposit paid` : ""}`,
+          "Need to change it? Use the link below to reschedule or cancel.",
+        ];
+  if (f.shopPhone) lines.push(`Questions? Call or text ${f.shopPhone}.`);
+  const subject = kind === "booked" ? `Booked: ${f.service} with ${f.pro}, ${f.when}` : kind === "moved" ? `Moved: ${f.service} is now ${f.when}` : `Cancelled: ${f.service}, ${f.when}`;
+  const manage = { href: f.manageUrl, label: kind === "cancelled" ? "View booking" : "Change or cancel" };
+  const cal = kind === "cancelled" ? undefined : { href: f.calendarUrl, label: "Add to calendar" };
+  return { to, subject, text: text(lines, [`Change or cancel: ${f.manageUrl}`, ...(cal ? [`Add to calendar: ${f.calendarUrl}`] : [])]), html: wrap(lines, manage, cal) };
+}
+
+/** The pro's heads-up. */
+export function proEmail(kind: EmailKind, to: string, f: BookingFacts): Email {
+  const verb = kind === "booked" ? "New booking" : kind === "moved" ? "Booking moved" : "Booking cancelled";
+  const lines = [
+    `${verb}: ${f.client} · ${f.service}`,
+    `${f.when}`,
+    `${f.price}${f.deposit ? ` · ${f.deposit} deposit paid` : ""}`,
+    `Client phone: ${f.clientPhone}`,
+  ];
+  if (f.note) lines.push(`Note: ${f.note}`);
+  return { to, subject: `${verb}: ${f.client}, ${f.when}`, text: text(lines, [`Open your calendar: ${f.appUrl}`]), html: wrap(lines, { href: f.appUrl, label: "Open calendar" }) };
+}
+
+export const isEmailConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+
+/** Sends one email. Never throws: a failed email must not break a booking. */
+export async function sendEmail(e: Email, opts: { replyTo?: string } = {}) {
+  if (!isEmailConfigured() || !/^\S+@\S+\.\S+$/.test(e.to)) return false;
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [e.to], subject: e.subject, text: e.text, html: e.html, ...(opts.replyTo ? { reply_to: opts.replyTo } : {}) }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) console.error("email failed", r.status, await r.text().catch(() => ""));
+    return r.ok;
+  } catch (err) {
+    console.error("email failed", err);
+    return false;
+  }
+}

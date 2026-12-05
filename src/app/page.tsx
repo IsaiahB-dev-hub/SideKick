@@ -16,9 +16,12 @@ export default function Home() {
         <section className="hero">
           <h1>Booking made easy. Keep every dollar.</h1>
           <p className="mut" style={{ maxWidth: "70%" }}>
-            Online booking for barbers, stylists and every appointment pro. One flat monthly price. We never take a percentage from you or your clients.
+            Online booking for barbers, stylists, nail techs, lash artists and every beauty pro. One flat monthly price. We never take a percentage from you or your clients.
           </p>
-          <Link href="/signup" className="btn mt16">Start free</Link>
+          <p className="sm mut" style={{ maxWidth: "70%", margin: "10px 0 0" }}>
+            Made for barbers, hair stylists, braiders, nail techs, lash and brow artists, makeup artists, estheticians, and the salons and shops they work in.
+          </p>
+          <Link href="/signup" className="btn mt16">Get started</Link>
           <Image className="mascot" src="/brand/app-icon.png" alt="" width={150} height={150} />
         </section>
         <section className="pad">
@@ -38,7 +41,7 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <Link href="/signup" className="btn mt16">Start free</Link>
+          <Link href="/signup" className="btn mt16">Get started</Link>
         </section>
         <section className="pad">
           <Pricing />

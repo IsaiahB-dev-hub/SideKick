@@ -33,11 +33,11 @@ export function Pricing() {
               {yearly && p.monthly !== null && <p className="sm" style={{ color: "var(--mint)", margin: "0 0 4px" }}>Save {usd(p.monthly * 12 - p.yearly)} a year</p>}
               {p.extraChair && (
                 <p className="sm" style={{ margin: "0 0 4px" }}>
-                  Includes {p.extraChair.included} chairs. +{usd(yearly ? p.extraChair.yearly : p.extraChair.monthly)}/{yearly ? "year" : "month"} per extra chair.
+                  Includes {p.extraChair.included} chairs. +{usd(yearly ? p.extraChair.yearly : p.extraChair.monthly)}/{yearly ? "year" : "month"} per extra chair or station.
                 </p>
               )}
               <p className="mut sm">{p.blurb}</p>
-              <ul className="feat">{p.feats.map((f) => <li key={f}>{f}</li>)}</ul>
+              <ul className="feat">{p.feats.map((f) => <li key={f}>{f}{p.soon?.includes(f) && <> <span className="pill soon">Coming soon</span></>}</li>)}</ul>
               {p.note && <p className="mut sm mt8">{p.note}</p>}
             </div>
           );
@@ -51,7 +51,7 @@ export function Pricing() {
       </div>
 
       <div className="card mt16">
-        <b>SideKick vs Booksy, for a 7-chair shop</b>
+        <b>SideKick vs Booksy, for a 7-chair shop or salon</b>
         <table className="cmp mt8">
           <thead>
             <tr><th /><th>SideKick Shop</th><th>Booksy</th></tr>

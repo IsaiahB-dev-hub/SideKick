@@ -28,10 +28,10 @@ export async function inviteAction(form: FormData) {
   const { supabase, business: b, me } = await requireOwner();
   const name = String(form.get("name") ?? "").trim().slice(0, 80);
   const email = String(form.get("email") ?? "").trim().slice(0, 120);
-  if (name.length < 2) back({ err: "Add the barber's name." });
+  if (name.length < 2) back({ err: "Add their name." });
   if (email && !/^\S+@\S+\.\S+$/.test(email)) back({ err: "That email doesn't look right." });
   const subscribed = ["active", "trialing", "past_due"].includes(b.subscription_status);
-  if (b.plan !== "shop" || !subscribed) back({ err: "Adding barbers is part of the Shop plan. Start the Shop plan under Setup, then come back." });
+  if (b.plan !== "shop" || !subscribed) back({ err: "Adding team members is part of the Shop plan. Start the Shop plan under Setup, then come back." });
 
   const team = await loadTeam(supabase, b.id);
   if (team.length >= MAX_TEAM) back({ err: `A shop can have up to ${MAX_TEAM} people for now. Contact us for more.` });
@@ -151,7 +151,7 @@ export async function paymentsModeAction(form: FormData) {
   const mode = form.get("mode") === "shop" ? "shop" : "staff";
   await createAdminClient().from("businesses").update({ payments_mode: mode }).eq("id", b.id);
   revalidatePath("/app", "layout");
-  back({ msg: mode === "shop" ? "Deposits now go to the shop's Stripe account." : "Each barber now takes deposits on their own Stripe account." });
+  back({ msg: mode === "shop" ? "Deposits now go to the shop's Stripe account." : "Each team member now takes deposits on their own Stripe account." });
 }
 
 /** A barber accepts their join link while signed in. */

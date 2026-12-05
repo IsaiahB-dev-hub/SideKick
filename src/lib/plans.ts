@@ -10,6 +10,8 @@ export type Plan = {
   yearly: number; // dollars per year
   blurb: string;
   feats: string[];
+  /** Features on this plan that aren't built yet. Shown with a "Coming soon" tag. */
+  soon?: string[];
   note?: string;
   popular?: boolean;
   extraChair?: { monthly: number; yearly: number; included: number };
@@ -23,8 +25,9 @@ export const PLANS: Plan[] = [
     name: "Solo",
     monthly: 24,
     yearly: 240,
-    blurb: "Everything one pro needs to fill the chair.",
-    feats: ["Your own booking link and QR code", "Calendar, clients and notes", "Deposits and no-show fees", `Text reminders (${TEXTS_PER_CHAIR} texts a month)`],
+    blurb: "Everything one pro needs to stay booked.",
+    feats: ["Your own booking link and QR code", "Calendar, clients and notes", "Deposits and no-show fees", "Email confirmations and add to calendar", `Text reminders (${TEXTS_PER_CHAIR} texts a month)`],
+    soon: [`Text reminders (${TEXTS_PER_CHAIR} texts a month)`],
   },
   {
     id: "pro",
@@ -33,6 +36,7 @@ export const PLANS: Plan[] = [
     yearly: 440,
     blurb: "Turn Instagram and Facebook DMs into bookings.",
     feats: ["Everything in Solo", "DM auto-replies that connect to your own ManyChat account", "Comment-to-DM booking (through your ManyChat)", "Gap filler and rebooking nudges"],
+    soon: ["Gap filler and rebooking nudges"],
     note: "ManyChat is a separate service with its own plan. SideKick plugs into it.",
     popular: true,
   },
@@ -41,8 +45,9 @@ export const PLANS: Plan[] = [
     name: "Shop",
     monthly: 69,
     yearly: 690,
-    blurb: "For a shop with several chairs.",
-    feats: ["Everything in Pro, for every chair", "2 chairs included", "Chair rent or commission tracking", `${TEXTS_PER_CHAIR} texts a month per chair`],
+    blurb: "For a shop or salon with a team.",
+    feats: ["Everything in Pro, for everyone on your team", "2 chairs or stations included", "Chair or booth rent, or commission tracking", `${TEXTS_PER_CHAIR} texts a month per chair`],
+    soon: [`${TEXTS_PER_CHAIR} texts a month per chair`],
     extraChair: { monthly: 15, yearly: 150, included: 2 },
   },
   {
@@ -52,6 +57,7 @@ export const PLANS: Plan[] = [
     yearly: 999,
     blurb: "We set it up for you.",
     feats: ["Everything in Pro", "Done-for-you ManyChat DM flow setup", "Custom booking domain (book.yourshop.com)", "Priority support"],
+    soon: ["Custom booking domain (book.yourshop.com)"],
     note: "Yearly only.",
   },
 ];

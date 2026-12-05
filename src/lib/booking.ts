@@ -12,6 +12,8 @@ import { HOLD_MINUTES, keepDeposit, payeeFor, paymentPlan, refundDeposit, releas
 import { siteUrl } from "@/lib/env";
 import { after } from "next/server";
 import { tagBookedInManyChat } from "@/lib/manychat-server";
+import { canTakeBookings } from "@/lib/access";
+import { notifyBooking } from "@/lib/notify";
 
 /** How far ahead clients can book, and how soon. */
 export const BOOKING_DAYS = 21;
@@ -173,6 +175,7 @@ export async function bookOnline(input: {
 }): Promise<BookResult> {
   const pb = await loadPublicBusiness(input.handle, input.slug);
   if (!pb) return { ok: false, error: "This booking page doesn't exist anymore." };
+  if (!canTakeBookings(pb.business)) return { ok: false, error: "This shop isn't taking online bookings yet." };
   const svc = pb.services.find((s) => s.id === input.serviceId);
   if (!svc) return { ok: false, error: "That service isn't offered anymore." };
   if (!(await slotIsOpen(pb, svc.duration_min, input.day, input.minutes))) return { ok: false, error: TAKEN, taken: true };
@@ -236,6 +239,7 @@ export async function bookOnline(input: {
     }
   }
   if (input.manychatId) after(() => tagBookedInManyChat({ staff_id: pb.staff.id, manychat_subscriber_id: input.manychatId }));
+  await notifyBooking(data.id, "booked");
   return { ok: true, token: data.manage_token as string };
 }
 
@@ -294,6 +298,7 @@ export async function cancelByToken(token: string): Promise<{ ok: boolean; error
   const db = createAdminClient();
   const { error } = await db.from("appointments").update({ status: "cancelled" }).eq("id", r.appt.id).eq("status", "booked");
   if (error) return { ok: false, error: "Couldn't cancel. Try again." };
+  await notifyBooking(r.appt.id, "cancelled");
   const appt = r.appt as Appointment;
   if (appt.deposit_status !== "paid") return { ok: true };
   // Outside the free-cancel window the deposit comes back. Inside it, the shop keeps it.
@@ -325,6 +330,7 @@ export async function rescheduleByToken(token: string, day: string, minutes: num
     })
     .eq("id", appt.id);
   if (error) return { ok: false, error: error.code === "23P01" ? TAKEN : "Couldn't move it. Try again." };
+  await notifyBooking(appt.id, "moved");
   return { ok: true };
 }
 

@@ -8,7 +8,7 @@ const display = Big_Shoulders({ subsets: ["latin"], weight: ["700", "800"], vari
 
 export const metadata: Metadata = {
   title: { default: "SideKick: Booking made easy. Keep every dollar.", template: "%s · SideKick" },
-  description: "Online booking for barbers, stylists and every appointment pro. Flat monthly price. We never take a percentage.",
+  description: "Online booking for barbers, stylists, nail techs, lash artists and every beauty pro. Flat monthly price. We never take a percentage.",
   applicationName: "SideKick",
   appleWebApp: { capable: true, title: "SideKick", statusBarStyle: "default" },
 };

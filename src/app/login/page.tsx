@@ -16,6 +16,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <p className="mut">Sign in to see your calendar.</p>
         {error && <p className="err">That link didn&rsquo;t work or has expired. Sign in, or sign up again.</p>}
         <AuthForm action={signIn} submit="Sign in" next={next} />
+        <p className="sm mt16"><Link href="/forgot">Forgot your password?</Link></p>
         <p className="mut sm mt24">New to SideKick? <Link href="/signup">Create your account</Link></p>
       </main>
     </div>

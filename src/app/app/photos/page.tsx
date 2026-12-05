@@ -46,7 +46,7 @@ export default async function PhotosPage() {
           {list.length < MAX_PHOTOS && <PhotoUpload kind="gallery" label="Add photos" />}
         </div>
         {list.length === 0 ? (
-          <p className="mut sm">No photos yet. Add your best cuts and styles. Pick a service on a photo and clients can tap &ldquo;Book this look&rdquo;.</p>
+          <p className="mut sm">No photos yet. Add your best work: cuts, styles, sets, lashes, looks. Pick a service on a photo and clients can tap &ldquo;Book this look&rdquo;.</p>
         ) : (
           <div className="ph-edit mt8">
             {list.map((p) => (
