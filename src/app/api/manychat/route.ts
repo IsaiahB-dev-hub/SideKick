@@ -6,7 +6,7 @@ import { siteUrl } from "@/lib/env";
 
 // ManyChat's External Request calls this when a client DMs the pro.
 // URL: /api/manychat?key=skmc_...   Body: ManyChat's "Full Contact Data" (optional).
-// Optional URL settings: ask=book|price|hours|today, ch=ig|fb, mc=<contact id>, format=fields.
+// Optional URL settings: ask=price|hours|today (default: the all-in-one reply), ch=ig|fb, mc=<contact id>, format=fields.
 // The answer is a ManyChat Dynamic Block. Set it up as a "Dynamic" block inside a Send Message
 // step (not an Actions > External Request step, which only stores the answer).
 
@@ -42,7 +42,9 @@ async function handle(req: NextRequest) {
   if (!conn) return json({ error: "This key isn't active. Get the current one from SideKick > Grow > DM booking." }, 401);
 
   const channel = detectChannel(q.get("ch"), body);
-  const ask = detectAsk(typeof body?.last_input_text === "string" ? body.last_input_text : q.get("text"), q.get("ask"));
+  // Every keyword gets the same all-in-one reply (cards with price, photo and next time, plus
+  // hours). A URL with ask=price|hours|today still gets just that part, for custom flows.
+  const ask = q.get("ask") ? detectAsk(null, q.get("ask")) : "book";
   const mc = contactId(body, q.get("mc"));
   const name = typeof body?.name === "string" ? body.name : null;
   const track = { channel, mc, name };

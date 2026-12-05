@@ -233,8 +233,13 @@ export function buildReply(ask: Ask, d: ReplyData): Message[] {
         buttons: [btn(`Book ${c.name.split(" ")[0]}`, c.url)],
       };
     });
+    const first = team
+      .map((c) => ({ c, n: soonest(c) }))
+      .filter((x) => x.n)
+      .sort((a, b) => (a.n!.day === b.n!.day ? a.n!.minutes - b.n!.minutes : a.n!.day < b.n!.day ? -1 : 1))[0];
+    const tail = first ? `\n\n⚡ Next opening: ${whenText(first.n!.day, first.n!.minutes, d.today)} with ${first.c.name.split(" ")[0]}` : "";
     return [
-      { type: "text", text: `Book with ${d.businessName} 👇 Pick who you want. No booking fee.` },
+      { type: "text", text: cut(`Book with ${d.businessName} 👇 Pick who you want. No booking fee.${tail}`, 900) },
       { type: "cards", elements, image_aspect_ratio: "square" },
     ];
   }
@@ -246,8 +251,12 @@ export function buildReply(ask: Ask, d: ReplyData): Message[] {
     action_url: serviceUrl(c, s),
     buttons: [btn("Book this", serviceUrl(c, s))],
   }));
+  // One reply with everything: hours and the next opening up top, then a card per service
+  // (photo, price, length, next time).
+  const next = soonest(c);
+  const info = [next ? `⚡ Next opening: ${whenText(next.day, next.minutes, d.today)}` : "", `🕒 Hours\n${hoursLines(c.hours).join("\n")}`].filter(Boolean).join("\n\n");
   return [
-    { type: "text", text: `Book with ${c.name} 👇 Pick a service to see open times. No booking fee.` },
+    { type: "text", text: cut(`Book with ${c.name} 👇 Tap a service to see open times. No booking fee.\n\n${info}`, 900) },
     { type: "cards", elements, image_aspect_ratio: "square" },
   ];
 }

@@ -74,6 +74,11 @@ describe("buildReply", () => {
     expect(m[1].elements[0].subtitle).toContain("Next: Today 2:30 PM");
     expect(m[1].elements[0].buttons![0].url).toBe("https://sk.test/shop/dre?service=s1");
   });
+  it("book: one reply also carries hours and the next opening", () => {
+    const m = buildReply("book", solo);
+    expect(m[0].type === "text" && m[0].text).toContain("Mon–Fri: 9 AM–6 PM\nSat: 10 AM–4 PM\nSun: closed");
+    expect(m[0].type === "text" && m[0].text).toContain("Next opening: Today 2:30 PM");
+  });
   it("book in a shop: a card per person", () => {
     const m = buildReply("book", shop);
     if (m[1].type !== "cards") throw new Error("cards expected");
