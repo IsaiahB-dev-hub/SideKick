@@ -16,7 +16,7 @@ const TABS = [
   { href: "/app/clients", label: "Clients", icon: ICONS.cli, match: (p: string) => p.startsWith("/app/clients") },
   { href: "/app/money", label: "Money", icon: ICONS.mon, match: (p: string) => p.startsWith("/app/money") },
   { href: "/app/grow", label: "Grow", icon: ICONS.grow, match: (p: string) => p.startsWith("/app/grow") || p.startsWith("/app/share") || p.startsWith("/app/photos") },
-  { href: "/app/setup", label: "Setup", icon: ICONS.set, match: (p: string) => p.startsWith("/app/setup") },
+  { href: "/app/setup", label: "Setup", icon: ICONS.set, match: (p: string) => p.startsWith("/app/setup") || p.startsWith("/app/settings") || p.startsWith("/app/team") },
 ];
 
 export function TabBar() {

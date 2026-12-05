@@ -88,7 +88,7 @@ async function DmBooking({ sp, isOwner }: { sp: Search; isOwner: boolean }) {
           When a client DMs &ldquo;BOOK&rdquo;, &ldquo;PRICE&rdquo;, &ldquo;HOURS&rdquo; or &ldquo;TODAY&rdquo;, they get your services, prices and live open times right in the DM, with a
           button to book. Works through your own ManyChat account. Part of the Pro, Shop and Elite plans.
         </p>
-        {isOwner ? <Link className="btn sm" href="/app/setup#plan">See plans</Link> : <p className="mut sm">Ask your shop owner about the Shop plan.</p>}
+        {isOwner ? <Link className="btn sm" href="/app/settings#plan">See plans</Link> : <p className="mut sm">Ask your shop owner about the Shop plan.</p>}
       </div>
     );
   }

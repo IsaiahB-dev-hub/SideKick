@@ -53,7 +53,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         ) : (
           <>
             <p className="sm" style={{ margin: "6px 0 0" }}>Adding team members is part of the Shop plan: {money(shopPlan.monthly! * 100)} a month with {x.included} chairs, plus {money(x.monthly * 100)} a month for each extra chair.</p>
-            <Link className="btn sm mt8" href="/app/setup#plan">Start the Shop plan</Link>
+            <Link className="btn sm mt8" href="/app/settings#plan">Start the Shop plan</Link>
           </>
         )}
       </div>
