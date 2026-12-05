@@ -37,7 +37,7 @@ export function Pricing() {
                 </p>
               )}
               <p className="mut sm">{p.blurb}</p>
-              <ul className="feat">{p.feats.map((f) => <li key={f}>{f}</li>)}</ul>
+              <ul className="feat">{p.feats.map((f) => <li key={f}>{f}{p.soon?.includes(f) && <> <span className="pill soon">Coming soon</span></>}</li>)}</ul>
               {p.note && <p className="mut sm mt8">{p.note}</p>}
             </div>
           );

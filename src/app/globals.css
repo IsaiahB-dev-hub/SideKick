@@ -318,3 +318,4 @@ details.member .pill{margin-left:8px}
 .legal-links a{color:var(--mut);text-decoration:underline}
 .card.locked{margin:12px 16px 0;border-color:var(--warnB);font-size:14px}
 .card.locked .btn{display:inline-flex}
+.pill.soon{font-size:11px;padding:2px 7px;background:var(--skyT);color:var(--sky);vertical-align:1px}
