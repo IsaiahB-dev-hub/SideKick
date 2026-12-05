@@ -36,7 +36,7 @@ export const PLANS: Plan[] = [
     yearly: 440,
     blurb: "Turn Instagram and Facebook DMs into bookings.",
     feats: ["Everything in Solo", "DM auto-replies that connect to your own ManyChat account", "Comment-to-DM booking (through your ManyChat)", "Gap filler and rebooking nudges"],
-    soon: ["DM auto-replies that connect to your own ManyChat account", "Comment-to-DM booking (through your ManyChat)", "Gap filler and rebooking nudges"],
+    soon: ["Gap filler and rebooking nudges"],
     note: "ManyChat is a separate service with its own plan. SideKick plugs into it.",
     popular: true,
   },
@@ -57,7 +57,7 @@ export const PLANS: Plan[] = [
     yearly: 999,
     blurb: "We set it up for you.",
     feats: ["Everything in Pro", "Done-for-you ManyChat DM flow setup", "Custom booking domain (book.yourshop.com)", "Priority support"],
-    soon: ["Done-for-you ManyChat DM flow setup", "Custom booking domain (book.yourshop.com)"],
+    soon: ["Custom booking domain (book.yourshop.com)"],
     note: "Yearly only.",
   },
 ];

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { loadPublicBusiness, loadPublicShop } from "@/lib/booking";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { BookingFlow, type BookingSearch } from "@/components/BookingFlow";
+import { BookingFlow, dmTrail, type BookingSearch } from "@/components/BookingFlow";
 import { isSupabaseConfigured } from "@/lib/env";
 import { money } from "@/lib/money";
 import { firstName, initials } from "@/lib/text";
@@ -71,7 +71,7 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
             const pic = t.avatar_path ?? (t.role === "owner" ? b.avatar_path : null);
             const low = from(t.id);
             return (
-              <Link key={t.id} className="svc barber" href={`/${b.handle}/${t.slug}`}>
+              <Link key={t.id} className="svc barber" href={`/${b.handle}/${t.slug}${dmTrail(sp).replace(/^&/, "?")}`}>
                 {pic ? <img className="bav" src={photoUrl(pic)} alt="" width={48} height={48} /> : <span className="bav">{initials(t.name)}</span>}
                 <span className="sp"><b>{t.name}</b><span className="mut sm">{low !== null ? `From ${money(low)}` : "See services"}</span></span>
                 <span className="go">Book {firstName(t.name)} ›</span>

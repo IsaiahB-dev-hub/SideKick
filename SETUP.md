@@ -118,8 +118,8 @@ Works now:
 - Deposits paid at booking (straight to the pro's Stripe), or a saved card when the pro only has a no-show fee
 - Refund on cancel outside the window, deposit kept inside it, one-tap no-show fee charge
 - SideKick plans: monthly or yearly, extra Shop chairs, Elite, and a Stripe billing page to change or cancel
+- Instagram and Facebook DM booking (Pro, Shop, Elite): the pro turns it on in **Grow**, pastes the URL into their own ManyChat External Request, and clients who DM "BOOK", "PRICE", "HOURS" or "TODAY" get services, prices, hours and live open times with booking buttons. Those bookings are marked as from Instagram or Facebook, and (optionally) the client gets a "SideKick booked" tag in ManyChat. Step-by-step ManyChat setup is on the Grow page itself. Needs the database update `20261212000000_manychat.sql`.
 - Shop plan teams: the owner adds barbers in Setup > Team and texts each one a join link. Every barber gets their own login, calendar, services, hours, photos and booking link (`/shop-link/name`). Clients pick a barber at `/shop-link`. The owner sees everyone's calendar side by side, money by barber, and chair rent or commission owed. Chairs on the Stripe plan go up or down as barbers are added or removed. Deposits go to each barber's own Stripe or to the shop's, the owner picks.
 
 Coming next, in this order:
 1. **Twilio**: confirmation and reminder texts. Apply for business texting (A2P 10DLC) early: carrier approval can take a week or more.
-2. **ManyChat connection**: on the Pro plan, SideKick connects to the pro's own ManyChat account for DM auto-replies and comment-to-DM booking. ManyChat itself is a separate subscription the pro pays ManyChat for.

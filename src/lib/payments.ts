@@ -4,6 +4,8 @@ import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canTakePayments, isStripeConfigured, stripe } from "@/lib/stripe";
 import { depositFor } from "@/lib/money";
+import { after } from "next/server";
+import { tagBookedInManyChat } from "@/lib/manychat-server";
 import type { Appointment, Business, Service, Staff } from "@/lib/types";
 
 /** How long a time slot stays held while the client pays. Stripe's minimum checkout life is 30 minutes. */
@@ -118,6 +120,8 @@ export async function finalizeCheckout(sessionId: string, accountId: string) {
     await db.from("appointments").update({ status: "cancelled", deposit_status: "refunded", stripe_payment_intent_id: pi.id }).eq("id", appt.id);
     return { ...(appt as Appointment), status: "cancelled", deposit_status: "refunded" } as Appointment;
   }
+  // A DM booking just became real: tag the client in the pro's ManyChat.
+  if (data?.manychat_subscriber_id) after(() => tagBookedInManyChat(data as Appointment));
   // Only the call that actually confirmed the booking sends the emails.
   if (data) await notifyBooking(appt.id, "booked");
   return (data as Appointment | null) ?? (appt as Appointment);

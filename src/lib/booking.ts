@@ -10,6 +10,8 @@ import { digitsOnly } from "@/lib/text";
 import { hoursMap, type Appointment, type Business, type HoursMap, type Service, type Staff } from "@/lib/types";
 import { HOLD_MINUTES, keepDeposit, payeeFor, paymentPlan, refundDeposit, releaseHold, startCheckout } from "@/lib/payments";
 import { siteUrl } from "@/lib/env";
+import { after } from "next/server";
+import { tagBookedInManyChat } from "@/lib/manychat-server";
 import { canTakeBookings } from "@/lib/access";
 import { notifyBooking } from "@/lib/notify";
 
@@ -115,6 +117,34 @@ export async function availability(pb: PublicBusiness, durationMin: number, opts
   return { today, days, slots: out };
 }
 
+/**
+ * For DM replies: each service's next open time, and the open times on the first day with
+ * any for the first service. Loads the calendar once for all services.
+ */
+export async function nextOpenings(pb: PublicBusiness, opts: { now?: Date; db?: SupabaseClient } = {}) {
+  const db = opts.db ?? createAdminClient();
+  const now = opts.now ?? new Date();
+  const tz = pb.business.timezone;
+  const today = zonedParts(now, tz).day;
+  const days = Array.from({ length: BOOKING_DAYS }, (_, i) => addDays(today, i));
+  const busy = await loadBusy(db, pb.staff.id, zonedToUtc(today, 0, tz).getTime(), zonedToUtc(addDays(today, BOOKING_DAYS), 0, tz).getTime());
+  const firstFree = (durationMin: number) => {
+    for (const d of days) {
+      const slots = openSlots(dayInput(pb.business, pb.hours, durationMin, d, busy, now));
+      if (slots.length) return { day: d, slots };
+    }
+    return null;
+  };
+  const next = new Map<string, { day: string; minutes: number } | null>();
+  let soon: { day: string; times: number[] } | null = null;
+  pb.services.forEach((s, i) => {
+    const f = firstFree(s.duration_min);
+    next.set(s.id, f ? { day: f.day, minutes: f.slots[0] } : null);
+    if (i === 0 && f) soon = { day: f.day, times: f.slots };
+  });
+  return { today, next, soon: soon as { day: string; times: number[] } | null };
+}
+
 async function slotIsOpen(pb: PublicBusiness, durationMin: number, day: string, minutes: number, excludeId?: string) {
   const db = createAdminClient();
   const tz = pb.business.timezone;
@@ -140,6 +170,8 @@ export async function bookOnline(input: {
   email: string;
   note: string;
   source?: "online" | "instagram" | "facebook";
+  /** ManyChat contact id, for DM bookings: we tag them in the pro's ManyChat once booked. */
+  manychatId?: string | null;
 }): Promise<BookResult> {
   const pb = await loadPublicBusiness(input.handle, input.slug);
   if (!pb) return { ok: false, error: "This booking page doesn't exist anymore." };
@@ -178,6 +210,7 @@ export async function bookOnline(input: {
       hold_expires_at: pay.mode ? new Date(Date.now() + HOLD_MINUTES * 60e3).toISOString() : null,
       source: input.source ?? "online",
       client_note: input.note.slice(0, 500),
+      ...(input.manychatId ? { manychat_subscriber_id: input.manychatId } : {}),
     })
     .select("id, manage_token")
     .single();
@@ -205,6 +238,7 @@ export async function bookOnline(input: {
       return { ok: false, error: `Card payments aren't working right now. Try again in a minute, or contact the shop.${why ? ` (Stripe said: ${why})` : ""}` };
     }
   }
+  if (input.manychatId) after(() => tagBookedInManyChat({ staff_id: pb.staff.id, manychat_subscriber_id: input.manychatId }));
   await notifyBooking(data.id, "booked");
   return { ok: true, token: data.manage_token as string };
 }

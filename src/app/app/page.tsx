@@ -206,7 +206,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                       <Link className={`ap ${p.a.status === "no_show" ? "noshow" : p.a.status === "pending" ? "new" : p.a.status}`} href={q({ appt: p.a.id })} style={{ top: (p.start - r0) * px, height: hh }}>
                         <b>{compact ? fmtTime(p.start).replace(/ (AM|PM)/, "") : fmtTime(p.start)}</b> {compact ? firstName(name) : name}
                         {!compact && hh > 36 && (
-                          <div className="mut">{p.a.service_name} · {money(p.a.price_cents)}{p.a.status === "no_show" ? " · no-show" : p.a.status === "pending" ? " · paying now" : p.a.deposit_status === "paid" ? " · deposit paid" : p.a.source === "online" ? " · online" : ""}</div>
+                          <div className="mut">{p.a.service_name} · {money(p.a.price_cents)}{p.a.status === "no_show" ? " · no-show" : p.a.status === "pending" ? " · paying now" : p.a.deposit_status === "paid" ? " · deposit paid" : p.a.source === "online" ? " · online" : p.a.source === "instagram" ? " · from IG DM" : p.a.source === "facebook" ? " · from FB DM" : ""}</div>
                         )}
                       </Link>
                     </div>
@@ -234,7 +234,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
             {sel.a.card_saved && (<><span>Card</span><b>Saved</b></>)}
             {sel.a.fee_cents > 0 && (<><span>Fee kept</span><b style={{ color: "var(--mint)" }}>{money(sel.a.fee_cents)}</b></>)}
             <span>Phone</span><b>{sel.a.clients?.phone ? <a href={`tel:${sel.a.clients.phone}`}>{sel.a.clients.phone}</a> : "None"}</b>
-            <span>Booked</span><b>{sel.a.source === "pro" ? "By you" : sel.a.source === "online" ? "Online" : "From DM"}</b>
+            <span>Booked</span><b>{sel.a.source === "pro" ? "By you" : sel.a.source === "online" ? "Online" : sel.a.source === "instagram" ? "From an Instagram DM" : "From a Facebook DM"}</b>
           </div>
           {sel.a.client_note && <div className="note">{sel.a.client_note}</div>}
           {sp.err && <p className="err" role="alert">{sp.err}</p>}

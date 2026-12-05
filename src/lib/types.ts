@@ -106,6 +106,8 @@ export type Appointment = {
   stripe_customer_id: string | null;
   stripe_payment_method_id: string | null;
   stripe_account_id: string | null;
+  /** ManyChat contact id when the booking came from a DM link. */
+  manychat_subscriber_id?: string | null;
 };
 
 export type DayHours = { open: number; close: number } | null;

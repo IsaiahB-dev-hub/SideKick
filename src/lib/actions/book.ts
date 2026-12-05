@@ -19,11 +19,18 @@ export async function bookAction(form: FormData) {
   const phone = str(form, "phone", 30);
   const email = str(form, "email", 120);
   const note = str(form, "note", 500);
+  // Bookings that started in an Instagram or Facebook DM (ManyChat links).
+  const src = str(form, "src", 4);
+  const source = src === "ig" ? "instagram" : src === "fb" ? "facebook" : "online";
+  const mc = str(form, "mc", 30);
+  const manychatId = source !== "online" && /^\d{1,30}$/.test(mc) ? mc : null;
   function back(err: string, step?: "time"): never {
     const p = new URLSearchParams({ service: serviceId, day });
     if (step !== "time") p.set("time", String(minutes));
     p.set("err", err);
     for (const k of ["name", "phone", "email", "note"] as const) if (str(form, k)) p.set(k, str(form, k));
+    if (source !== "online") p.set("src", src);
+    if (manychatId) p.set("mc", manychatId);
     redirect(`${page}?${p}`);
   }
   if (!isDay(day) || !Number.isInteger(minutes)) back("Pick a time first.", "time");
@@ -31,7 +38,7 @@ export async function bookAction(form: FormData) {
   if (phone.replace(/\D/g, "").length < 10) back("Add a mobile number with area code, for your reminders.");
   if (email && !/^\S+@\S+\.\S+$/.test(email)) back("That email doesn't look right.");
 
-  const r = await bookOnline({ handle, slug: slug || null, serviceId, day, minutes, name, phone, email, note });
+  const r = await bookOnline({ handle, slug: slug || null, serviceId, day, minutes, name, phone, email, note, source, manychatId });
   if (!r.ok) back(r.error, r.taken ? "time" : undefined);
   else redirect(r.checkoutUrl ?? `/b/${r.token}?new=1`);
 }
