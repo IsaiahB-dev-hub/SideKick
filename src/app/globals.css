@@ -349,3 +349,22 @@ details.member .pill{margin-left:8px}
 .dm-opt p{margin:4px 0;color:var(--mut)}
 .dm-opt p b{color:var(--ink);font-weight:600}
 .dm-opt code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--s2);border-radius:5px;padding:1px 4px;word-break:break-all}
+/* Setup + Settings: grouped lists of tappable rows */
+.grp{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:22px 4px 8px}
+.menu{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:0 14px}
+.menu>div,.menu>a,.menu>form>button,form.menu>button{display:flex;width:100%;align-items:center;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;text-decoration:none;text-align:left;min-height:56px}
+.menu>form>button,form.menu>button{font:inherit}
+.menu>:last-child,.menu>form:last-child>button{border-bottom:0}
+.menu .t{flex:1;display:flex;flex-direction:column}
+.menu .t b{font-weight:600;font-size:15px}
+.menu .t span{font-size:13px;color:var(--mut)}
+.menu .chev{color:var(--mut);font-size:22px;line-height:1}
+.menu form .btn{white-space:nowrap}
+.warnT{color:var(--warnT)}
+.prof{display:flex;gap:12px;align-items:center}
+.prof .avatar-img{width:56px;height:56px}
+.prof .av{width:56px;height:56px;font-size:18px}
+.prof .link{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.center{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.gear{display:grid;place-items:center;width:40px;height:36px;border-radius:10px;background:var(--s2);border:1px solid var(--line);color:var(--ink)}
+.gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

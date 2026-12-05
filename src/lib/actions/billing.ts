@@ -22,10 +22,10 @@ async function planCustomer(subscriptionId: string | null) {
 /** Sends the pro to Stripe Checkout to start (or switch to) a SideKick plan. */
 export async function subscribeAction(form: FormData) {
   const { user, business: b } = await requireOwner();
-  if (!isStripeConfigured) redirect(`/app/setup?err=${encodeURIComponent(NOT_READY)}`);
+  if (!isStripeConfigured) redirect(`/app/settings?err=${encodeURIComponent(NOT_READY)}`);
   const planId = String(form.get("plan") ?? "") as PlanId;
   const plan = PLANS.find((p) => p.id === planId);
-  if (!plan) redirect("/app/setup");
+  if (!plan) redirect("/app/settings");
   const period: Period = plan.monthly === null || form.get("period") === "yearly" ? "yearly" : "monthly";
   const chairs = Math.min(50, Math.max(1, Math.round(Number(form.get("chairs")) || 1)));
   if (b.stripe_subscription_id && ["active", "trialing", "past_due"].includes(b.subscription_status)) {
@@ -48,14 +48,14 @@ export async function subscribeAction(form: FormData) {
       allow_promotion_codes: true,
       subscription_data: { metadata: { business_id: b.id, plan: plan.id } },
       metadata: { kind: "subscription", business_id: b.id },
-      success_url: `${siteUrl()}/app/setup?billing=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${siteUrl()}/app/setup`,
+      success_url: `${siteUrl()}/app/settings?billing=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${siteUrl()}/app/settings`,
     });
     url = session.url;
   } catch (e) {
     console.error("subscribe failed", e);
     const why = stripeReason(e);
-    redirect(`/app/setup?err=${encodeURIComponent(why ? `Couldn't open checkout. Stripe said: ${why}` : "Couldn't open checkout. Try again in a minute.")}`);
+    redirect(`/app/settings?err=${encodeURIComponent(why ? `Couldn't open checkout. Stripe said: ${why}` : "Couldn't open checkout. Try again in a minute.")}`);
   }
   redirect(url!);
 }
@@ -63,7 +63,7 @@ export async function subscribeAction(form: FormData) {
 /** Opens Stripe's billing page where the pro can change plan, update their card or cancel. */
 export async function billingPortalAction() {
   const { business: b } = await requireOwner();
-  if (!isStripeConfigured || !b.stripe_subscription_id) redirect("/app/setup");
+  if (!isStripeConfigured || !b.stripe_subscription_id) redirect("/app/settings");
   let url: string | null = null;
   try {
     const customer = await planCustomer(b.stripe_subscription_id);
@@ -71,13 +71,13 @@ export async function billingPortalAction() {
     const session = await stripe().billingPortal.sessions.create({
       customer,
       configuration: await portalConfiguration(),
-      return_url: `${siteUrl()}/app/setup`,
+      return_url: `${siteUrl()}/app/settings`,
     });
     url = session.url;
   } catch (e) {
     console.error("portal failed", e);
     const why = stripeReason(e);
-    redirect(`/app/setup?err=${encodeURIComponent(why ? `Couldn't open billing. Stripe said: ${why}` : "Couldn't open billing. Try again in a minute.")}`);
+    redirect(`/app/settings?err=${encodeURIComponent(why ? `Couldn't open billing. Stripe said: ${why}` : "Couldn't open billing. Try again in a minute.")}`);
   }
   redirect(url!);
 }
