@@ -310,3 +310,9 @@ details.member .pill{margin-left:8px}
 .admin .shops{min-width:760px}
 .admin .shops td a{color:var(--ink);font-weight:700}
 @media (max-width:760px){.admin .mstats.k4{grid-template-columns:1fr 1fr}.admin .cols{grid-template-columns:1fr}}
+.legal{max-width:720px;margin:0 auto;line-height:1.55}
+.legal h2{font-size:21px;margin:26px 0 6px}
+.legal p,.legal li{font-size:15px}
+.legal ul{padding-left:20px;margin:6px 0}
+.legal li{margin:4px 0}
+.legal-links a{color:var(--mut);text-decoration:underline}
