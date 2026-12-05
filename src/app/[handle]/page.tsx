@@ -78,6 +78,7 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
         </div>
         {b.phone && <p className="mut sm mt16">Questions? Call or text <a href={`tel:${b.phone}`}>{b.phone}</a>.</p>}
         <div className="foot"><Image src="/brand/icon-192.png" alt="SideKick" width={44} height={44} /></div>
+        <p className="foot mut sm legal-links" style={{ marginTop: 0 }}><Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link></p>
         <p className="foot mut" style={{ marginTop: 0 }}>Booked with SideKick. No account needed and no booking fee.</p>
       </section>
     </div>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import Image from "next/image";
 import { Pricing } from "@/components/Pricing";
+import { LegalLinks } from "@/components/LegalLinks";
 
 export default function Home() {
   return (
@@ -42,6 +43,7 @@ export default function Home() {
         <section className="pad">
           <Pricing />
           <p className="foot mut">© SideKick</p>
+          <LegalLinks className="foot mut sm" />
         </section>
       </main>
     </div>

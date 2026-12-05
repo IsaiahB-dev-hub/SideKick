@@ -78,6 +78,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           {b.phone && <p className="mut sm mt16">Questions? Call or text <a href={`tel:${b.phone}`}>{b.phone}</a>.</p>}
           <div className="foot"><Image src="/brand/icon-192.png" alt="SideKick" width={44} height={44} /></div>
           <p className="foot mut" style={{ marginTop: 0 }}>Booked with SideKick. No account needed and no booking fee. The price you see is the price you pay {pro}.</p>
+          <p className="foot mut sm legal-links" style={{ marginTop: 0 }}><Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link></p>
         </section>
       </div>
     );
@@ -146,6 +147,10 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           <p className="sm mut mt16">{policy}</p>
           {pay.mode === "setup" && <p className="sm mt16">Next you&rsquo;ll save a card with Stripe to hold your spot. You won&rsquo;t be charged unless you miss your appointment.</p>}
           {pay.mode === "payment" && <p className="sm mt16">Next you&rsquo;ll pay the {money(dep)} deposit securely with Stripe.</p>}
+          <p className="sm mut mt16">
+            By booking, you agree to {pro}&rsquo;s policy above and SideKick&rsquo;s <Link href="/terms">Terms</Link> and{" "}
+            <Link href="/privacy">Privacy Policy</Link>, and to get appointment texts at this number. Msg &amp; data rates may apply. Reply STOP to opt out.
+          </p>
           <button className="btn block mt16">{pay.mode === "payment" ? `Pay ${money(dep)} deposit` : pay.mode === "setup" ? "Continue to save card" : "Confirm booking"}</button>
         </form>
       </main>
