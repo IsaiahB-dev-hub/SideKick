@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { checkManyChatToken, dmsAllowed } from "@/lib/manychat-server";
 import { DEFAULT_BOOKED_TAG, newApiKey } from "@/lib/manychat";
 
-const PAGE = "/app/grow";
+const PAGE = "/app/grow/dm";
 
 function done(msg: string, kind: "ok" | "err" = "ok"): never {
   revalidatePath(PAGE);

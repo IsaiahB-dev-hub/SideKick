@@ -368,3 +368,4 @@ details.member .pill{margin-left:8px}
 .btn.center{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .gear{display:grid;place-items:center;width:40px;height:36px;border-radius:10px;background:var(--s2);border:1px solid var(--line);color:var(--ink)}
 .gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.link-line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:2px 0 0}

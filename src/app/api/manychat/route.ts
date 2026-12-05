@@ -76,6 +76,6 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   // Opening the URL in a browser with no key shows how to use it.
-  if (!req.nextUrl.searchParams.get("key")) return json({ ok: true, help: `Set this up from ${siteUrl()}/app/grow` });
+  if (!req.nextUrl.searchParams.get("key")) return json({ ok: true, help: `Set this up from ${siteUrl()}/app/grow/dm` });
   return handle(req);
 }
