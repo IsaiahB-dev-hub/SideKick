@@ -292,3 +292,4 @@ details.member .pill{margin-left:8px}
 .svc.barber .sp{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .svc.barber .go{font-weight:700;font-size:14px;color:var(--acc);white-space:nowrap}
 .money-team td:nth-child(2){color:var(--ink);font-weight:400}
+.svc.barber>.bav{flex:0 0 48px;display:grid}
