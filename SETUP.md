@@ -59,6 +59,10 @@ SideKick never takes a cut. Clients' deposits and no-show fees go straight into 
 
 When you go live, repeat steps 3 to 6 with Test mode off and use the `sk_live_` key.
 
+## Updating the database after a new version
+
+Some updates add to the database. When one does, the newest file in `supabase/migrations/` needs to be run once in Supabase: **SQL Editor**, **New query**, paste the whole file, **Run**. Each file is safe to run twice. Supabase may warn that a query "may be destructive" because it replaces privacy rules; that's expected, click **Run** anyway.
+
 ## 5. Running it on your own computer (optional)
 
 You only need this if you want to try changes before they go online.
@@ -81,6 +85,7 @@ Works now:
 - Deposits paid at booking (straight to the pro's Stripe), or a saved card when the pro only has a no-show fee
 - Refund on cancel outside the window, deposit kept inside it, one-tap no-show fee charge
 - SideKick plans: monthly or yearly, extra Shop chairs, Elite, and a Stripe billing page to change or cancel
+- Shop plan teams: the owner adds barbers in Setup > Team and texts each one a join link. Every barber gets their own login, calendar, services, hours, photos and booking link (`/shop-link/name`). Clients pick a barber at `/shop-link`. The owner sees everyone's calendar side by side, money by barber, and chair rent or commission owed. Chairs on the Stripe plan go up or down as barbers are added or removed. Deposits go to each barber's own Stripe or to the shop's, the owner picks.
 
 Coming next, in this order:
 1. **Twilio**: confirmation and reminder texts.

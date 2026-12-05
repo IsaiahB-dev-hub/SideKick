@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { availability, hoursUntil, loadByToken } from "@/lib/booking";
+import { availability, bookingPath, hoursUntil, loadByToken } from "@/lib/booking";
 import { finalizeCheckout, releaseHold } from "@/lib/payments";
 import { cancelAction, rescheduleAction } from "@/lib/actions/book";
 import { SlotPicker } from "@/components/SlotPicker";
@@ -21,10 +21,11 @@ export default async function ManageBooking({ params, searchParams }: { params: 
   let r = await loadByToken(token);
   if (!r) notFound();
   // Coming back from Stripe Checkout: confirm the payment, or let go of the held time.
-  if (r.appt.status === "pending" && r.pb.business.stripe_account_id) {
+  const account = r.appt.stripe_account_id ?? r.pb.business.stripe_account_id;
+  if (r.appt.status === "pending" && account) {
     if (sp.session_id && sp.session_id === r.appt.stripe_checkout_session_id) {
       // Use what finalize returns: re-reading here would get Next's memoized (stale) response.
-      const updated = await finalizeCheckout(sp.session_id, r.pb.business.stripe_account_id);
+      const updated = await finalizeCheckout(sp.session_id, account);
       if (updated) r = { ...r, appt: { ...r.appt, ...updated } };
     } else if (sp.checkout === "cancelled") {
       await releaseHold(r.appt.id);
@@ -36,7 +37,7 @@ export default async function ManageBooking({ params, searchParams }: { params: 
   const tz = b.timezone;
   const start = zonedParts(new Date(appt.starts_at), tz);
   const when = `${fmtDay(start.day, { weekday: "long", month: "long", day: "numeric" })} at ${fmtTime(start.minutes)}`;
-  const pro = firstName(b.pro_name);
+  const pro = firstName(pb.staff.name);
   const hrs = hoursUntil(appt.starts_at);
   const live = appt.status === "booked" && hrs > 0;
   const free = hrs >= b.cancel_window_hours;
@@ -153,7 +154,7 @@ export default async function ManageBooking({ params, searchParams }: { params: 
           </>
         )}
         <div className="acts">
-          <Link className="btn ghost block" href={`/${b.handle}`}>{appt.status === "cancelled" ? "Book again" : `Back to ${b.business_name}`}</Link>
+          <Link className="btn ghost block" href={bookingPath(pb)}>{appt.status === "cancelled" ? "Book again" : `Back to ${b.business_name}`}</Link>
         </div>
       </main>
     </div>

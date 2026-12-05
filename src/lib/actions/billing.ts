@@ -1,10 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireBusiness } from "@/lib/data";
+import { requireBusiness, requireOwner } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { PLANS, type PlanId } from "@/lib/plans";
-import { ensurePrice, ensureStripeAccount, stripeReason, isStripeConfigured, onboardingLink, portalConfiguration, stripe, type Period } from "@/lib/stripe";
+import { connectAccountFor, ensurePrice, stripeReason, isStripeConfigured, onboardingLink, portalConfiguration, stripe, type Period } from "@/lib/stripe";
 
 const NOT_READY = "Billing isn't switched on yet. Add your Stripe keys first (SETUP.md, Stripe section).";
 
@@ -21,7 +21,7 @@ async function planCustomer(subscriptionId: string | null) {
 
 /** Sends the pro to Stripe Checkout to start (or switch to) a SideKick plan. */
 export async function subscribeAction(form: FormData) {
-  const { user, business: b } = await requireBusiness();
+  const { user, business: b } = await requireOwner();
   if (!isStripeConfigured) redirect(`/app/setup?err=${encodeURIComponent(NOT_READY)}`);
   const planId = String(form.get("plan") ?? "") as PlanId;
   const plan = PLANS.find((p) => p.id === planId);
@@ -62,7 +62,7 @@ export async function subscribeAction(form: FormData) {
 
 /** Opens Stripe's billing page where the pro can change plan, update their card or cancel. */
 export async function billingPortalAction() {
-  const { business: b } = await requireBusiness();
+  const { business: b } = await requireOwner();
   if (!isStripeConfigured || !b.stripe_subscription_id) redirect("/app/setup");
   let url: string | null = null;
   try {
@@ -84,11 +84,11 @@ export async function billingPortalAction() {
 
 /** Starts or continues Stripe onboarding so the pro can take deposits. */
 export async function connectStripeAction() {
-  const { user, business } = await requireBusiness();
+  const { user, business, me } = await requireBusiness();
   if (!isStripeConfigured) redirect(`/app/setup?payerr=${encodeURIComponent(NOT_READY)}#pay`);
   let url: string | null = null;
   try {
-    const account = await ensureStripeAccount(business, user.email ?? "");
+    const account = await connectAccountFor(business, me, user.email ?? "");
     url = await onboardingLink(account, siteUrl());
   } catch (e) {
     console.error("stripe connect failed", e);
@@ -98,3 +98,4 @@ export async function connectStripeAction() {
   }
   redirect(url!);
 }
+

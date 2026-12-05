@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { requireBusiness } from "@/lib/data";
+import { myLinkPath, requireBusiness } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { QrCode } from "@/components/QrCode";
 import { CopyButton } from "@/components/CopyButton";
@@ -8,15 +8,15 @@ import { CopyButton } from "@/components/CopyButton";
 export const metadata: Metadata = { title: "Share your link" };
 
 export default async function Share({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
-  const { business: b } = await requireBusiness();
+  const { business: b, me, isOwner } = await requireBusiness();
   const { welcome } = await searchParams;
-  const link = `${siteUrl()}/${b.handle}`;
+  const link = `${siteUrl()}${myLinkPath(b, me)}`;
   return (
     <div className="pad">
       <h1>{welcome ? "You’re live" : "Share your link"}</h1>
       <p className="mut">Put this link in your Instagram bio and print the QR for your station. Bookings land on your calendar.</p>
       <div className="qr mt16">
-        <h2>{b.business_name}</h2>
+        <h2>{isOwner ? b.business_name : `${me.name} at ${b.business_name}`}</h2>
         <QrCode text={link} />
         <b>{link.replace(/^https?:\/\//, "")}</b>
       </div>

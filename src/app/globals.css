@@ -268,3 +268,28 @@ a.back{display:inline-flex;justify-content:flex-start}
 .mbar .v{font-size:10px;color:var(--mut);white-space:nowrap}
 .mbar .d{font-size:12px;color:var(--mut)}
 .soon{opacity:.85}
+/* team (Shop plan) */
+.chips a.chip{flex:none;border:1px solid var(--line);background:var(--s1);color:var(--mut);border-radius:999px;padding:7px 13px;font-weight:600;font-size:14px;min-height:36px}
+.chips a.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.team-chips{padding:10px 0 0;border:0;margin:0}
+.colwrap{min-width:0}
+.colnames{display:grid;padding-right:8px;height:26px}
+.colnames span{font-size:12px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid var(--line);padding:4px 2px}
+.grid.many{overflow-x:auto;grid-template-columns:52px max-content}
+.grid.many .colwrap{min-width:max-content}
+.grid.many .times{position:sticky;left:0;z-index:8;background:var(--bg)}
+.svc.barber{display:flex;align-items:center;gap:12px}
+.bav{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--s3);font-weight:800}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
+.check input{width:20px;height:20px;min-height:0;margin-top:1px;flex:none}
+details.member summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:44px}
+details.member summary::-webkit-details-marker{display:none}
+details.member .pill{margin-left:8px}
+.money-team{width:100%;border-collapse:collapse;font-size:14px}
+.money-team th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:4px 4px 6px}
+.money-team td{padding:7px 4px;border-top:1px solid var(--line)}
+.money-team td:nth-child(n+2),.money-team th:nth-child(n+2){text-align:right;white-space:nowrap}
+.svc.barber .sp{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.svc.barber .go{font-weight:700;font-size:14px;color:var(--acc);white-space:nowrap}
+.money-team td:nth-child(2){color:var(--ink);font-weight:400}
+.svc.barber>.bav{flex:0 0 48px;display:grid}

@@ -10,6 +10,8 @@ function str(f: FormData, k: string, max = 200) {
 
 export async function bookAction(form: FormData) {
   const handle = str(form, "handle", 40);
+  const slug = str(form, "slug", 40);
+  const page = slug ? `/${handle}/${slug}` : `/${handle}`;
   const serviceId = str(form, "service", 40);
   const day = str(form, "day", 10);
   const minutes = Number(form.get("time"));
@@ -22,14 +24,14 @@ export async function bookAction(form: FormData) {
     if (step !== "time") p.set("time", String(minutes));
     p.set("err", err);
     for (const k of ["name", "phone", "email", "note"] as const) if (str(form, k)) p.set(k, str(form, k));
-    redirect(`/${handle}?${p}`);
+    redirect(`${page}?${p}`);
   }
   if (!isDay(day) || !Number.isInteger(minutes)) back("Pick a time first.", "time");
   if (name.length < 2) back("Add your name.");
   if (phone.replace(/\D/g, "").length < 10) back("Add a mobile number with area code, for your reminders.");
   if (email && !/^\S+@\S+\.\S+$/.test(email)) back("That email doesn't look right.");
 
-  const r = await bookOnline({ handle, serviceId, day, minutes, name, phone, email, note });
+  const r = await bookOnline({ handle, slug: slug || null, serviceId, day, minutes, name, phone, email, note });
   if (!r.ok) back(r.error, r.taken ? "time" : undefined);
   else redirect(r.checkoutUrl ?? `/b/${r.token}?new=1`);
 }

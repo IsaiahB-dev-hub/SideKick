@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { refreshPaymentsStatus, stripe, syncSubscription } from "@/lib/stripe";
+import { refreshPaymentsStatus, refreshStaffPaymentsStatus, stripe, syncSubscription } from "@/lib/stripe";
 import { finalizeCheckout, releaseHold } from "@/lib/payments";
 
 // Stripe tells us here when payments finish, checkouts expire and plans change.
@@ -49,10 +49,12 @@ export async function POST(req: NextRequest) {
         // A connected account changed (for example, finished onboarding). Mark it for a status refresh.
         const acct = event.account ?? (event.data.object as { id?: string }).id;
         if (acct) {
-          const { data: b } = await createAdminClient().from("businesses").select("id, stripe_account_id").eq("stripe_account_id", acct).maybeSingle();
-          if (b) {
-            await refreshPaymentsStatus(b);
-          }
+          const db = createAdminClient();
+          const { data: b } = await db.from("businesses").select("id, stripe_account_id").eq("stripe_account_id", acct).maybeSingle();
+          if (b) await refreshPaymentsStatus(b);
+          // Or a barber's own account.
+          const { data: st } = await db.from("staff").select("id, stripe_account_id").eq("stripe_account_id", acct).maybeSingle();
+          if (st) await refreshStaffPaymentsStatus(st);
         }
         break;
       }

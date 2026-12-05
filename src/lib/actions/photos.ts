@@ -2,7 +2,8 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { requireBusiness } from "@/lib/data";
+import { myLinkPath, requireBusiness } from "@/lib/data";
+import type { Business, Staff } from "@/lib/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_BUCKET } from "@/lib/photos";
 
@@ -16,15 +17,30 @@ function friendly(msg: string) {
   return `Couldn't save the photo (${msg.slice(0, 200)}).`;
 }
 
-function refresh(handle: string) {
+function refresh(b: Business, me: Staff) {
   revalidatePath("/app/photos");
   revalidatePath("/app/setup");
-  revalidatePath(`/${handle}`);
+  revalidatePath(`/${b.handle}`);
+  revalidatePath(myLinkPath(b, me));
+  revalidatePath(`/${b.handle}/${me.slug}`);
+}
+
+/** Your current profile photo. The owner's is also the shop's picture. */
+function currentAvatar(b: Business, me: Staff) {
+  return me.avatar_path ?? (me.role === "owner" ? b.avatar_path ?? null : null);
+}
+
+async function setAvatar(b: Business, me: Staff, path: string | null) {
+  const db = createAdminClient();
+  const { error } = await db.from("staff").update({ avatar_path: path }).eq("id", me.id);
+  if (error) return error;
+  if (me.role === "owner") return (await db.from("businesses").update({ avatar_path: path }).eq("id", b.id)).error;
+  return null;
 }
 
 /** Uploads a profile photo (kind=avatar) or a gallery photo (kind=gallery). The browser shrinks it first. */
 export async function uploadPhotoAction(form: FormData): Promise<PhotoResult> {
-  const { business: b } = await requireBusiness();
+  const { business: b, me } = await requireBusiness();
   const file = form.get("file");
   const kind = form.get("kind") === "avatar" ? "avatar" : "gallery";
   if (!(file instanceof Blob) || file.size === 0) return { error: "Pick a photo first." };
@@ -34,7 +50,7 @@ export async function uploadPhotoAction(form: FormData): Promise<PhotoResult> {
 
   const db = createAdminClient();
   if (kind === "gallery") {
-    const { count } = await db.from("photos").select("id", { count: "exact", head: true }).eq("business_id", b.id);
+    const { count } = await db.from("photos").select("id", { count: "exact", head: true }).eq("staff_id", me.id);
     if ((count ?? 0) >= MAX_PHOTOS) return { error: `You can have up to ${MAX_PHOTOS} photos. Delete one to add another.` };
   }
 
@@ -43,48 +59,49 @@ export async function uploadPhotoAction(form: FormData): Promise<PhotoResult> {
   if (upErr) return { error: friendly(upErr.message) };
 
   if (kind === "avatar") {
-    const { error } = await db.from("businesses").update({ avatar_path: path }).eq("id", b.id);
+    const old = currentAvatar(b, me);
+    const error = await setAvatar(b, me, path);
     if (error) {
       await db.storage.from(PHOTO_BUCKET).remove([path]);
       return { error: friendly(error.message) };
     }
-    if (b.avatar_path) await db.storage.from(PHOTO_BUCKET).remove([b.avatar_path]);
+    if (old) await db.storage.from(PHOTO_BUCKET).remove([old]);
   } else {
     const caption = String(form.get("caption") ?? "").trim().slice(0, 140);
-    const { error } = await db.from("photos").insert({ business_id: b.id, path, caption, sort: Math.floor(Date.now() / 1000) * -1 });
+    const { error } = await db.from("photos").insert({ business_id: b.id, staff_id: me.id, path, caption, sort: Math.floor(Date.now() / 1000) * -1 });
     if (error) {
       await db.storage.from(PHOTO_BUCKET).remove([path]);
       return { error: friendly(error.message) };
     }
   }
-  refresh(b.handle);
+  refresh(b, me);
   return { ok: true };
 }
 
 /** Saves a gallery photo's caption and "Book this look" service. */
 export async function updatePhotoAction(form: FormData) {
-  const { supabase, business: b } = await requireBusiness();
+  const { supabase, business: b, me } = await requireBusiness();
   const id = String(form.get("id") ?? "");
   const caption = String(form.get("caption") ?? "").trim().slice(0, 140);
   const service = String(form.get("service") ?? "");
-  await supabase.from("photos").update({ caption, service_id: service || null }).eq("id", id).eq("business_id", b.id);
-  refresh(b.handle);
+  await supabase.from("photos").update({ caption, service_id: service || null }).eq("id", id).eq("staff_id", me.id);
+  refresh(b, me);
 }
 
 export async function deletePhotoAction(form: FormData) {
-  const { business: b } = await requireBusiness();
+  const { business: b, me } = await requireBusiness();
   const id = String(form.get("id") ?? "");
   const db = createAdminClient();
-  const { data } = await db.from("photos").delete().eq("id", id).eq("business_id", b.id).select("path").maybeSingle();
+  const { data } = await db.from("photos").delete().eq("id", id).eq("staff_id", me.id).select("path").maybeSingle();
   if (data?.path) await db.storage.from(PHOTO_BUCKET).remove([data.path]);
-  refresh(b.handle);
+  refresh(b, me);
 }
 
 export async function removeAvatarAction() {
-  const { business: b } = await requireBusiness();
-  if (!b.avatar_path) return;
-  const db = createAdminClient();
-  await db.from("businesses").update({ avatar_path: null }).eq("id", b.id);
-  await db.storage.from(PHOTO_BUCKET).remove([b.avatar_path]);
-  refresh(b.handle);
+  const { business: b, me } = await requireBusiness();
+  const old = currentAvatar(b, me);
+  if (!old) return;
+  await setAvatar(b, me, null);
+  await createAdminClient().storage.from(PHOTO_BUCKET).remove([old]);
+  refresh(b, me);
 }
