@@ -74,7 +74,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
         if (/link/i.test(r.error) && !editing) setStep(0);
         return;
       }
-      router.push(editing ? "/app/setup?saved=1" : "/app/share?welcome=1");
+      router.push(editing ? "/app/setup?saved=1" : "/welcome");
       router.refresh();
     });
   }

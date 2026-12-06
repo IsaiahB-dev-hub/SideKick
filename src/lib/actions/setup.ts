@@ -5,6 +5,13 @@ import { getSession } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { setupSchema, type SetupInput } from "@/lib/setup-schema";
 import { dollarsToCents } from "@/lib/money";
+import { after } from "next/server";
+import { siteUrl } from "@/lib/env";
+import { isEmailConfigured, sendEmail } from "@/lib/email";
+import { welcomeEmail } from "@/lib/welcome";
+import { plansOpen, plansOpenLabel } from "@/lib/launch";
+import { FOUNDER_OFFER_OPEN } from "@/lib/founders";
+import { loadFounderStatus } from "@/lib/founders-server";
 
 export type SaveResult = { ok: true; handle: string } | { ok: false; error: string };
 
@@ -60,6 +67,11 @@ export async function saveSetup(input: SetupInput): Promise<SaveResult> {
 
   const r = await saveServicesAndHours(supabase, bid, owner.id as string, v);
   if (!r.ok) return r;
+  // First time through: Isaiah's welcome email, sent after the page answers so setup never waits on it.
+  if (!business?.onboarded_at && user.email && isEmailConfigured()) {
+    const to = user.email;
+    after(() => sendWelcome(to, bid, v.pro_name, v.business_name, v.handle));
+  }
   revalidatePath("/app", "layout");
   return { ok: true, handle: v.handle };
 }
@@ -111,4 +123,28 @@ function servicesError(e: { code?: string; message: string }) {
   if (e.code === "42703" || e.code === "PGRST204" || /pay_option/.test(e.message))
     return "Couldn't save services: the database needs a quick update first. In Supabase, open SQL Editor, paste the newest file (pay at the shop) and click Run, then try again.";
   return "Couldn't save services. " + e.message;
+}
+
+/**
+ * Sends the welcome email. Only runs when Resend is set up (RESEND_API_KEY + EMAIL_FROM).
+ * WELCOME_FROM (like "Isaiah at SideKick <hello@yourdomain>") and WELCOME_REPLY_TO are optional.
+ */
+async function sendWelcome(to: string, bid: string, proName: string, businessName: string, handle: string) {
+  try {
+    const founders = FOUNDER_OFFER_OPEN ? await loadFounderStatus(bid) : null;
+    const site = siteUrl();
+    const email = welcomeEmail({
+      to,
+      proName,
+      businessName,
+      link: `${site}/${handle}`,
+      appUrl: `${site}/app`,
+      siteUrl: site,
+      plansOpenOn: plansOpen() ? null : plansOpenLabel(),
+      founderSpotsLeft: founders && !founders.kind ? founders.spotsLeft : null,
+    });
+    await sendEmail(email, { from: process.env.WELCOME_FROM || undefined, replyTo: process.env.WELCOME_REPLY_TO || undefined });
+  } catch (e) {
+    console.error("welcome email failed", e);
+  }
 }

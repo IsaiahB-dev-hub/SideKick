@@ -69,7 +69,10 @@ When a client books, moves or cancels, SideKick emails the client (if they left 
 4. In Vercel, **Settings > Environment Variables**, add:
    - `RESEND_API_KEY` = the key
    - `EMAIL_FROM` = `SideKick <bookings@your-domain.com>`
-5. Redeploy (Deployments, three dots, **Redeploy**).
+5. Optional, for the welcome email new pros get after setup: `WELCOME_FROM` = `Isaiah at SideKick <hello@your-domain.com>` and `WELCOME_REPLY_TO` = an inbox you read. Without them it comes from `EMAIL_FROM`.
+6. Redeploy (Deployments, three dots, **Redeploy**).
+
+Once these are set, booking emails and the welcome email start sending on their own. Branded Supabase sign-up emails: paste the templates from `email-templates` (Authentication > Email Templates).
 
 Tip: use the same Resend account for Supabase's sign-up and password emails (**Authentication > Emails > SMTP Settings**), so those stop hitting Supabase's few-an-hour limit.
 
