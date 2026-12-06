@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildClients, clientKey, existingKeys, guessMapping, looksLikeHeader, parseCsv } from "./client-import";
+import { assign, buildClients, clientKey, existingKeys, guessMapping, looksLikeHeader, parseCsv } from "./client-import";
 import { isZip, readXlsx } from "./xlsx";
 
 describe("parseCsv", () => {
@@ -21,13 +21,25 @@ describe("parseCsv", () => {
 
 describe("guessMapping", () => {
   it("reads Booksy / Vagaro style headers", () => {
-    expect(guessMapping(["First Name", "Last Name", "Email", "Cell Phone", "Notes"])).toEqual({ first: 0, last: 1, email: 2, phone: 3, notes: 4 });
+    expect(guessMapping(["First Name", "Last Name", "Email", "Cell Phone", "Notes"])).toEqual({ name: 0, last: 1, email: 2, phone: 3, notes: 4 });
   });
   it("reads Square style headers", () => {
-    expect(guessMapping(["Reference ID", "Given Name", "Family Name", "Email Address", "Phone Number", "Memo"])).toEqual({ first: 1, last: 2, email: 3, phone: 4, notes: 5 });
+    expect(guessMapping(["Reference ID", "Given Name", "Family Name", "Email Address", "Phone Number", "Memo"])).toEqual({ name: 1, last: 2, email: 3, phone: 4, notes: 5 });
   });
   it("prefers a mobile number over a home one", () => {
     expect(guessMapping(["Client", "Home Phone", "Mobile Phone"]).phone).toBe(2);
+  });
+  it("uses one name column when there is one, and never a column twice", () => {
+    expect(guessMapping(["Client Name", "Mobile Phone", "Email", "Notes"])).toEqual({ name: 0, phone: 1, email: 2, notes: 3 });
+    expect(guessMapping(["First Name", "Last Name", "Full Name", "Phone"])).toEqual({ name: 2, phone: 3 });
+    const m = guessMapping(["First Name", "Last Name", "Email", "Cell Phone", "Notes"]);
+    const cols = Object.values(m);
+    expect(new Set(cols).size).toBe(cols.length);
+  });
+  it("moves a column instead of copying it when the pro picks it for another field", () => {
+    expect(assign({ name: 0, last: 3, notes: 3 }, "notes", 3)).toEqual({ name: 0, notes: 3 });
+    expect(assign({ name: 0, phone: 1 }, "name", 1)).toEqual({ name: 1 });
+    expect(assign({ name: 0, last: 1 }, "name", undefined)).toEqual({});
   });
   it("reads a plain spreadsheet", () => {
     expect(guessMapping(["Name", "Phone"])).toEqual({ name: 0, phone: 1 });
@@ -47,7 +59,7 @@ describe("buildClients", () => {
         ["Ana", "L.", "+1 602-555-1234", "", ""],
         ["Ben", "", "", "not-an-email", ""],
       ],
-      { first: 0, last: 1, phone: 2, email: 3, notes: 4 },
+      { name: 0, last: 1, phone: 2, email: 3, notes: 4 },
     );
     expect(clients).toEqual([
       { name: "Ana Lopez", phone: "(602) 555-1234", email: "ana@x.com", notes: "fade" },
