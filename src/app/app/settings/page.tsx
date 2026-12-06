@@ -10,13 +10,15 @@ import { cleanPromoCode } from "@/lib/promo";
 import { ThemePicker } from "@/components/ThemePicker";
 import type { Business } from "@/lib/types";
 import { SUPPORT_INSTAGRAM } from "@/lib/support";
+import { isAdminEmail } from "@/lib/admin-stats";
+import { plansOpen, plansOpenLabel } from "@/lib/launch";
 
 export const metadata: Metadata = { title: "Settings" };
 
 type Search = { err?: string; billing?: string; session_id?: string; code?: string };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { supabase, business, isOwner } = await requireBusiness();
+  const { supabase, business, isOwner, user } = await requireBusiness();
   const { err, billing, session_id, code } = await searchParams;
   let b = business;
   // Coming back from Stripe Checkout: record the new plan right away (the webhook also does this).
@@ -34,6 +36,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     }
   }
   const subscribed = ["active", "trialing", "past_due"].includes(b.subscription_status);
+  const open = plansOpen();
+  const admin = isAdminEmail(user.email, process.env.ADMIN_EMAILS);
   const planName = PLANS.find((p) => p.id === b.plan)?.name ?? b.plan;
 
   return (
@@ -58,7 +62,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </form>
           ) : (
             <div className="card">
-              <PlanPicker action={subscribeAction} code={cleanPromoCode(code)} />
+              <PlanPicker
+                action={subscribeAction}
+                code={cleanPromoCode(code)}
+                closedLabel={open || admin ? null : plansOpenLabel()}
+                adminEarly={!open && admin}
+              />
             </div>
           )}
           <p className="mut sm" style={{ margin: "8px 4px 0" }}>We never take a percentage of your bookings.</p>

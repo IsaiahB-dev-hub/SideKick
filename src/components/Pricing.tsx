@@ -1,12 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BOOKSY, booksyMonthly, PLANS, shopMonthly } from "@/lib/plans";
 
 const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
-export function Pricing() {
+/** openAt / openLabel: when paid plans open. Before then the page says so (checked in the visitor's browser, so it flips on time). */
+export function Pricing({ openAt = 0, openLabel = "" }: { openAt?: number; openLabel?: string }) {
   const [yearly, setYearly] = useState(false);
+  const [closed, setClosed] = useState(openAt > 0);
+  useEffect(() => {
+    // Flips to open at the moment (or right away if the page was built before it).
+    const left = openAt - Date.now();
+    if (openAt <= 0 || left >= 2 ** 31 - 1) return;
+    const t = setTimeout(() => setClosed(false), Math.max(0, left));
+    return () => clearTimeout(t);
+  }, [openAt]);
   const plans = yearly ? PLANS : PLANS.filter((p) => p.monthly !== null);
   return (
     <>
@@ -17,6 +26,12 @@ export function Pricing() {
           <button type="button" className={yearly ? "on" : ""} aria-pressed={yearly} onClick={() => setYearly(true)}>Yearly · 2 months free</button>
         </div>
       </div>
+      {closed && openLabel && (
+        <div className="card mt8" role="status">
+          <b>Plans open {openLabel}.</b>
+          <p className="sm mut" style={{ margin: "4px 0 0" }}>Sign up free today and set up your services, hours and booking page. Pick a plan when they open.</p>
+        </div>
+      )}
       <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
         {plans.map((p) => {
           const price = yearly ? p.yearly : p.monthly!;

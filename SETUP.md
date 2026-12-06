@@ -79,6 +79,20 @@ A pro can sign up and set everything up for free, but clients can't book until t
 
 To keep a shop open without a plan (your own demo shop, friends, testers), add `FREE_HANDLES` in Vercel with their links, separated by commas, for example `fade-theory,dwaynes-shop`, then redeploy.
 
+## When plans open
+
+Nobody can buy a SideKick plan until **Dec 14, 2026 at midnight (Arizona time)**. Before then the website and **Settings > Your SideKick plan** say "Plans open Dec 14" and the button is greyed out. At midnight it opens by itself, nothing to do. Emails in `ADMIN_EMAILS` can always check out, so you can test.
+
+To open plans early or push the date back:
+
+1. In Vercel, go to **Settings > Environment Variables** and add `PLANS_OPEN_AT`:
+   - `now` opens plans right away.
+   - A date like `2026-12-20` opens them at midnight that day, Arizona time.
+   - A date and time like `2026-12-14T09:00` opens them at 9 AM that day, Arizona time.
+2. Go to **Deployments**, open the three dots on the newest one and click **Redeploy**.
+
+Delete `PLANS_OPEN_AT` (and redeploy) to go back to Dec 14.
+
 ## Your owner dashboard
 
 `your-address/admin` shows how SideKick is doing: signups, paying members by plan, monthly revenue, cancellations, bookings and deposits across every shop, and a list of every shop. Only you can open it.

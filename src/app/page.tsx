@@ -3,6 +3,7 @@ import { Logo } from "@/components/Logo";
 import Image from "next/image";
 import { Pricing } from "@/components/Pricing";
 import { LegalLinks } from "@/components/LegalLinks";
+import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
 
 export default function Home() {
   return (
@@ -44,7 +45,7 @@ export default function Home() {
           <Link href="/signup" className="btn mt16">Get started</Link>
         </section>
         <section className="pad">
-          <Pricing />
+          <Pricing openAt={plansOpenAt()} openLabel={plansOpenLabel()} />
           <p className="foot mut">© SideKick</p>
           <LegalLinks className="foot mut sm" />
         </section>

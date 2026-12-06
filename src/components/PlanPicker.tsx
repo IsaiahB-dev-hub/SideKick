@@ -6,7 +6,19 @@ import { promoAllowed } from "@/lib/promo";
 import { NumberField } from "./NumberField";
 
 /** Pick a plan, monthly or yearly, and chairs for Shop, then go to Stripe Checkout. */
-export function PlanPicker({ action, code = "" }: { action: (f: FormData) => Promise<void>; code?: string }) {
+export function PlanPicker({
+  action,
+  code = "",
+  closedLabel = null,
+  adminEarly = false,
+}: {
+  action: (f: FormData) => Promise<void>;
+  code?: string;
+  /** "Dec 14" while plans aren't open yet: everything can be looked at, nothing can be bought. */
+  closedLabel?: string | null;
+  /** Plans aren't open yet, but this is an admin who may test checkout. */
+  adminEarly?: boolean;
+}) {
   const [plan, setPlan] = useState<PlanId>("pro");
   const [yearly, setYearly] = useState(false);
   const [chairs, setChairs] = useState(2);
@@ -17,6 +29,12 @@ export function PlanPicker({ action, code = "" }: { action: (f: FormData) => Pro
     period === "yearly" ? p.yearly + extra * (p.extraChair?.yearly ?? 0) : (p.monthly ?? 0) + extra * (p.extraChair?.monthly ?? 0);
   return (
     <form action={action}>
+      {closedLabel && (
+        <p className="sm" style={{ marginTop: 0 }}>
+          <b>Plans open {closedLabel}.</b> Set up your services, hours and booking page for free until then. Your booking page goes live once you pick a plan.
+        </p>
+      )}
+      {adminEarly && <p className="sm mut" style={{ marginTop: 0 }}>Admin: plans aren&rsquo;t open to everyone yet, but you can check out to test.</p>}
       <label className="f" htmlFor="pp-plan" style={{ marginTop: 0 }}>Plan</label>
       <select id="pp-plan" name="plan" value={plan} onChange={(e) => setPlan(e.target.value as PlanId)}>
         {PLANS.map((x) => (
@@ -64,7 +82,7 @@ export function PlanPicker({ action, code = "" }: { action: (f: FormData) => Pro
           <span className="mut">. You&rsquo;ll see the final price on the next page.</span>
         )}
       </p>
-      <button className="btn block">Continue to payment</button>
+      <button className="btn block" disabled={!!closedLabel}>{closedLabel ? `Plans open ${closedLabel}` : "Continue to payment"}</button>
     </form>
   );
 }
