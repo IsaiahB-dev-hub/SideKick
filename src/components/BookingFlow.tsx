@@ -155,7 +155,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           <label className="f" htmlFor="bN">Name</label>
           <input id="bN" name="name" autoComplete="name" required minLength={2} defaultValue={sp.name} placeholder="First and last name" />
           <label className="f" htmlFor="bP">Mobile number</label>
-          <input id="bP" name="phone" type="tel" inputMode="tel" autoComplete="tel" required defaultValue={sp.phone} placeholder="For your reminders" />
+          <input id="bP" name="phone" type="tel" inputMode="tel" autoComplete="tel" required defaultValue={sp.phone} placeholder="So you can be reached about your booking" />
           <label className="f" htmlFor="bE">Email (optional)</label>
           <input id="bE" name="email" type="email" autoComplete="email" defaultValue={sp.email} placeholder="For your confirmation" />
           <label className="f" htmlFor="bT">Anything {pro} should know? (optional)</label>
@@ -170,11 +170,18 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           </div>
           <p className="sm mut mt16">{atShop ? servicePolicy : policy}</p>
           {!pay.mode && <p className="sm mt16">Nothing to pay now. You&rsquo;ll pay {pro} at your appointment.</p>}
-          {pay.mode === "setup" && <p className="sm mt16">Next you&rsquo;ll save a card with Stripe to hold your spot. You won&rsquo;t be charged unless you miss your appointment.</p>}
-          {pay.mode === "payment" && <p className="sm mt16">Next you&rsquo;ll pay the {money(dep)} deposit securely with Stripe.</p>}
+          {pay.mode === "setup" && <p className="sm mt16">Next you&rsquo;ll save a card with Stripe to hold your spot. You won&rsquo;t be charged today. By saving a card, you authorize {pro} to charge it only for a no-show or late-cancel fee under the policy above.</p>}
+          {pay.mode === "payment" && <p className="sm mt16">Next you&rsquo;ll pay the {money(dep)} deposit securely with Stripe. Your card is saved with Stripe so {pro} can charge a no-show or late-cancel fee under the policy above, if one applies.</p>}
+          <label className="chk sm mt16">
+            <input type="checkbox" name="sms_ok" value="1" />
+            <span>
+              Optional: text me about this and future appointments with {pro} (confirmations, reminders and changes) at this number. Msg frequency
+              varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. Not required to book.
+            </span>
+          </label>
           <p className="sm mut mt16">
             By booking, you agree to {pro}&rsquo;s policy above and SideKick&rsquo;s <Link href="/terms">Terms</Link> and{" "}
-            <Link href="/privacy">Privacy Policy</Link>, and to get appointment texts at this number. Msg &amp; data rates may apply. Reply STOP to opt out.
+            <Link href="/privacy">Privacy Policy</Link>.
           </p>
           <button className="btn block mt16">{pay.mode === "payment" ? `Pay ${money(dep)} deposit` : pay.mode === "setup" ? "Continue to save card" : "Confirm booking"}</button>
         </form>

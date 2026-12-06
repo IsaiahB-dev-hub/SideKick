@@ -202,7 +202,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
         {step === 3 && (
           <>
             <h1>Protect your time</h1>
-            <p className="mut">Deposits cut no-shows. Clients see this policy before they book.</p>
+            <p className="mut">Deposits help cut down on no-shows. Clients see this policy before they book.</p>
             <label className="f" htmlFor="p-type">Deposit</label>
             <div className="g2">
               <select id="p-type" value={d.deposit_type} onChange={(e) => set({ deposit_type: e.target.value as "pct" | "flat" })}>

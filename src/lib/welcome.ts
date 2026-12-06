@@ -1,6 +1,7 @@
 // The welcome moment: the email Isaiah sends a new pro, and the "first moves" list on /welcome.
 // No database or network calls here, so it can be tested and used anywhere.
 import { founderOfferShort } from "./founders";
+import { LEGAL } from "./legal";
 
 /** Who signs the welcome email. */
 export const FOUNDER_NAME = "Isaiah";
@@ -48,7 +49,7 @@ const BODY = "Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
  * "Booked & Paid" sign-off. Built with tables and inline styles so Gmail, Outlook and
  * Apple Mail all show it the same. `inner` is trusted HTML.
  */
-export function brandEmailShell(o: { siteUrl: string; preheader: string; inner: string }) {
+export function brandEmailShell(o: { siteUrl: string; preheader: string; inner: string; footnote?: string }) {
   const logo = `${o.siteUrl}/brand/icon-192.png`;
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>SideKick</title>
@@ -69,10 +70,20 @@ ${o.inner}
 </td></tr>
 <tr><td align="center" style="padding:20px 12px 0;font:800 18px/1 ${DISPLAY};color:${RED};letter-spacing:.08em;text-transform:uppercase;">${h(BRAND_TAGLINE)}</td></tr>
 <tr><td align="center" style="padding:8px 12px 0;font:13px/1.5 ${BODY};color:${MUT};">SideKick · Booking for appointment-based pros · <a href="https://instagram.com/sidekickbooking" style="color:${MUT};">@sidekickbooking</a></td></tr>
+${o.footnote ? `<tr><td align="center" style="padding:8px 12px 0;font:12px/1.5 ${BODY};color:${MUT};">${h(o.footnote)}</td></tr>` : ""}
+<tr><td align="center" style="padding:6px 12px 0;font:12px/1.5 ${BODY};color:${MUT};">${h(companyLine())}</td></tr>
 </table>
 </td></tr></table>
 </body></html>`;
 }
+
+/** "SideKick Booking LLC · mailing address" for email footers (the address shows once it's filled in legal.ts). */
+export function companyLine() {
+  return [LEGAL.legalName || LEGAL.brand, LEGAL.mailingAddress].filter(Boolean).join(" · ");
+}
+
+/** Why a pro got an account email. */
+export const ACCOUNT_EMAIL_REASON = "You’re getting this one-time email because you created a SideKick account.";
 
 export const emailHeadline = (text: string) =>
   `<h1 style="margin:0 0 14px;font:800 40px/1.02 ${DISPLAY};color:${INK};text-transform:uppercase;letter-spacing:.01em;">${text}</h1>`;
@@ -145,12 +156,16 @@ export function welcomeEmail(f: WelcomeFacts) {
     `${FOUNDER_NAME}, Founder, SideKick`,
     "",
     `Open SideKick: ${f.appUrl}`,
+    "",
+    "--",
+    ACCOUNT_EMAIL_REASON,
+    companyLine(),
   ].join("\n");
 
   return {
     to: f.to,
     subject: `Welcome to SideKick, ${first} 🎉`,
     text,
-    html: brandEmailShell({ siteUrl: f.siteUrl, preheader: `Here’s your booking link, plus 3 quick tips to get booked.`, inner }),
+    html: brandEmailShell({ siteUrl: f.siteUrl, preheader: `Here’s your booking link, plus 3 quick tips to get booked.`, inner, footnote: ACCOUNT_EMAIL_REASON }),
   };
 }

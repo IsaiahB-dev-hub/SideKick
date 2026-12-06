@@ -43,3 +43,12 @@ describe("welcome screen", () => {
     expect(barber.map((m) => m.id)).not.toContain("stripe");
   });
 });
+
+describe("welcome email footer", () => {
+  it("says why it was sent and names the company", () => {
+    const e = welcomeEmail({ to: "a@b.co", proName: "Dee", businessName: "Dee Cuts", link: "https://x.co/dee", appUrl: "https://x.co/app", siteUrl: "https://x.co", plansOpenOn: null, founderSpotsLeft: null });
+    expect(e.html).toContain("because you created a SideKick account");
+    expect(e.html).toContain("SideKick Booking LLC");
+    expect(e.text).toContain("SideKick Booking LLC");
+  });
+});
