@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireBusiness } from "@/lib/data";
 import { saveClientNotesAction } from "@/lib/actions/calendar";
+import { deleteClientAction } from "@/lib/actions/clients";
 import { money } from "@/lib/money";
 import { fmtDay, fmtTime, zonedParts } from "@/lib/time";
 import type { Appointment, Client } from "@/lib/types";
@@ -55,7 +56,17 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           })}
         </div>
       ) : (
-        <p className="mut">No visits yet.</p>
+        <>
+          <p className="mut">No visits yet.</p>
+          <details className="how mt24">
+            <summary className="sm mut">Delete this client</summary>
+            <form action={deleteClientAction}>
+              <input type="hidden" name="id" value={client.id} />
+              <p className="sm" style={{ margin: "0 0 8px" }}>This removes {client.name} from your list. You can only delete clients with no visits.</p>
+              <button className="btn warn sm">Yes, delete</button>
+            </form>
+          </details>
+        </>
       )}
     </div>
   );

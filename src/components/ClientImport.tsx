@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
-import { buildClients, FIELD_LABELS, guessMapping, looksLikeHeader, parseCsv, type Field, type Mapping } from "@/lib/client-import";
+import { assign, buildClients, FIELD_LABELS, guessMapping, looksLikeHeader, parseCsv, type Field, type Mapping } from "@/lib/client-import";
 import { isZip, readXlsx } from "@/lib/xlsx";
 import { importClientsAction, type ImportResult } from "@/lib/actions/clients";
 import { SubmitButton } from "@/components/SubmitButton";
 
-const FIELDS: Field[] = ["first", "last", "name", "phone", "email", "notes"];
+const FIELDS: Field[] = ["name", "last", "phone", "email", "notes"];
 
 type Sheet = { file: string; headers: string[]; rows: string[][]; hasHeader: boolean };
 
@@ -22,6 +22,7 @@ export function ClientImport() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [map, setMap] = useState<Mapping>({});
   const [problem, setProblem] = useState("");
+  const [split, setSplit] = useState(false);
   const [state, action] = useActionState<ImportResult, FormData>(importClientsAction, {});
 
   const built = useMemo(() => (sheet ? buildClients(sheet.rows, map) : null), [sheet, map]);
@@ -29,6 +30,7 @@ export function ClientImport() {
   async function pick(f: File | undefined) {
     setProblem("");
     setSheet(null);
+    setSplit(false);
     if (!f) return;
     try {
       const all = await readFile(f);
@@ -75,7 +77,17 @@ export function ClientImport() {
   }
 
   const name = (built?.clients.length ?? 0) > 0;
-  const hasName = map.name !== undefined || map.first !== undefined || map.last !== undefined;
+  const sample = (i: number) => (sheet?.rows.find((r) => (r[i] ?? "").trim())?.[i] ?? "").trim();
+  const label = (h: string, i: number) => {
+    const ex = sample(i);
+    return ex && ex !== h ? `${h} (${ex.length > 22 ? `${ex.slice(0, 22)}…` : ex})` : h;
+  };
+  const firstFree = (m: Mapping) => {
+    const used = Object.values(m);
+    const i = sheet ? sheet.headers.findIndex((_, idx) => !used.includes(idx)) : -1;
+    return i >= 0 ? i : undefined;
+  };
+  const hasName = map.name !== undefined;
 
   return (
     <>
@@ -88,29 +100,37 @@ export function ClientImport() {
       {sheet && built && (
         <>
           <div className="card mt16">
-            <b>Check the columns</b>
-            <p className="mut sm" style={{ margin: "4px 0 0" }}>We matched these for you. Change any that look wrong.</p>
+            <b>Check what goes where</b>
+            <p className="mut sm" style={{ margin: "4px 0 0" }}>We matched your file&rsquo;s columns. Tap one to change it.</p>
             <div className="imp-map">
-              {FIELDS.map((f) => (
+              {FIELDS.filter((f) => f !== "last" || split || map.last !== undefined).map((f) => (
                 <label key={f}>
                   <span>{FIELD_LABELS[f]}</span>
                   <select
-                    value={map[f] ?? ""}
-                    onChange={(e) => setMap((m) => {
-                      const next = { ...m };
-                      if (e.target.value === "") delete next[f];
-                      else next[f] = Number(e.target.value);
-                      return next;
-                    })}
+                    autoComplete="off"
+                    value={map[f] === undefined ? "" : String(map[f])}
+                    onChange={(e) => setMap((m) => assign(m, f, e.target.value === "" ? undefined : Number(e.target.value)))}
                   >
-                    <option value="">Not in file</option>
+                    <option value="">{f === "last" ? "No last name column" : "Not in file"}</option>
                     {sheet.headers.map((h, i) => (
-                      <option key={i} value={i}>{h}</option>
+                      <option key={i} value={i}>{label(h, i)}</option>
                     ))}
                   </select>
                 </label>
               ))}
             </div>
+            {!split && map.last === undefined && (
+              <button
+                type="button"
+                className="linkish sm mt8"
+                onClick={() => {
+                  setSplit(true);
+                  setMap((m) => (m.name === undefined ? m : assign(m, "last", firstFree(m))));
+                }}
+              >
+                Last names are in their own column?
+              </button>
+            )}
           </div>
 
           <div className="card mt16">

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireBusiness } from "@/lib/data";
 import { clientKey, existingKeys, MAX_IMPORT, type ImportClient } from "@/lib/client-import";
 import { digitsOnly } from "@/lib/text";
@@ -87,4 +88,15 @@ export async function importClientsAction(_prev: ImportResult, form: FormData): 
   }
   revalidatePath("/app/clients");
   return { added, already };
+}
+
+/** Removes a client who has never had an appointment (for example a wrong import). Clients with history are kept. */
+export async function deleteClientAction(form: FormData) {
+  const { supabase, business: b } = await requireBusiness();
+  const id = String(form.get("id") ?? "");
+  const { count } = await supabase.from("appointments").select("id", { count: "exact", head: true }).eq("client_id", id);
+  if (count) redirect(`/app/clients/${id}?err=history`);
+  await supabase.from("clients").delete().eq("id", id).eq("business_id", b.id);
+  revalidatePath("/app/clients");
+  redirect("/app/clients");
 }
