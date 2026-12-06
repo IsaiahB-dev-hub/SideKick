@@ -376,3 +376,8 @@ details.member .pill{margin-left:8px}
 .imp-tbl>div{display:flex;flex-direction:column;padding:8px 0;border-bottom:1px solid var(--line)}
 .imp-tbl>div:last-child{border-bottom:0}
 .sw-msg{min-height:210px;font-size:15px;line-height:1.4}
+/* Founding spot banner (app top) */
+.card.founder{position:relative;border-color:var(--acc);padding-right:40px}
+.card.founder .x{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;background:none;color:var(--mut);font-size:22px;line-height:1;border-radius:8px}
+.card.founder .fnote{margin:10px 0 0}
+.card.founder .pill{vertical-align:1px}
