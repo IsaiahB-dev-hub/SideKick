@@ -172,6 +172,8 @@ export async function bookOnline(input: {
   source?: "online" | "instagram" | "facebook";
   /** ManyChat contact id, for DM bookings: we tag them in the pro's ManyChat once booked. */
   manychatId?: string | null;
+  /** The client ticked the optional "text me about this appointment" box. */
+  smsOptIn?: boolean;
 }): Promise<BookResult> {
   const pb = await loadPublicBusiness(input.handle, input.slug);
   if (!pb) return { ok: false, error: "This booking page doesn't exist anymore." };
@@ -186,6 +188,11 @@ export async function bookOnline(input: {
   const payee = payeeFor(b, pb.staff);
   const pay = paymentPlan(b, svc, payee);
   const client = await findOrCreateClient(db, b.id, input.name, input.phone, input.email, input.note);
+  // Proof of text consent (for reminders, when they launch). Best effort: works before the SQL update is run.
+  if (client && input.smsOptIn) {
+    const { error: smsErr } = await db.from("clients").update({ sms_opt_in_at: new Date().toISOString(), sms_opt_out_at: null }).eq("id", client.id);
+    if (smsErr) console.warn("sms opt-in not saved (run supabase-update-12):", smsErr.message);
+  }
   if (!client) return { ok: false, error: "Couldn't save your details. Try again." };
 
   const startsAt = zonedToUtc(input.day, input.minutes, b.timezone);

@@ -35,10 +35,11 @@ export async function bookAction(form: FormData) {
   }
   if (!isDay(day) || !Number.isInteger(minutes)) back("Pick a time first.", "time");
   if (name.length < 2) back("Add your name.");
-  if (phone.replace(/\D/g, "").length < 10) back("Add a mobile number with area code, for your reminders.");
+  if (phone.replace(/\D/g, "").length < 10) back("Add a mobile number with area code.");
   if (email && !/^\S+@\S+\.\S+$/.test(email)) back("That email doesn't look right.");
 
-  const r = await bookOnline({ handle, slug: slug || null, serviceId, day, minutes, name, phone, email, note, source, manychatId });
+  const smsOptIn = form.get("sms_ok") === "1";
+  const r = await bookOnline({ handle, slug: slug || null, serviceId, day, minutes, name, phone, email, note, source, manychatId, smsOptIn });
   if (!r.ok) back(r.error, r.taken ? "time" : undefined);
   else redirect(r.checkoutUrl ?? `/b/${r.token}?new=1`);
 }

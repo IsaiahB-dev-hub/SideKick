@@ -84,8 +84,8 @@ export default function Terms() {
       </p>
       <p>
         <b>Text messages (coming soon).</b> SideKick doesn&rsquo;t send text messages yet. When text reminders launch, they&rsquo;ll
-        work like this: by booking with a mobile number, a Client agrees to get texts about that appointment (confirmations,
-        reminders and changes) sent on the Pro&rsquo;s behalf. These are appointment texts only, not marketing. Message frequency
+        work like this: a Client who ticks the optional text box when booking agrees to get texts about their appointments
+        with that Pro (confirmations, reminders and changes) sent on the Pro&rsquo;s behalf. Agreeing to texts is never required to book. These are appointment texts only, not marketing. Message frequency
         varies with your bookings. Message and data rates may apply. Reply STOP to opt out or HELP for help. Carriers aren&rsquo;t
         liable for delayed or undelivered messages. Pros may only use SideKick to text people about their own appointments, and
         only people who agreed to get them, and must follow the law that applies to text messaging.

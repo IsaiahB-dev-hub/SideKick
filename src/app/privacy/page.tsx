@@ -79,8 +79,8 @@ export default function Privacy() {
 
       <h2>4. Text messages (coming soon)</h2>
       <p>
-        SideKick doesn&rsquo;t send text messages yet. When text reminders launch, we&rsquo;ll use the mobile number you give when
-        booking to send texts about that appointment (confirmations, reminders and changes) on your Pro&rsquo;s behalf. They&rsquo;re
+        SideKick doesn&rsquo;t send text messages yet. When text reminders launch, if you tick the optional text box when booking,
+        we&rsquo;ll use your mobile number to send texts about your appointments (confirmations, reminders and changes) on your Pro&rsquo;s behalf. They&rsquo;re
         not marketing. Reply STOP to opt out at any time, or HELP for help. Message and data rates may apply.
         <b> We don&rsquo;t share or sell mobile numbers or text message opt-in information to third parties or affiliates for marketing or promotional purposes.</b>{" "}
         Numbers will be shared only with the provider that delivers the messages.

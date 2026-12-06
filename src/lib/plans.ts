@@ -72,8 +72,8 @@ export function shopMonthly(chairs: number) {
   return shop.monthly! + Math.max(0, chairs - x.included) * x.monthly;
 }
 
-/** Booksy's published pricing, checked Dec 4, 2026. */
-export const BOOKSY = { base: 29.99, perExtraStaff: 20, marketplaceCut: "30% of a new client's first visit (up to $100)" };
+/** Booksy's published US pricing (biz.booksy.com/en-us/pricing-plans). Re-check before changing ads, and update `checked`. */
+export const BOOKSY = { base: 29.99, perExtraStaff: 20, marketplaceCut: "30% of a Boost client's first visit", checked: "Dec 6, 2026" };
 
 export function booksyMonthly(staff: number) {
   return BOOKSY.base + Math.max(0, staff - 1) * BOOKSY.perExtraStaff;

@@ -58,11 +58,11 @@ export function Pricing({ openAt = 0, openLabel = "" }: { openAt?: number; openL
           );
         })}
       </div>
-      <p className="mut sm mt8">Need more texts than your plan includes? Extra texts cost a small fee, and you&rsquo;ll always see it before you&rsquo;re charged.</p>
+      <p className="mut sm mt8">Text reminders are coming soon and aren&rsquo;t part of any plan you pay for today. When they launch, if you need more texts than your plan includes, extra texts will cost a small fee, and you&rsquo;ll always see it before you&rsquo;re charged.</p>
 
       <div className="card mt16">
         <b>0% commission. Always.</b>
-        <p className="sm mut">We never take a cut of your bookings. No booking fees, no &ldquo;new client&rdquo; cut. The price your client sees is the price they pay you.</p>
+        <p className="sm mut">We never take a cut of your bookings. No booking fees, no &ldquo;new client&rdquo; cut. The price your client sees is the price they pay you. Card payments go through your own Stripe account, so Stripe&rsquo;s standard processing fees apply (those go to Stripe, not SideKick).</p>
       </div>
 
       <div className="card mt16">
@@ -76,7 +76,7 @@ export function Pricing({ openAt = 0, openLabel = "" }: { openAt?: number; openL
             <tr><td>Cut of new clients</td><td>$0</td><td>{BOOKSY.marketplaceCut}</td></tr>
           </tbody>
         </table>
-        <p className="mut sm">Booksy: ${BOOKSY.base}/month plus ${BOOKSY.perExtraStaff} per extra staff member, from Booksy&rsquo;s published pricing as of December 2026.</p>
+        <p className="mut sm">Booksy: ${BOOKSY.base}/month plus ${BOOKSY.perExtraStaff} per extra team member, plus tax, from Booksy&rsquo;s published US pricing page, checked {BOOKSY.checked}. Their prices can change. Booksy is a trademark of its owner. SideKick isn&rsquo;t affiliated with or endorsed by Booksy.</p>
       </div>
     </>
   );
