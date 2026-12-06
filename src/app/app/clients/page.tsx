@@ -9,16 +9,27 @@ export const metadata: Metadata = { title: "Clients" };
 export default async function Clients({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
   const { supabase, business: b, me, isOwner } = await requireBusiness();
-  let query = supabase.from("clients").select("id, name, phone, appointments(starts_at, status, staff_id)").eq("business_id", b.id).order("name").limit(300);
-  // On a team, barbers see the clients who have booked with them. Owners see the whole shop.
+  const term = q.trim().replace(/[%,()]/g, "");
+  // On a team, barbers see the clients who have booked with them or that they added. Owners see the whole shop.
+  let ids: string[] = [];
   if (!isOwner) {
     const { data: mine } = await supabase.from("appointments").select("client_id").eq("staff_id", me.id).limit(5000);
-    const ids = [...new Set((mine ?? []).map((r) => r.client_id as string))];
-    query = query.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+    ids = [...new Set((mine ?? []).map((r) => r.client_id as string))];
   }
-  const term = q.trim().replace(/[%,()]/g, "");
-  if (term) query = query.or(`name.ilike.%${term}%,phone.ilike.%${term}%`);
-  const { data } = await query;
+  const run = (withAddedBy: boolean) => {
+    const query = supabase.from("clients").select("id, name, phone, appointments(starts_at, status, staff_id)").eq("business_id", b.id).order("name").limit(1000);
+    const search = term ? `name.ilike.%${term}%,phone.ilike.%${term}%` : "";
+    if (!isOwner) {
+      // PostgREST takes one "or" filter, so a barber's search is folded into it.
+      const inIds = `id.in.(${(ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]).join(",")})`;
+      const mine = withAddedBy ? `${inIds},added_by.eq.${me.id}` : inIds;
+      return query.or(search ? `and(or(${mine}),or(${search}))` : mine);
+    }
+    return search ? query.or(search) : query;
+  };
+  const first = await run(true);
+  // Before the client-import database update, there's no added_by column yet.
+  const data = first.error && !isOwner ? (await run(false)).data : first.data;
   const now = new Date().getTime();
   const rows = (data ?? []).map((c) => {
     const appts = ((c.appointments ?? []) as { starts_at: string; status: string; staff_id: string }[]).filter((a) => isOwner || a.staff_id === me.id);
@@ -29,7 +40,10 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
   const day = (ms: number) => fmtDay(zonedParts(new Date(ms), b.timezone).day, { month: "short", day: "numeric" });
   return (
     <div className="pad">
-      <h1>Clients</h1>
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <h1 style={{ margin: 0 }}>Clients</h1>
+        <Link className="btn ghost sm" href="/app/clients/import">Import</Link>
+      </div>
       <form className="mt16" role="search">
         <input name="q" type="search" defaultValue={q} placeholder="Search name or phone" aria-label="Search clients" />
       </form>
@@ -51,7 +65,15 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
           ))}
         </div>
       ) : (
-        <p className="mut mt16">{term ? "No one matches that." : "Clients show up here after their first booking."}</p>
+        term ? (
+          <p className="mut mt16">No one matches that.</p>
+        ) : (
+          <div className="card mt16">
+            <b>Switching from another app?</b>
+            <p className="mut sm" style={{ margin: "4px 0 10px" }}>Bring your whole client list from Booksy, Square, Vagaro or a spreadsheet in one step. New clients also show up here after their first booking.</p>
+            <Link className="btn sm" href="/app/clients/import">Import clients</Link>
+          </div>
+        )
       )}
     </div>
   );
