@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireBusiness, requireOwner } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { PLANS, type PlanId } from "@/lib/plans";
+import { cleanPromoCode } from "@/lib/promo";
 import { connectAccountFor, ensurePrice, stripeReason, isStripeConfigured, onboardingLink, portalConfiguration, stripe, type Period } from "@/lib/stripe";
 
 const NOT_READY = "Billing isn't switched on yet. Add your Stripe keys first (SETUP.md, Stripe section).";
@@ -19,6 +20,12 @@ async function planCustomer(subscriptionId: string | null) {
   }
 }
 
+/** The id (promo_...) of an active Stripe promotion code with this exact code, or null. Codes are made in the Stripe dashboard. */
+async function findPromotionCode(code: string): Promise<string | null> {
+  const list = await stripe().promotionCodes.list({ code, active: true, limit: 1 });
+  return list.data[0]?.id ?? null;
+}
+
 /** Sends the pro to Stripe Checkout to start (or switch to) a SideKick plan. */
 export async function subscribeAction(form: FormData) {
   const { user, business: b } = await requireOwner();
@@ -28,12 +35,14 @@ export async function subscribeAction(form: FormData) {
   if (!plan) redirect("/app/settings");
   const period: Period = plan.monthly === null || form.get("period") === "yearly" ? "yearly" : "monthly";
   const chairs = Math.min(50, Math.max(1, Math.round(Number(form.get("chairs")) || 1)));
+  const promo = cleanPromoCode(form.get("promo"));
   if (b.stripe_subscription_id && ["active", "trialing", "past_due"].includes(b.subscription_status)) {
     // Already subscribed: changes happen in the billing portal so nobody pays twice.
     await billingPortalAction();
   }
 
   let url: string | null = null;
+  let bad = "";
   try {
     // Reuse the Stripe customer from an earlier SideKick plan, if any; otherwise Checkout makes one.
     const customer = await planCustomer(b.stripe_subscription_id);
@@ -41,21 +50,28 @@ export async function subscribeAction(form: FormData) {
     if (plan.extraChair && chairs > plan.extraChair.included) {
       items.push({ price: await ensurePrice("extra_chair", period), quantity: chairs - plan.extraChair.included });
     }
+    // A code typed in SideKick is applied up front. With no code, Stripe's page still has an "Add promotion code" link.
+    const promotion = promo ? await findPromotionCode(promo) : null;
+    if (promo && !promotion) {
+      bad = `The promo code "${promo}" isn't valid or has expired. Check the spelling, or leave it blank.`;
+      throw new Error(bad);
+    }
     const session = await stripe().checkout.sessions.create({
       mode: "subscription",
       ...(customer ? { customer } : { customer_email: user.email ?? undefined }),
       line_items: items,
-      allow_promotion_codes: true,
-      subscription_data: { metadata: { business_id: b.id, plan: plan.id } },
+      ...(promotion ? { discounts: [{ promotion_code: promotion }] } : { allow_promotion_codes: true }),
+      subscription_data: { metadata: { business_id: b.id, plan: plan.id, ...(promotion ? { promo_code: promo! } : {}) } },
       metadata: { kind: "subscription", business_id: b.id },
       success_url: `${siteUrl()}/app/settings?billing=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl()}/app/settings`,
     });
     url = session.url;
   } catch (e) {
-    console.error("subscribe failed", e);
+    if (!bad) console.error("subscribe failed", e);
     const why = stripeReason(e);
-    redirect(`/app/settings?err=${encodeURIComponent(why ? `Couldn't open checkout. Stripe said: ${why}` : "Couldn't open checkout. Try again in a minute.")}`);
+    const msg = bad || (why ? `Couldn't open checkout. Stripe said: ${why}` : "Couldn't open checkout. Try again in a minute.");
+    redirect(`/app/settings?err=${encodeURIComponent(msg)}${promo ? `&code=${encodeURIComponent(promo)}` : ""}#plan`);
   }
   redirect(url!);
 }

@@ -5,7 +5,7 @@ import { PLANS, type PlanId } from "@/lib/plans";
 import { NumberField } from "./NumberField";
 
 /** Pick a plan, monthly or yearly, and chairs for Shop, then go to Stripe Checkout. */
-export function PlanPicker({ action }: { action: (f: FormData) => Promise<void> }) {
+export function PlanPicker({ action, code = "" }: { action: (f: FormData) => Promise<void>; code?: string }) {
   const [plan, setPlan] = useState<PlanId>("pro");
   const [yearly, setYearly] = useState(false);
   const [chairs, setChairs] = useState(2);
@@ -36,9 +36,22 @@ export function PlanPicker({ action }: { action: (f: FormData) => Promise<void> 
           <input type="hidden" name="chairs" value={chairs} />
         </>
       )}
+      <label className="f" htmlFor="pp-promo">Promo code <span style={{ fontWeight: 400 }}>(optional)</span></label>
+      <input
+        id="pp-promo"
+        name="promo"
+        defaultValue={code}
+        placeholder="e.g. FOUNDER"
+        autoCapitalize="characters"
+        autoCorrect="off"
+        spellCheck={false}
+        maxLength={40}
+        style={{ textTransform: "uppercase" }}
+      />
       <p className="sm mt8">
         <b>${total}</b> / {period === "yearly" ? "year" : "month"}
         {extra > 0 && <span className="mut"> (includes {extra} extra chair{extra === 1 ? "" : "s"})</span>}
+        <span className="mut"> before any promo code. You&rsquo;ll see the final price on the next page.</span>
       </p>
       <button className="btn block">Continue to payment</button>
     </form>
