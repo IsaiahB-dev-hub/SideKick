@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { Pricing } from "@/components/Pricing";
-import { ShopFill } from "@/components/ShopFill";
+import { CraftScene } from "@/components/CraftScene";
 import { LegalLinks } from "@/components/LegalLinks";
 import { LEGAL } from "@/lib/legal";
 import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
@@ -103,6 +103,8 @@ export default function Home() {
           {MADE_FOR.map((m) => <li key={m}>{m}</li>)}
         </ul>
 
+        <CraftScene />
+
         <section className="lp-sec" id="features">
           <div className="lp-sh">
             <h2>Run the business. <em>Not</em> the back-and-forth.</h2>
@@ -123,8 +125,6 @@ export default function Home() {
             <span>Clients and history</span><span>Client import from a spreadsheet</span><span>Works like an app on your phone</span><span>Team calendar for shops</span><span>Instagram DM booking through your own ManyChat</span>
           </div>
         </section>
-
-        <ShopFill />
 
         <section className="lp-band">
           <div className="lp-zero" aria-hidden="true">0<small>%</small></div>
