@@ -160,6 +160,10 @@ export function ClientImport() {
                   Add {built.clients.length} client{built.clients.length === 1 ? "" : "s"}
                 </SubmitButton>
                 <p className="mut sm" style={{ margin: "8px 0 0" }}>Anyone already in SideKick is skipped, so it&rsquo;s safe to run again.</p>
+                <p className="mut sm" style={{ margin: "8px 0 0" }}>
+                  By adding them, you confirm these are your own clients and you have their permission to keep their details and contact
+                  them about appointments. <Link href="/terms#clients">Terms</Link>
+                </p>
               </form>
             )}
           </div>
