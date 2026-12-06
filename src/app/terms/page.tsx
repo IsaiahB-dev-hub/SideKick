@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ContactLines, LegalPage } from "@/components/LegalPage";
 import { LEGAL, companyName } from "@/lib/legal";
+import { dayLabel, FOUNDER_DEADLINE, FOUNDER_DISCOUNT_PCT, FOUNDER_GRACE_DAYS, FOUNDER_PLAN_NAMES, FOUNDING_SPOTS } from "@/lib/founders";
 
 export const metadata: Metadata = { title: "Terms of Service" };
 
@@ -36,6 +37,16 @@ export default function Terms() {
         <li>We may change prices with at least 30 days&rsquo; notice. A new price applies from your next billing period after the notice.</li>
         <li>Plans that include text messages include a monthly amount per chair (or station). Use above that amount may carry a small extra charge, shown before it applies.</li>
         <li>SideKick does not take a commission or percentage of what your Clients pay you.</li>
+      </ul>
+
+      <h3 id="founders">Founding member offer</h3>
+      <ul>
+        <li>Up to {FOUNDING_SPOTS} Pros can claim a founding spot in the app, first come, first served, one per shop. When the spots are full, Pros can join an early list and are moved up in order if a spot opens.</li>
+        <li>Founding members get {FOUNDER_DISCOUNT_PCT}% off the regular price of the {FOUNDER_PLAN_NAMES.join(", ").replace(/, ([^,]*)$/, " or $1")} plan, monthly or yearly, for as long as their subscription stays active. It doesn&rsquo;t apply to SideKick Elite and can&rsquo;t be combined with other promo codes.</li>
+        <li>The discount is applied with a personal founding code that we send by Instagram DM or email once plans open. Claiming a spot doesn&rsquo;t charge you anything. Codes are for the founding member only; we may cancel a code that&rsquo;s shared or used by someone else.</li>
+        <li>To keep a founding spot, start a paid plan by {dayLabel(Date.parse(FOUNDER_DEADLINE))} (Arizona time), or within {FOUNDER_GRACE_DAYS} days of getting the spot if that&rsquo;s later. If you don&rsquo;t, we may release your spot to the next Pro on the early list.</li>
+        <li>If you cancel, or your subscription ends because a payment fails and isn&rsquo;t fixed, the founding price ends and can&rsquo;t be restored later.</li>
+        <li>The discount is a percent off the regular price at the time you&rsquo;re billed. A founding spot has no cash value and doesn&rsquo;t include any features beyond your plan.</li>
       </ul>
 
       <h2>4. Payments between Clients and Pros</h2>

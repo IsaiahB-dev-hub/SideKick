@@ -1,5 +1,6 @@
 // The welcome moment: the email Isaiah sends a new pro, and the "first moves" list on /welcome.
 // No database or network calls here, so it can be tested and used anywhere.
+import { founderOfferShort } from "./founders";
 
 /** Who signs the welcome email. */
 export const FOUNDER_NAME = "Isaiah";
@@ -104,7 +105,7 @@ export function welcomeEmail(f: WelcomeFacts) {
   const extras: string[] = [];
   if (f.plansOpenOn) extras.push(`Plans open ${f.plansOpenOn}. Set everything up for free until then.`);
   if (f.founderSpotsLeft && f.founderSpotsLeft > 0)
-    extras.push(`Only ${f.founderSpotsLeft} founding ${f.founderSpotsLeft === 1 ? "spot is" : "spots are"} left, with your price locked in for life. Claim yours in the app.`);
+    extras.push(`Only ${f.founderSpotsLeft} founding ${f.founderSpotsLeft === 1 ? "spot is" : "spots are"} left: ${founderOfferShort()} for as long as you stay subscribed. Claim yours in the app.`);
 
   const tipRows = tips
     .map(
