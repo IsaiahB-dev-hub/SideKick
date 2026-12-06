@@ -137,3 +137,25 @@ function fromDb(businesses: AdminBusiness[]): PlanSub[] {
       cancelling: false,
     }));
 }
+
+export type SupportRow = {
+  id: string;
+  email: string;
+  name: string;
+  business_name: string;
+  handle: string;
+  topic: string;
+  message: string;
+  status: "open" | "done";
+  created_at: string;
+  done_at: string | null;
+};
+
+/** Messages pros sent from Help & support, newest first. Throws if the table isn't there yet. */
+export async function loadSupportMessages() {
+  return all<SupportRow>(
+    (d) => d.from("support_messages").select("id, email, name, business_name, handle, topic, message, status, created_at, done_at").order("created_at", { ascending: false }),
+    createAdminClient(),
+    5000,
+  );
+}

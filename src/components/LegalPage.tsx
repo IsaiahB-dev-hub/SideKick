@@ -14,7 +14,8 @@ export function LegalPage({ title, children }: { title: string; children: React.
         <p className="mut sm">Last updated {LEGAL.updated}</p>
         {children}
         <p className="foot mut legal-links">
-          <Link href="/">Home</Link> · <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link>
+          <Link href="/">Home</Link> · <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link> ·{" "}
+          <a href={`https://instagram.com/${LEGAL.instagram}`} target="_blank" rel="noreferrer">Instagram @{LEGAL.instagram}</a>
         </p>
       </main>
     </div>
