@@ -184,7 +184,7 @@ export async function bookOnline(input: {
   const b = pb.business;
   await db.rpc("release_expired_holds", { bid: b.id });
   const payee = payeeFor(b, pb.staff);
-  const pay = paymentPlan(b, svc.price_cents, payee);
+  const pay = paymentPlan(b, svc, payee);
   const client = await findOrCreateClient(db, b.id, input.name, input.phone, input.email, input.note);
   if (!client) return { ok: false, error: "Couldn't save your details. Try again." };
 

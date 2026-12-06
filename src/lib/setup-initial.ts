@@ -107,7 +107,7 @@ export function setupFromBusiness(b: Business, services: Service[], hours: Worki
     city: b.city,
     phone: b.phone,
     timezone: b.timezone,
-    services: services.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name, price: s.price_cents / 100, duration_min: s.duration_min, rebook_weeks: s.rebook_weeks })),
+    services: services.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name, price: s.price_cents / 100, duration_min: s.duration_min, rebook_weeks: s.rebook_weeks, pay_option: s.pay_option ?? "deposit" })),
     hours: h,
     buffer_minutes: b.buffer_minutes,
     deposit_type: b.deposit_type,

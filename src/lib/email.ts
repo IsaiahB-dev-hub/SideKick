@@ -12,6 +12,8 @@ export type BookingFacts = {
   when: string; // e.g. "Fri, Dec 12 at 2:30 PM"
   price: string;
   deposit?: string;
+  /** Nothing was paid or saved online: the client pays in person. */
+  payAtShop?: boolean;
   shopPhone?: string;
   city?: string;
   manageUrl: string;
@@ -45,7 +47,7 @@ export function clientEmail(kind: EmailKind, to: string, f: BookingFacts): Email
           head,
           `${f.service} with ${f.pro} at ${f.shop}`,
           `${f.when}${f.city ? ` · ${f.city}` : ""}`,
-          `${f.price}${f.deposit ? ` · ${f.deposit} deposit paid` : ""}`,
+          `${f.price}${f.deposit ? ` · ${f.deposit} deposit paid` : f.payAtShop ? " · pay at the shop" : ""}`,
           "Need to change it? Use the link below to reschedule or cancel.",
         ];
   if (f.shopPhone) lines.push(`Questions? Call or text ${f.shopPhone}.`);
@@ -61,7 +63,7 @@ export function proEmail(kind: EmailKind, to: string, f: BookingFacts): Email {
   const lines = [
     `${verb}: ${f.client} · ${f.service}`,
     `${f.when}`,
-    `${f.price}${f.deposit ? ` · ${f.deposit} deposit paid` : ""}`,
+    `${f.price}${f.deposit ? ` · ${f.deposit} deposit paid` : f.payAtShop ? " · client pays at the shop" : ""}`,
     `Client phone: ${f.clientPhone}`,
   ];
   if (f.note) lines.push(`Note: ${f.note}`);

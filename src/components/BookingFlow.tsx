@@ -37,6 +37,8 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
   const photos = pb.photos ?? [];
   // Only promise deposits once the pro can actually take card payments.
   const policy = policyText(canTakePayments(payee) ? b : { ...b, deposit_value: 0 });
+  // Pay-at-the-shop services: no deposit and no card, so no fee to promise either.
+  const servicePolicy = policyText({ ...b, deposit_value: 0, no_show_pct: 0 });
   const pro = firstName(staff.name);
   const svc = services.find((s) => s.id === sp.service);
   const base = bookingPath(pb);
@@ -62,10 +64,11 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           {services.length ? (
             <div className="list">
               {services.map((s) => {
-                const dep = paymentPlan(b, s.price_cents, payee).depositCents;
+                const plan = paymentPlan(b, s, payee);
+                const note = plan.depositCents ? ` · ${money(plan.depositCents)} deposit` : s.pay_option === "shop" ? " · Pay at the shop" : "";
                 return (
                   <Link key={s.id} className="svc" href={`${base}?service=${s.id}${trail}`}>
-                    <span><b>{s.name}</b><span className="mut sm">{fmtDuration(s.duration_min)}{dep ? ` · ${money(dep)} deposit` : ""}</span></span>
+                    <span><b>{s.name}</b><span className="mut sm">{fmtDuration(s.duration_min)}{note}</span></span>
                     <span className="pr">{money(s.price_cents)}</span>
                   </Link>
                 );
@@ -131,8 +134,9 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
   }
 
   // Step 3: details and confirm
-  const pay = paymentPlan(b, svc.price_cents, payee);
+  const pay = paymentPlan(b, svc, payee);
   const dep = pay.depositCents;
+  const atShop = svc.pay_option === "shop";
   return (
     <div className="app">
       <main className="pad">
@@ -160,10 +164,12 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
             <div className="ledger">
               <span>{svc.name}</span><b>{money(svc.price_cents)}</b>
               {dep > 0 && (<><span>Deposit today</span><b>{money(dep)}</b><span className="mut">Due at your appointment</span><b className="mut">{money(svc.price_cents - dep)} + tip</b></>)}
+              {!pay.mode && (<><span>Due today</span><b>$0</b><span className="mut">Pay at the shop</span><b className="mut">{money(svc.price_cents)} + tip</b></>)}
               <span>Booking fee</span><b>$0</b>
             </div>
           </div>
-          <p className="sm mut mt16">{policy}</p>
+          <p className="sm mut mt16">{atShop ? servicePolicy : policy}</p>
+          {!pay.mode && <p className="sm mt16">Nothing to pay now. You&rsquo;ll pay {pro} at your appointment.</p>}
           {pay.mode === "setup" && <p className="sm mt16">Next you&rsquo;ll save a card with Stripe to hold your spot. You won&rsquo;t be charged unless you miss your appointment.</p>}
           {pay.mode === "payment" && <p className="sm mt16">Next you&rsquo;ll pay the {money(dep)} deposit securely with Stripe.</p>}
           <p className="sm mut mt16">
