@@ -9,19 +9,19 @@ const MADE_FOR = ["Barbers", "Stylists", "Braiders", "Nail techs", "Lash & brow"
 
 const FEATURES = [
   {
-    t: "A booking page that feels like you",
+    t: "A booking page that fits your brand",
     d: "Your photos, services and policies on one link. Put it in your bio, print the QR code, done.",
     art: [["sidekickbooking.com/yourname", "Your link"], ["Photos, services and policies", "Yours"]],
   },
   {
     t: "Deposits that stop no-shows",
     d: "Take a deposit at booking or charge a no-show in one tap. The money goes to your own Stripe account, never through SideKick.",
-    art: [["Deposit at booking", "+$25.00"], ["No-show fee", "+$40.00"], ["Pay at the shop", "Your choice"]],
+    art: [["Deposit at booking", "+$15.00"], ["No-show fee", "+$40.00"], ["Pay at the shop", "Your choice"]],
   },
   {
     t: "A calendar that can't double-book",
     d: "Day and week views, cleanup buffers, blocked time, and every client's visits and notes right where you need them.",
-    art: [["10:00 · Balayage", "2h 30m"], ["12:30 · Cleanup buffer", "15m"], ["12:45 · Brow lamination", "45m"]],
+    art: [["10:00 · Fade + beard", "45m"], ["10:45 · Cleanup buffer", "15m"], ["11:00 · Color touch-up", "1h 30m"]],
   },
 ];
 
@@ -32,16 +32,16 @@ function HeroPhone() {
       <div className="lp-scr">
         <div className="lp-cover" />
         <div className="lp-bk">
-          <div className="lp-av">N</div>
-          <b className="lp-name">Studio Nia</b>
-          <span className="lp-sub">Silk press · Color · Natural hair</span>
+          <div className="lp-av">NS</div>
+          <b className="lp-name">Northside Studio</b>
+          <span className="lp-sub">Cuts · Color · Grooming</span>
           <div className="lp-tabs"><span className="on">Services</span><span>Photos</span><span>Policies</span></div>
-          <div className="lp-svc sel"><span><b>Silk press</b><i>90 min · $25 deposit</i></span><em>$95</em><u>✓</u></div>
-          <div className="lp-svc"><span><b>Trim &amp; style</b><i>45 min</i></span><em>$55</em><u>+</u></div>
+          <div className="lp-svc sel"><span><b>Signature cut</b><i>60 min · $15 deposit</i></span><em>$45</em><u>✓</u></div>
+          <div className="lp-svc"><span><b>Beard trim</b><i>20 min</i></span><em>$20</em><u>+</u></div>
           <div className="lp-days"><span>Thu<b>11</b></span><span>Fri<b>12</b></span><span className="on">Sat<b>13</b></span><span>Sun<b>14</b></span></div>
           <div className="lp-times"><span>9:00</span><span className="on">11:00</span><span>1:30</span></div>
         </div>
-        <div className="lp-cta"><span>Book Sat 11:00</span><span>$25 deposit</span></div>
+        <div className="lp-cta"><span>Book Sat 11:00</span><span>$15 deposit</span></div>
       </div>
     </div>
   );
@@ -65,9 +65,9 @@ export default function Home() {
         <section className="lp-hero">
           <div className="lp-copy">
             <p className="lp-eyebrow">Booking for appointment-based businesses</p>
-            <h1>Your book, <em>beautifully</em> full.</h1>
+            <h1>Stay booked. <em>Get paid.</em></h1>
             <p className="lp-lede">
-              A booking page that looks as good as your work, deposits that protect your time, and a calendar that runs itself. One flat monthly price. We never take a percentage from you or your clients.
+              A booking page that shows off your work, deposits that protect your time, and a calendar that runs itself. One flat monthly price. We never take a percentage from you or your clients.
             </p>
             <div className="lp-ctas">
               <Link href="/signup" className="btn">Get started free</Link>
@@ -87,8 +87,8 @@ export default function Home() {
             <HeroPhone />
             <div className="lp-float lp-f1" aria-hidden="true">
               <span className="lp-k">New booking</span>
-              <b>Silk press · Sat 11:00</b>
-              <span className="pill a">$25 deposit paid</span>
+              <b>Signature cut · Sat 11:00</b>
+              <span className="pill a">$15 deposit paid</span>
             </div>
             <div className="lp-float lp-f2" aria-hidden="true">
               <span className="lp-k">Your cut to us</span>
