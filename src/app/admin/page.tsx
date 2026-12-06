@@ -2,17 +2,32 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Logo } from "@/components/Logo";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { AgentOrb } from "@/components/AgentOrb";
+import { AgentStudio } from "@/components/AgentStudio";
 import { AdminCosts } from "@/components/AdminCosts";
+import { AdminSupport, type SupportItem } from "@/components/AdminSupport";
 import { loadAdminData, loadCosts, loadMoneyMoves, loadSupportMessages, requireAdmin, type SupportRow } from "@/lib/admin";
 import { countSince, summarizePlans } from "@/lib/admin-stats";
-import { buildAgents, greeting, profit30, summarizeRevenue, totalSpend, type Agent, type Cost, type Revenue } from "@/lib/command-center";
+import {
+  RANGES,
+  buildAgents,
+  changeLabel,
+  greeting,
+  parseRange,
+  summarizeRange,
+  summarizeRevenue,
+  totalSpend,
+  type Agent,
+  type Cost,
+  type RangeMoney,
+} from "@/lib/command-center";
 import { money } from "@/lib/money";
 import { FOUNDING_SPOTS, founderStage } from "@/lib/founders";
 import { loadFounderRows, type FounderRow } from "@/lib/founders-server";
 import { PAID_STATUSES } from "@/lib/access";
 import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
 import { zonedParts } from "@/lib/time";
-import { topicLabel } from "@/lib/support";
+import { SUPPORT_INSTAGRAM, SUPPORT_INSTAGRAM_URL, topicLabel } from "@/lib/support";
 
 export const metadata: Metadata = { title: "Command center", robots: { index: false, follow: false } };
 
@@ -20,34 +35,69 @@ export const metadata: Metadata = { title: "Command center", robots: { index: fa
 const TZ = process.env.ADMIN_TIMEZONE || "America/Phoenix";
 const DAY = 86400e3;
 
+const TABS = [
+  { id: "command", label: "Command" },
+  { id: "studio", label: "Studio" },
+  { id: "money", label: "Money" },
+  { id: "sales", label: "Sales" },
+  { id: "support", label: "Support" },
+  { id: "ops", label: "Ops" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
 const MOOD: Record<Agent["mood"], string> = { good: "All good", busy: "On it", needs: "Needs you" };
 
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
 const dayOf = (t: number) => zonedParts(new Date(t), TZ).day;
+const signed = (c: number) => `${c < 0 ? "−" : ""}${money(Math.abs(c))}`;
 
-function MoneyBars({ data }: { data: Revenue["daily"] }) {
+function ago(t: number, now: number) {
+  const h = Math.floor((now - t) / 3600e3);
+  if (h < 1) return "just now";
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
+}
+
+function Bars({ data }: { data: RangeMoney["bars"] }) {
   const max = Math.max(1, ...data.map((d) => d.cents));
+  const every = data.length > 14 ? Math.ceil(data.length / 6) : 1;
   return (
-    <div className="cc-bars" role="img" aria-label="Money in per day, last 14 days">
+    <div className="cc-bars" style={{ gridTemplateColumns: `repeat(${data.length},1fr)` }} role="img" aria-label="Money in over the range">
       {data.map((d, i) => (
-        <div key={d.day} className="cc-bar" title={`${d.day}: ${money(d.cents)}`}>
+        <div key={i} className="cc-bar" title={`${d.label}: ${money(d.cents)}`}>
           <span className="b" style={{ height: `${Math.max(d.cents > 0 ? 6 : 2, Math.round((Math.max(0, d.cents) / max) * 100))}%` }} />
-          <span className="d">{i === 0 || i === data.length - 1 || i === 7 ? Number(d.day.slice(8)) : ""}</span>
+          <span className="d">{(data.length - 1 - i) % every === 0 ? d.label : ""}</span>
         </div>
       ))}
     </div>
   );
 }
 
-export default async function CommandCenter() {
+function Label({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div className="cc-label">
+      <span>{children}</span>
+      <i />
+      {right && <span className="cc-label-r">{right}</span>}
+    </div>
+  );
+}
+
+export default async function CommandCenter({ searchParams }: { searchParams: Promise<{ tab?: string; range?: string }> }) {
   const me = await requireAdmin();
+  const sp = await searchParams;
+  const tab: Tab = TABS.some((t) => t.id === sp.tab) ? (sp.tab as Tab) : "command";
+  const range = parseRange(sp.range);
+  const href = (t: Tab, r = range) => `/admin?tab=${t}${r === 30 ? "" : `&range=${r}`}`;
+
   let data: Awaited<ReturnType<typeof loadAdminData>>;
   try {
     data = await loadAdminData();
   } catch (e) {
     return (
       <div className="admin cc pad">
-        <h1>Command center</h1>
+        <h1 className="cc-title">Command</h1>
         <div className="card mt16">
           <b>Couldn&rsquo;t load the numbers.</b>
           <p className="mut sm">{e instanceof Error ? e.message : String(e)}</p>
@@ -61,13 +111,15 @@ export default async function CommandCenter() {
   const clock = zonedParts(new Date(now), TZ);
 
   // Each piece loads on its own, so one missing SQL update doesn't blank the whole page.
-  const [movesR, costsR, supportR, foundersR] = await Promise.allSettled([loadMoneyMoves(now), loadCosts(), loadSupportMessages(), loadFounderRows()]);
+  const [movesR, costsR, supportR, foundersR] = await Promise.allSettled([loadMoneyMoves(now, 2 * range + 1), loadCosts(), loadSupportMessages(), loadFounderRows()]);
   const moves = movesR.status === "fulfilled" ? movesR.value : null;
   const stripeErr = movesR.status === "rejected";
   const revenue = moves ? summarizeRevenue(moves, now, today, dayOf) : null;
+  const rangeMoney = moves ? summarizeRange(moves, now, range, dayOf) : null;
   const costsReady = costsR.status === "fulfilled";
   const costs: Cost[] = costsReady ? costsR.value : [];
   const spend = totalSpend(costs);
+  const spendRange = Math.round((spend * range) / 30);
   const supportReady = supportR.status === "fulfilled";
   const support: SupportRow[] = supportReady ? supportR.value : [];
   const openMsgs = support.filter((m) => m.status === "open");
@@ -83,9 +135,12 @@ export default async function CommandCenter() {
   const signupsToday = signupTimes.filter((t) => dayOf(t) === today).length;
   const signups7d = countSince(signupTimes, now, 7);
   const signupsPrev7d = countSince(signupTimes, now, 14) - signups7d;
+  const signupsRange = countSince(signupTimes, now, range);
+  const signupsPrevRange = countSince(signupTimes, now, 2 * range) - signupsRange;
   const shopOf = new Map(businesses.map((b) => [b.owner_id, b]));
   const finished = businesses.filter((b) => b.onboarded_at);
-  const stuck = shopUsers.filter((u) => u.created < now - 2 * DAY && !shopOf.get(u.id)?.onboarded_at).length;
+  const stuck = shopUsers.filter((u) => u.created < now - 2 * DAY && !shopOf.get(u.id)?.onboarded_at);
+  const newPaidRange = subs.filter((s) => (s.status === "active" || s.status === "past_due") && s.created >= now - range * DAY).length;
 
   // Founders.
   const latestStatus = new Map<string, string>();
@@ -94,15 +149,17 @@ export default async function CommandCenter() {
   const stages = founders.map((f) => founderStage(f, subscribed(f.business_id), now));
   const foundersTaken = founders.filter((f) => f.kind === "founder").length;
   const foundersPaid = stages.filter((s) => s === "subscribed").length;
+  const codesToSend = stages.filter((s) => s === "claimed").length;
 
   // Bookings and deposits.
   const real = appts.filter((a) => a.status !== "cancelled");
   const bookingsToday = real.filter((a) => dayOf(Date.parse(a.starts_at)) === today).length;
   const bookings7d = countSince(real.map((a) => Date.parse(a.created_at)), now, 7);
+  const bookingsRange = countSince(real.map((a) => Date.parse(a.created_at)), now, range);
   const paidDeposits = appts.filter((a) => a.deposit_status === "paid" || a.deposit_status === "kept");
   const depositsToday = paidDeposits.filter((a) => dayOf(Date.parse(a.created_at)) === today).reduce((t, a) => t + a.deposit_cents, 0);
-  const deposits30 = paidDeposits.filter((a) => Date.parse(a.created_at) > now - 30 * DAY).reduce((t, a) => t + a.deposit_cents, 0);
-  const shopsWithoutPayments = finished.filter((b) => b.stripe_payments_status === "none").length;
+  const depositsRange = paidDeposits.filter((a) => Date.parse(a.created_at) > now - range * DAY).reduce((t, a) => t + a.deposit_cents, 0);
+  const noPayments = finished.filter((b) => b.stripe_payments_status === "none");
 
   const openAt = plansOpenAt();
   const agents = buildAgents({
@@ -121,12 +178,12 @@ export default async function CommandCenter() {
     signupsPrev7d,
     totalSignups: shopUsers.length,
     finishedSetup: finished.length,
-    stuckInSetup: stuck,
+    stuckInSetup: stuck.length,
     foundersReady,
     foundersTaken,
     foundingSpots: FOUNDING_SPOTS,
     earlyList: founders.filter((f) => f.kind === "waitlist").length,
-    codesToSend: stages.filter((s) => s === "claimed").length,
+    codesToSend,
     foundersPastDeadline: stages.filter((s) => s === "expired").length,
     supportReady,
     openSupport: openMsgs.length,
@@ -137,221 +194,304 @@ export default async function CommandCenter() {
     bookingsToday,
     bookings7d,
     depositsTodayCents: depositsToday,
-    shopsWithoutPayments,
+    shopsWithoutPayments: noPayments.length,
     liveShops: finished.length,
   });
   const todos = agents.flatMap((a) => a.todos.map((t) => ({ t, a })));
-  const profit = profit30(revenue, spend);
+  const needing = agents.filter((a) => a.mood === "needs").length;
+  const profitRange = rangeMoney ? rangeMoney.totalCents - rangeMoney.feesCents - spendRange : null;
   const myName = (shopOf.get(me.id)?.pro_name ?? "").split(" ")[0];
   const stamp = new Date(now).toLocaleString("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const launchDays = Math.ceil((openAt - now) / DAY);
+  const rangeWord = `last ${range} days`;
 
-  const funnel = [
-    { k: "Signed up", n: shopUsers.length },
-    { k: "Finished setup", n: finished.length },
-    { k: "Claimed a founding spot", n: foundersTaken },
-    { k: "Paying", n: plans.payingCount },
-  ];
+  const supportItems: SupportItem[] = support.map((m) => ({
+    id: m.id,
+    from: m.name || "A pro",
+    business: m.business_name || "Unknown business",
+    handle: m.handle,
+    email: m.email,
+    topic: topicLabel(m.topic),
+    message: m.message,
+    status: m.status,
+    when: ago(Date.parse(m.created_at), now),
+  }));
+
+  const rangePicker = (
+    <div className="cc-range" role="group" aria-label="Time range">
+      {RANGES.map((r) => (
+        <Link key={r} href={href(tab, r)} className={r === range ? "on" : ""} aria-current={r === range ? "true" : undefined} scroll={false}>
+          Last {r} days
+        </Link>
+      ))}
+    </div>
+  );
 
   return (
     <div className="admin cc">
       <header className="top cc-top">
         <Logo href="/app" />
-        <span className="cc-live"><i /> Live</span>
         <span className="sp" />
         {testMode && source === "stripe" && <span className="pill cc-test">Test mode</span>}
         <Link className="btn ghost sm" href="/admin/details">All details</Link>
       </header>
+
+      <div className="cc-head">
+        <h1 className="cc-title">{TABS.find((t) => t.id === tab)!.label}</h1>
+        <nav className="cc-tabs" aria-label="Command center sections">
+          {TABS.map((t) => (
+            <Link key={t.id} href={href(t.id)} className={t.id === tab ? "on" : ""} aria-current={t.id === tab ? "page" : undefined} scroll={false}>
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
       <main className="pad">
-        <p className="cc-kicker">Command center · {stamp}</p>
-        <h1>
-          {greeting(Math.floor(clock.minutes / 60))}
-          {myName ? `, ${myName}` : ""}.
-        </h1>
-        <p className="mut cc-sub">
-          {todos.length ? `${todos.length} ${todos.length === 1 ? "thing needs" : "things need"} you today.` : "Nothing needs you right now."}
-          {launchDays > 0 ? ` Plans open ${plansOpenLabel(openAt)} (${launchDays} ${launchDays === 1 ? "day" : "days"}).` : ""}
-        </p>
+        {tab === "command" && (
+          <>
+            <p className="cc-kicker">
+              {greeting(Math.floor(clock.minutes / 60))}
+              {myName ? `, ${myName}` : ""} · {stamp}
+            </p>
+            {rangePicker}
 
-        {(stripeErr || !moves) && (
-          <div className="card mt8 sm">
-            {stripeErr ? "Stripe didn't answer, so today's revenue is missing. Refresh in a minute." : "Stripe isn't connected here, so revenue is missing."}
-          </div>
-        )}
+            <Link href={href("studio")} className={`cc-outbox${todos.length ? " hot" : ""}`}>
+              <span className="cc-tag big">Needs you</span>
+              <span>{todos.length ? `${todos.length} ${todos.length === 1 ? "thing" : "things"} today` : "nothing waiting"}{launchDays > 0 ? ` · plans open ${plansOpenLabel(openAt)}` : ""}</span>
+            </Link>
 
-        <div className="cc-kpis mt16">
-          <div className="cc-kpi hero">
-            <span className="mut sm">Money in today</span>
-            <b>{revenue ? money(revenue.todayCents) : "–"}</b>
-            <span className="mut sm">{revenue ? `${money(revenue.d7Cents)} this week` : "Needs Stripe"}</span>
-          </div>
-          <div className="cc-kpi">
-            <span className="mut sm">MRR</span>
-            <b className="mint">{money(plans.mrrCents)}</b>
-            <span className="mut sm">{plans.payingCount} paying · +{plans.newPaid7d} wk</span>
-          </div>
-          <div className="cc-kpi">
-            <span className="mut sm">Last 30 days</span>
-            <b>{revenue ? money(revenue.d30Cents) : "–"}</b>
-            <span className="mut sm">{revenue ? `${money(revenue.feesD30Cents)} Stripe fees` : "Needs Stripe"}</span>
-          </div>
-          <div className="cc-kpi">
-            <span className="mut sm">Spend / month</span>
-            <b>{costsReady ? money(spend) : "–"}</b>
-            <span className="mut sm">{costsReady ? `${costs.length} costs` : "Run SQL update 13"}</span>
-          </div>
-          <div className="cc-kpi">
-            <span className="mut sm">Profit, 30 days</span>
-            <b className={profit === null ? "" : profit >= 0 ? "mint" : "neg"}>{profit === null ? "–" : `${profit < 0 ? "−" : ""}${money(Math.abs(profit))}`}</b>
-            <span className="mut sm">in − fees − spend</span>
-          </div>
-          <div className="cc-kpi">
-            <span className="mut sm">Signups today</span>
-            <b>{signupsToday}</b>
-            <span className="mut sm">{signups7d} this week</span>
-          </div>
-          <div className="cc-kpi">
-            <span className="mut sm">Open support</span>
-            <b className={openMsgs.length ? "warn" : ""}>{supportReady ? openMsgs.length : "–"}</b>
-            <span className="mut sm">{openMsgs.length ? "waiting on you" : "inbox zero"}</span>
-          </div>
-        </div>
+            {(stripeErr || !moves) && (
+              <div className="card mt8 sm">{stripeErr ? "Stripe didn't answer, so revenue is missing. Refresh in a minute." : "Stripe isn't connected here, so revenue is missing."}</div>
+            )}
 
-        {todos.length > 0 && (
-          <section className="mt24">
-            <h2>Needs you today</h2>
-            <ul className="card cc-todos">
-              {todos.map(({ t, a }) => (
-                <li key={`${a.id}-${t}`}>
-                  <span className={`cc-dot a-${a.id}`} aria-hidden="true" />
-                  <span>{t}</span>
-                  <span className="mut sm cc-who">{a.name}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+            <Label>Overview</Label>
+            <div className="cc-panel">
+              <AgentOrb label={`${agents.length} agents online · ${needing ? `${needing} need${needing === 1 ? "s" : ""} you` : "all clear"}`} />
+            </div>
 
-        <section className="mt24">
-          <div className="row"><h2>Your agents</h2><span className="sp" /><span className="mut sm">{agents.length} online</span></div>
-          <div className="cc-agents">
-            {agents.map((a) => (
-              <article key={a.id} className={`cc-agent a-${a.id} m-${a.mood}`}>
-                <div className="cc-agent-top">
-                  <AgentAvatar id={a.id} mood={a.mood} />
-                  <div>
-                    <b className="cc-name">{a.name}</b>
-                    <div className="mut sm">{a.role} agent</div>
-                  </div>
-                  <span className="sp" />
-                  <span className={`cc-mood m-${a.mood}`}>{MOOD[a.mood]}</span>
-                </div>
-                <p className="cc-say">&ldquo;{a.headline}&rdquo;</p>
-                <ul className="cc-lines">
-                  {a.lines.map((l) => <li key={l}>{l}</li>)}
+            <Label right={rangeWord}>Your numbers</Label>
+            <div className="cc-kpis">
+              <div className="cc-kpi">
+                <span className="cc-k">Money in</span>
+                <b>{rangeMoney ? money(rangeMoney.totalCents) : "–"}</b>
+                <span className="cc-d">{rangeMoney ? <>prev: {money(rangeMoney.prevTotalCents)} <em className={rangeMoney.totalCents >= rangeMoney.prevTotalCents ? "cc-up" : "cc-down"}>{changeLabel(rangeMoney.totalCents, rangeMoney.prevTotalCents)}</em></> : "needs Stripe"}</span>
+              </div>
+              <div className="cc-kpi">
+                <span className="cc-k">MRR</span>
+                <b className="mint">{money(plans.mrrCents)}</b>
+                <span className="cc-d">{plans.payingCount} paying · +{newPaidRange}</span>
+              </div>
+              <div className="cc-kpi">
+                <span className="cc-k">Profit</span>
+                <b className={profitRange === null ? "" : profitRange >= 0 ? "mint" : "neg"}>{profitRange === null ? "–" : signed(profitRange)}</b>
+                <span className="cc-d">in − fees − {money(spendRange)} spend</span>
+              </div>
+              <div className="cc-kpi">
+                <span className="cc-k">Signups</span>
+                <b>{signupsRange}</b>
+                <span className="cc-d">prev: {signupsPrevRange} <em className={signupsRange >= signupsPrevRange ? "cc-up" : "cc-down"}>{changeLabel(signupsRange, signupsPrevRange)}</em></span>
+              </div>
+              <div className="cc-kpi">
+                <span className="cc-k">Open support</span>
+                <b className={openMsgs.length ? "warn" : ""}>{supportReady ? openMsgs.length : "–"}</b>
+                <span className="cc-d">{openMsgs.length ? "waiting on you" : "inbox zero"}</span>
+              </div>
+              <div className="cc-kpi">
+                <span className="cc-k">Bookings</span>
+                <b>{bookingsRange}</b>
+                <span className="cc-d">{bookingsToday} on calendars today</span>
+              </div>
+            </div>
+
+            {todos.length > 0 && (
+              <>
+                <Label>Needs you today</Label>
+                <ul className="cc-panel cc-todos">
+                  {todos.map(({ t, a }) => (
+                    <li key={`${a.id}-${t}`}>
+                      <span className={`cc-dot a-${a.id}`} aria-hidden="true" />
+                      <span>{t}</span>
+                      <span className="cc-who">{a.name}</span>
+                    </li>
+                  ))}
                 </ul>
-                {a.action && (
-                  a.action.href.startsWith("#") ? <a className="cc-act" href={a.action.href}>{a.action.label} →</a> : <Link className="cc-act" href={a.action.href}>{a.action.label} →</Link>
-                )}
-              </article>
-            ))}
-          </div>
-          <p className="mut sm">Agents read your numbers each time you open this page and report in plain words. They don&rsquo;t send anything on their own.</p>
-        </section>
+              </>
+            )}
 
-        <div className="cols mt24">
-          <section>
-            <h2>Revenue</h2>
-            <div className="card">
-              {revenue ? (
+            <Label right={<Link href={href("studio")}>Studio →</Link>}>Agents</Label>
+            <div className="cc-agents">
+              {agents.map((a) => (
+                <article key={a.id} className={`cc-agent a-${a.id} m-${a.mood}`}>
+                  <div className="cc-agent-top">
+                    <AgentAvatar id={a.id} mood={a.mood} size={44} />
+                    <div>
+                      <b className="cc-name">{a.name}</b>
+                      <div className="cc-role">{a.role}</div>
+                    </div>
+                    <span className="sp" />
+                    <span className={`cc-mood m-${a.mood}`}>{MOOD[a.mood]}</span>
+                  </div>
+                  <p className="cc-say">{a.headline}</p>
+                  {a.action && <a className="cc-act" href={a.action.href}>{a.action.label} →</a>}
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+
+        {tab === "studio" && (
+          <>
+            <p className="cc-kicker">Your team at work · tap an agent</p>
+            <AgentStudio agents={agents} />
+            <p className="cc-note">Agents read your numbers each time you open this page and report in plain words. They don&rsquo;t send anything on their own.</p>
+          </>
+        )}
+
+        {tab === "money" && (
+          <>
+            {rangePicker}
+            <Label right={rangeWord}>Revenue</Label>
+            <div className="cc-panel">
+              {rangeMoney ? (
                 <>
-                  <div className="row"><span className="mut sm">Money in per day, last 14 days</span><span className="sp" /><b>{money(revenue.daily.reduce((t, d) => t + d.cents, 0))}</b></div>
-                  <MoneyBars data={revenue.daily} />
-                  <div className="kv"><span>Today</span><b>{money(revenue.todayCents)}</b></div>
-                  <div className="kv"><span>Last 7 days</span><b>{money(revenue.d7Cents)}</b></div>
-                  <div className="kv"><span>Last 30 days</span><b>{money(revenue.d30Cents)}</b></div>
-                  <div className="kv"><span>Refunds, 30 days</span><b>{money(revenue.refundsD30Cents)}</b></div>
+                  <div className="cc-big">
+                    <b>{money(rangeMoney.totalCents)}</b>
+                    <span>prev: {money(rangeMoney.prevTotalCents)} <em className={rangeMoney.totalCents >= rangeMoney.prevTotalCents ? "cc-up" : "cc-down"}>{changeLabel(rangeMoney.totalCents, rangeMoney.prevTotalCents)}</em></span>
+                  </div>
+                  <Bars data={rangeMoney.bars} />
+                  <div className="kv"><span>Today</span><b>{revenue ? money(revenue.todayCents) : "–"}</b></div>
+                  <div className="kv"><span>Stripe fees</span><b>{money(rangeMoney.feesCents)}</b></div>
+                  <div className="kv"><span>Refunds</span><b>{money(rangeMoney.refundsCents)}</b></div>
+                  <div className="kv"><span>Spend ({range} days)</span><b>{money(spendRange)}</b></div>
+                  <div className="kv"><span className="cc-ink">Profit</span><b className={profitRange !== null && profitRange >= 0 ? "mint" : "neg"}>{profitRange === null ? "–" : signed(profitRange)}</b></div>
                 </>
               ) : (
                 <p className="mut sm">Revenue shows once Stripe answers.</p>
               )}
             </div>
-            <p className="mut sm">Plan payments to SideKick, after refunds and before Stripe fees. Pros&rsquo; deposits go to their own Stripe, so they&rsquo;re under Admin.</p>
+            <p className="cc-note">Plan payments to SideKick, after refunds and before Stripe fees.{testMode ? " Stripe is in test mode, so these are test payments." : ""}</p>
 
-            <h2 className="mt24">MRR and members</h2>
-            <div className="card">
+            <Label>MRR</Label>
+            <div className="cc-panel">
+              <div className="cc-big"><b className="mint">{money(plans.mrrCents)}</b><span>{money(plans.mrrCents * 12)} a year · {plans.payingCount} paying</span></div>
               {plans.byPlan.map((p) => (
                 <div key={p.id} className="kv"><span>{p.name} · {p.count}</span><b>{money(p.mrrCents)}</b></div>
               ))}
-              <div className="kv"><span><b className="cc-ink">Total MRR</b></span><b className="mint">{money(plans.mrrCents)}</b></div>
               <div className="kv"><span>Cancelled, 30 days (churn)</span><b>{source === "stripe" ? `${plans.cancelled30d}${plans.payingCount + plans.cancelled30d ? ` · ${pct(plans.cancelled30d, plans.payingCount + plans.cancelled30d)}` : ""}` : "–"}</b></div>
               <div className="kv"><span>Set to cancel</span><b>{source === "stripe" ? plans.cancelling : "–"}</b></div>
               <div className="kv"><span>Failed payments</span><b>{plans.pastDue}</b></div>
             </div>
-          </section>
 
-          <section>
-            <h2>Sales</h2>
-            <div className="card">
-              {funnel.map((s, i, arr) => (
+            <div id="spend" />
+            <Label right={costsReady ? `${money(spend)} / month` : undefined}>Spend</Label>
+            {costsReady ? (
+              <div className="cc-panel">
+                <p className="cc-note" style={{ marginTop: 0 }}>What running SideKick costs each month. Tap a line to change it.</p>
+                <AdminCosts costs={costs} />
+                <div className="kv mt8"><span className="cc-ink">Total per month</span><b>{money(spend)}</b></div>
+              </div>
+            ) : (
+              <div className="cc-panel sm">To track spend, paste supabase-update-13-costs.sql into the Supabase SQL Editor and press Run, then refresh.</div>
+            )}
+          </>
+        )}
+
+        {tab === "sales" && (
+          <>
+            {rangePicker}
+            <Label right={rangeWord}>Sales</Label>
+            <div className="cc-kpis">
+              <div className="cc-kpi"><span className="cc-k">Signups</span><b>{signupsRange}</b><span className="cc-d">prev: {signupsPrevRange} <em className={signupsRange >= signupsPrevRange ? "cc-up" : "cc-down"}>{changeLabel(signupsRange, signupsPrevRange)}</em></span></div>
+              <div className="cc-kpi"><span className="cc-k">New paying</span><b>{newPaidRange}</b><span className="cc-d">{plans.payingCount} paying now</span></div>
+            </div>
+            <Label>Funnel · all time</Label>
+            <div className="cc-panel">
+              {[
+                { k: "Signed up", n: shopUsers.length },
+                { k: "Finished setup", n: finished.length },
+                { k: "Claimed a founding spot", n: foundersTaken },
+                { k: "Paying", n: plans.payingCount },
+              ].map((s, i, arr) => (
                 <div key={s.k} className="funnel">
                   <div className="row"><span>{s.k}</span><span className="sp" /><b>{s.n}</b>{i > 0 && <span className="mut sm">{pct(s.n, arr[0].n)}</span>}</div>
                   <span className="fb" style={{ width: `${arr[0].n ? Math.max(2, Math.round((s.n / arr[0].n) * 100)) : 0}%` }} />
                 </div>
               ))}
-              <div className="kv mt8"><span>Signups today</span><b>{signupsToday}</b></div>
-              <div className="kv"><span>Signups this week</span><b>{signups7d}</b></div>
-              <div className="kv"><span>Founders now paying</span><b>{foundersReady ? `${foundersPaid} of ${foundersTaken}` : "–"}</b></div>
             </div>
-
-            <h2 className="mt24">Support</h2>
-            <div className="card">
-              {!supportReady ? (
-                <p className="mut sm">Run supabase-update-10-support.sql to turn on the inbox.</p>
-              ) : openMsgs.length === 0 ? (
-                <p className="mut sm" style={{ margin: 0 }}>No open messages. Nice.</p>
+            <Label right={`${FOUNDING_SPOTS} spots`}>Founders</Label>
+            <div className="cc-panel">
+              {foundersReady ? (
+                <>
+                  <div className="cc-meter"><span style={{ width: `${Math.min(100, Math.round((foundersTaken / FOUNDING_SPOTS) * 100))}%` }} /></div>
+                  <div className="kv"><span>Claimed</span><b>{foundersTaken} of {FOUNDING_SPOTS}</b></div>
+                  <div className="kv"><span>Now paying</span><b>{foundersPaid}</b></div>
+                  <div className="kv"><span>Code not sent yet</span><b>{codesToSend}</b></div>
+                  <div className="kv"><span>Early list</span><b>{founders.filter((f) => f.kind === "waitlist").length}</b></div>
+                </>
               ) : (
-                <ul className="cc-msgs">
-                  {openMsgs.slice(0, 3).map((m) => (
-                    <li key={m.id}>
-                      <div className="row"><b>{m.name || "A pro"}</b><span className="mut sm">{m.business_name}</span><span className="sp" /><span className="pill">{topicLabel(m.topic)}</span></div>
-                      <p className="sm">{m.message.length > 120 ? `${m.message.slice(0, 120)}…` : m.message}</p>
-                    </li>
+                <p className="mut sm">Run supabase-update-9-founders.sql to turn on founding spots.</p>
+              )}
+              <Link className="cc-act" href="/admin/details#leads">Every lead and founder →</Link>
+            </div>
+            {stuck.length > 0 && (
+              <>
+                <Label right={`${stuck.length}`}>Started setup, then stopped</Label>
+                <ul className="cc-panel cc-list">
+                  {stuck.slice(0, 8).map((u) => (
+                    <li key={u.id}><span>{shopOf.get(u.id)?.business_name || "Setup not started"}</span><a href={`mailto:${u.email}`}>{u.email}</a></li>
                   ))}
                 </ul>
-              )}
-              <Link className="cc-act" href="/admin/details#support">Open the inbox →</Link>
-            </div>
+              </>
+            )}
+          </>
+        )}
 
-            <h2 className="mt24">Admin</h2>
-            <div className="card">
+        {tab === "support" && (
+          <>
+            <Label right={`${openMsgs.length} open`}>Support inbox</Label>
+            {supportReady ? (
+              <>
+                <p className="cc-note" style={{ marginTop: 0 }}>Messages pros send from Help &amp; support in the app. Tap their email to reply. Instagram DMs go to <a href={SUPPORT_INSTAGRAM_URL} target="_blank" rel="noreferrer">@{SUPPORT_INSTAGRAM}</a>.</p>
+                <AdminSupport items={supportItems} />
+              </>
+            ) : (
+              <div className="cc-panel sm">The support inbox isn&rsquo;t set up yet. Run supabase-update-10-support.sql in Supabase, then refresh.</div>
+            )}
+          </>
+        )}
+
+        {tab === "ops" && (
+          <>
+            {rangePicker}
+            <Label>Today</Label>
+            <div className="cc-kpis">
+              <div className="cc-kpi"><span className="cc-k">On calendars</span><b>{bookingsToday}</b><span className="cc-d">appointments today</span></div>
+              <div className="cc-kpi"><span className="cc-k">Deposits for pros</span><b>{money(depositsToday)}</b><span className="cc-d">{money(depositsRange)} in {range} days</span></div>
+            </div>
+            <Label right={rangeWord}>Admin</Label>
+            <div className="cc-panel">
               <div className="kv"><span>Pros signed up</span><b>{shopUsers.length}</b></div>
               <div className="kv"><span>Shops set up</span><b>{finished.length}</b></div>
               <div className="kv"><span>Team members in shops</span><b>{staff.filter((s) => s.active && s.role === "barber").length}</b></div>
-              <div className="kv"><span>Bookings on calendars today</span><b>{bookingsToday}</b></div>
-              <div className="kv"><span>Bookings made this week</span><b>{bookings7d}</b></div>
-              <div className="kv"><span>Deposits for pros, today</span><b>{money(depositsToday)}</b></div>
-              <div className="kv"><span>Deposits for pros, 30 days</span><b>{money(deposits30)}</b></div>
-              <div className="kv"><span>Shops without card payments</span><b>{shopsWithoutPayments}</b></div>
+              <div className="kv"><span>Bookings made</span><b>{bookingsRange}</b></div>
+              <div className="kv"><span>Shops without card payments</span><b>{noPayments.length}</b></div>
             </div>
-          </section>
-        </div>
+            {noPayments.length > 0 && (
+              <>
+                <Label>Card payments not on</Label>
+                <ul className="cc-panel cc-list">
+                  {noPayments.slice(0, 10).map((b) => (
+                    <li key={b.id}><Link href={`/${b.handle}`} target="_blank">{b.business_name}</Link><span>{b.pro_name}</span></li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <Link className="cc-act" href="/admin/details#shops">Every shop →</Link>
+          </>
+        )}
 
-        <section className="mt24" id="spend">
-          <h2>Spend</h2>
-          {costsReady ? (
-            <div className="card">
-              <p className="mut sm" style={{ marginTop: 0 }}>What running SideKick costs each month. Tap a line to change it. Profit uses this total.</p>
-              <AdminCosts costs={costs} />
-              <div className="kv mt8"><span><b className="cc-ink">Total per month</b></span><b>{money(spend)}</b></div>
-              {revenue && <div className="kv"><span>Stripe fees, 30 days (added automatically)</span><b>{money(revenue.feesD30Cents)}</b></div>}
-            </div>
-          ) : (
-            <div className="card sm">To track spend, paste supabase-update-13-costs.sql into the Supabase SQL Editor and press Run, then refresh.</div>
-          )}
-        </section>
-
-        <p className="mut sm mt24">Refresh the page for the latest numbers. Only emails in ADMIN_EMAILS can see this page.</p>
+        <p className="cc-note mt24">Updated {stamp}. Refresh for the latest. Only emails in ADMIN_EMAILS can see this page.</p>
       </main>
     </div>
   );

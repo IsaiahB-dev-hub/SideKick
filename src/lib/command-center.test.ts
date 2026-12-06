@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAgents, greeting, profit30, summarizeRevenue, totalSpend, type AgentInput } from "./command-center";
+import { buildAgents, changeLabel, greeting, parseRange, summarizeRange, profit30, summarizeRevenue, totalSpend, type AgentInput } from "./command-center";
 
 const DAY = 86400e3;
 const now = Date.parse("2026-12-06T19:00:00Z"); // noon in Phoenix
@@ -123,4 +123,36 @@ it("greets by time of day", () => {
   expect(greeting(8)).toBe("Good morning");
   expect(greeting(13)).toBe("Good afternoon");
   expect(greeting(20)).toBe("Good evening");
+});
+
+
+describe("summarizeRange", () => {
+  const moves = [
+    { created: now - 3600e3, type: "charge", amountCents: 2400, feeCents: 100 },
+    { created: now - 10 * DAY, type: "charge", amountCents: 4400, feeCents: 158 },
+    { created: now - 9 * DAY, type: "refund", amountCents: -1000, feeCents: 0 },
+    { created: now - 40 * DAY, type: "charge", amountCents: 6900, feeCents: 230 },
+  ];
+  it("adds the range and the period before", () => {
+    const r7 = summarizeRange(moves, now, 7, dayOf);
+    expect(r7.totalCents).toBe(2400);
+    expect(r7.prevTotalCents).toBe(4400 - 1000);
+    expect(r7.bars).toHaveLength(7);
+    expect(r7.bars.at(-1)).toEqual({ label: "6", cents: 2400 });
+    const r30 = summarizeRange(moves, now, 30, dayOf);
+    expect(r30.totalCents).toBe(5800);
+    expect(r30.refundsCents).toBe(1000);
+    expect(r30.prevTotalCents).toBe(6900);
+    const r90 = summarizeRange(moves, now, 90, dayOf);
+    expect(r90.bars).toHaveLength(13);
+    expect(r90.bars.reduce((t, b) => t + b.cents, 0)).toBe(12700);
+  });
+  it("reads the range and compares periods", () => {
+    expect(parseRange("7")).toBe(7);
+    expect(parseRange("90")).toBe(90);
+    expect(parseRange("abc")).toBe(30);
+    expect(changeLabel(150, 100)).toBe("+50%");
+    expect(changeLabel(50, 100)).toBe("−50%");
+    expect(changeLabel(5, 0)).toBe("new");
+  });
 });

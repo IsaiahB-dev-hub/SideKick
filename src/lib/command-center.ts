@@ -67,6 +67,61 @@ export function summarizeRevenue(moves: MoneyMove[], now: number, today: string,
   };
 }
 
+export type RangeDays = 7 | 30 | 90;
+export const RANGES: RangeDays[] = [7, 30, 90];
+
+export function parseRange(v: string | undefined): RangeDays {
+  const n = Number(v);
+  return n === 7 || n === 90 ? n : 30;
+}
+
+export type RangeMoney = {
+  days: RangeDays;
+  totalCents: number;
+  feesCents: number;
+  refundsCents: number;
+  /** The same number of days just before, for "vs last period". */
+  prevTotalCents: number;
+  /** Daily bars for 7 and 30 days, weekly bars for 90. Oldest first. */
+  bars: { label: string; cents: number }[];
+};
+
+/** Money in over the chosen range (payments minus refunds, before fees), with bars and the period before. */
+export function summarizeRange(moves: MoneyMove[], now: number, days: RangeDays, dayOf: (t: number) => string): RangeMoney {
+  const step = days === 90 ? 7 : 1;
+  const count = Math.ceil(days / step);
+  const bars = Array.from({ length: count }, (_, i) => {
+    const end = now - (count - 1 - i) * step * DAY;
+    const d = dayOf(end);
+    return { label: step === 1 ? String(Number(d.slice(8))) : `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`, cents: 0 };
+  });
+  let total = 0, fees = 0, refunds = 0, prev = 0;
+  for (const m of moves) {
+    const isIn = IN_TYPES.has(m.type);
+    const isRefund = REFUND_TYPES.has(m.type);
+    if ((!isIn && !isRefund) || m.created > now) continue;
+    const age = now - m.created;
+    if (age < days * DAY) {
+      total += m.amountCents;
+      fees += m.feeCents;
+      if (isRefund) refunds += -m.amountCents;
+      const back = Math.floor(age / (step * DAY));
+      const i = count - 1 - back;
+      if (i >= 0) bars[i].cents += m.amountCents;
+    } else if (age < 2 * days * DAY) {
+      prev += m.amountCents;
+    }
+  }
+  return { days, totalCents: total, feesCents: fees, refundsCents: refunds, prevTotalCents: prev, bars };
+}
+
+/** "+12%" / "−5%" / "new" compared with the period before. */
+export function changeLabel(now: number, before: number) {
+  if (!before) return now > 0 ? "new" : "–";
+  const p = Math.round(((now - before) / Math.abs(before)) * 100);
+  return `${p >= 0 ? "+" : "−"}${Math.abs(p)}%`;
+}
+
 export type Cost = { id: string; name: string; monthly_cents: number; note: string; sort: number };
 
 export function totalSpend(costs: Cost[]) {
@@ -160,7 +215,7 @@ function sales(i: AgentInput): Agent {
     todos.push("Follow up with signups who haven't picked a plan");
   }
   if (todos.length && mood === "good") mood = "busy";
-  return { id: "sales", name: "Ace", role: "Sales", mood, headline, lines, action: { label: "Open leads", href: "/admin/details#leads" }, todos };
+  return { id: "sales", name: "Ace", role: "Sales", mood, headline, lines, action: { label: "See sales", href: "?tab=sales" }, todos };
 }
 
 function support(i: AgentInput): Agent {
@@ -168,7 +223,7 @@ function support(i: AgentInput): Agent {
     return { id: "support", name: "Pip", role: "Support", mood: "needs", headline: "My inbox isn't set up yet.", lines: ["Run supabase-update-10-support.sql in Supabase"], todos: ["Run the support inbox SQL (update 10)"] };
   }
   if (!i.openSupport) {
-    return { id: "support", name: "Pip", role: "Support", mood: "good", headline: "Inbox zero. Nobody is waiting on you.", lines: ["Instagram DMs go to @sidekickbooking"], action: { label: "Support inbox", href: "/admin/details#support" }, todos: [] };
+    return { id: "support", name: "Pip", role: "Support", mood: "good", headline: "Inbox zero. Nobody is waiting on you.", lines: ["Instagram DMs go to @sidekickbooking"], action: { label: "Support", href: "?tab=support" }, todos: [] };
   }
   const slow = i.oldestOpenHours >= 24;
   const waited = i.oldestOpenHours >= 24 ? plural(Math.floor(i.oldestOpenHours / 24), "day") : i.oldestOpenHours >= 1 ? plural(Math.floor(i.oldestOpenHours), "hour") : "under an hour";
@@ -179,7 +234,7 @@ function support(i: AgentInput): Agent {
     mood: "needs",
     headline: `${plural(i.openSupport, "pro")} waiting on a reply.`,
     lines: [`Oldest has waited ${waited}`, slow ? "Try to answer within a day" : "You're still inside a day"],
-    action: { label: "Reply now", href: "/admin/details#support" },
+    action: { label: "Reply now", href: "?tab=support" },
     todos: [`Answer ${plural(i.openSupport, "support message")}`],
   };
 }
@@ -204,7 +259,7 @@ function finance(i: AgentInput): Agent {
       ? `Up ${money(profit)} over the last 30 days.`
       : `Down ${money(-profit)} over the last 30 days. Normal before launch.`;
   const mood: Mood = i.pastDue || (i.costsReady && i.costsAtZero) || !i.costsReady ? "busy" : profit >= 0 ? "good" : "busy";
-  return { id: "finance", name: "Penny", role: "Finance", mood, headline, lines, action: { label: "Edit costs", href: "#spend" }, todos };
+  return { id: "finance", name: "Penny", role: "Finance", mood, headline, lines, action: { label: "Edit costs", href: "?tab=money#spend" }, todos };
 }
 
 function marketing(i: AgentInput): Agent {
@@ -229,7 +284,7 @@ function marketing(i: AgentInput): Agent {
   }
   if (open && i.codesToSend) todos.push(`Send ${plural(i.codesToSend, "founder")} their code`);
   if (i.foundersPastDeadline) todos.push(`${plural(i.foundersPastDeadline, "founder")} past their start date: release the spot?`);
-  return { id: "marketing", name: "Blaze", role: "Marketing", mood: todos.length ? "busy" : "good", headline, lines, action: { label: "Founders", href: "/admin/details#leads" }, todos };
+  return { id: "marketing", name: "Blaze", role: "Marketing", mood: todos.length ? "busy" : "good", headline, lines, action: { label: "Founders", href: "?tab=sales" }, todos };
 }
 
 function ops(i: AgentInput): Agent {
@@ -241,7 +296,7 @@ function ops(i: AgentInput): Agent {
   ];
   if (i.shopsWithoutPayments) todos.push(`Help ${plural(i.shopsWithoutPayments, "shop")} turn on card payments`);
   const headline = i.bookingsToday ? `${plural(i.bookingsToday, "appointment")} running across SideKick today.` : i.liveShops ? "Quiet day on the calendars." : "No shops set up yet.";
-  return { id: "ops", name: "Bolt", role: "Ops", mood: todos.length ? "busy" : "good", headline, lines, action: { label: "Every shop", href: "/admin/details#shops" }, todos };
+  return { id: "ops", name: "Bolt", role: "Ops", mood: todos.length ? "busy" : "good", headline, lines, action: { label: "See ops", href: "?tab=ops" }, todos };
 }
 
 export function buildAgents(i: AgentInput): Agent[] {
