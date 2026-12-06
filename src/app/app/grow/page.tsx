@@ -46,6 +46,18 @@ export default async function GrowPage() {
         <p className="mut sm" style={{ margin: "8px 0 0" }}>Put it in your Instagram bio, Google profile and texts.</p>
       </div>
 
+      <h3 className="grp">Switching from another app?</h3>
+      <div className="menu">
+        <Link href="/app/clients/import">
+          <span className="t"><b>Bring your clients</b><span>Import your list from Booksy, Square, Vagaro or a spreadsheet</span></span>
+          <Chev />
+        </Link>
+        <Link href="/app/grow/switch">
+          <span className="t"><b>Tell clients you moved</b><span>Ready-made text and Instagram post with your link</span></span>
+          <Chev />
+        </Link>
+      </div>
+
       <h3 className="grp">Get more bookings</h3>
       <div className="menu">
         <Link href="/app/grow/dm">

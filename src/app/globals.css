@@ -369,3 +369,9 @@ details.member .pill{margin-left:8px}
 .gear{display:grid;place-items:center;width:40px;height:36px;border-radius:10px;background:var(--s2);border:1px solid var(--line);color:var(--ink)}
 .gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .link-line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:2px 0 0}
+.imp-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:10px}
+.imp-map label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+.imp-map select{min-height:40px;padding:6px 8px;font-size:14px}
+.imp-tbl>div{display:flex;flex-direction:column;padding:8px 0;border-bottom:1px solid var(--line)}
+.imp-tbl>div:last-child{border-bottom:0}
+.sw-msg{min-height:210px;font-size:15px;line-height:1.4}
