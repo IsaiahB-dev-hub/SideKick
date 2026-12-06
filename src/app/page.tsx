@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { Pricing } from "@/components/Pricing";
+import { CraftScene } from "@/components/CraftScene";
 import { LegalLinks } from "@/components/LegalLinks";
 import { LEGAL } from "@/lib/legal";
 import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
@@ -101,6 +102,8 @@ export default function Home() {
         <ul className="lp-made" aria-label="Made for">
           {MADE_FOR.map((m) => <li key={m}>{m}</li>)}
         </ul>
+
+        <CraftScene />
 
         <section className="lp-sec" id="features">
           <div className="lp-sh">
