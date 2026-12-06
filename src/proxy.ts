@@ -3,7 +3,7 @@ import { updateSession } from "@/lib/supabase/proxy";
 import { canonicalRedirect } from "@/lib/canonical-host";
 
 // Pages that need the signed-in session refreshed.
-const SESSION_PATHS = [/^\/app(\/|$)/, /^\/admin(\/|$)/, /^\/onboarding(\/|$)/, /^\/login$/, /^\/signup$/, /^\/auth(\/|$)/, /^\/join(\/|$)/, /^\/reset-password$/];
+const SESSION_PATHS = [/^\/app(\/|$)/, /^\/admin(\/|$)/, /^\/onboarding(\/|$)/, /^\/welcome$/, /^\/login$/, /^\/signup$/, /^\/auth(\/|$)/, /^\/join(\/|$)/, /^\/reset-password$/];
 
 export async function proxy(request: NextRequest) {
   const to = canonicalRedirect({

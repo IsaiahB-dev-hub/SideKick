@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from "@/lib/env";
 
-const PRIVATE_PREFIXES = ["/app", "/onboarding", "/admin"];
+const PRIVATE_PREFIXES = ["/app", "/onboarding", "/admin", "/welcome"];
 
 /** Keeps the pro's sign-in fresh and sends signed-out visitors away from private pages. */
 export async function updateSession(request: NextRequest) {

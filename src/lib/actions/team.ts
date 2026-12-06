@@ -172,5 +172,5 @@ export async function acceptInviteAction(form: FormData) {
     .is("user_id", null);
   if (error) redirect(`/join/${t}?err=failed`);
   revalidatePath("/app", "layout");
-  redirect("/app/setup?joined=1");
+  redirect("/welcome");
 }
