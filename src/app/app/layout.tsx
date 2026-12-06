@@ -7,10 +7,13 @@ import { canTakeBookings, isSubscribed } from "@/lib/access";
 import { FounderBanner } from "@/components/FounderBanner";
 import { FOUNDER_DISMISS_COOKIE, FOUNDER_OFFER_OPEN } from "@/lib/founders";
 import { loadFounderStatus } from "@/lib/founders-server";
+import { plansOpen, plansOpenLabel } from "@/lib/launch";
 
 export default async function ProLayout({ children }: { children: React.ReactNode }) {
   const { business, me, isOwner } = await requireBusiness();
   const locked = !canTakeBookings(business);
+  // Before plans open, the notes say when instead of asking pros to pick a plan now.
+  const opensOn = plansOpen() ? null : plansOpenLabel();
   // Founding spot banner: shop owners not on a paid plan yet, until they close it.
   const hidden = (await cookies()).get(FOUNDER_DISMISS_COOKIE)?.value === "1";
   const founder = isOwner && FOUNDER_OFFER_OPEN && !hidden && !isSubscribed(business) ? await loadFounderStatus(business.id) : null;
@@ -27,10 +30,15 @@ export default async function ProLayout({ children }: { children: React.ReactNod
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
         </Link>
       </header>
-      {founder && <FounderBanner status={founder} locked={locked} />}
+      {founder && <FounderBanner status={founder} locked={locked} opensOn={opensOn} />}
       {locked && !founder && (
         <div className="card locked" role="status">
-          {isOwner ? (
+          {isOwner && opensOn ? (
+            <>
+              <b>Plans open {opensOn}.</b> Set up your services, hours and photos now. Your booking page goes live once you pick a plan.{" "}
+              <Link className="btn sm mt8" href="/app/settings#plan">See plans</Link>
+            </>
+          ) : isOwner ? (
             <>
               <b>Your booking page is off.</b> Clients can&rsquo;t book until you pick a plan.{" "}
               <Link className="btn sm mt8" href="/app/settings#plan">Pick a plan</Link>

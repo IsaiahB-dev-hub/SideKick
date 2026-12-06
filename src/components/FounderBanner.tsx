@@ -9,7 +9,7 @@ import { FOUNDER_PRICE_BY, FOUNDING_SPOTS, type FounderStatus } from "@/lib/foun
  * "Claim your founding spot" for shop owners. When the booking page is off,
  * the "pick a plan" note rides along here instead of showing a second banner.
  */
-export function FounderBanner({ status, locked }: { status: FounderStatus; locked: boolean }) {
+export function FounderBanner({ status, locked, opensOn = null }: { status: FounderStatus; locked: boolean; opensOn?: string | null }) {
   const [state, claim, pending] = useActionState<ClaimResult, FormData>(claimFoundingSpotAction, {});
   const kind = status.kind;
   const full = !kind && status.spotsLeft === 0;
@@ -45,7 +45,13 @@ export function FounderBanner({ status, locked }: { status: FounderStatus; locke
         </>
       )}
       {state.error && <p className="sm err">{state.error}</p>}
-      {locked && (
+      {locked && opensOn && (
+        <p className="sm mut fnote">
+          Plans open {opensOn}. Set everything up now, and your booking page goes live once you pick a plan.{" "}
+          <Link href="/app/settings#plan">See plans</Link>
+        </p>
+      )}
+      {locked && !opensOn && (
         <p className="sm mut fnote">
           Your booking page is off until you pick a plan.{" "}
           <Link href="/app/settings#plan">{kind === "founder" ? "Plans" : "Pick a plan"}</Link>
