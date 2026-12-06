@@ -32,6 +32,7 @@ export async function notifyBooking(appointmentId: string, kind: EmailKind, opts
       when: `${fmtDay(z.day)} at ${fmtTime(z.minutes)}`,
       price: money(a.price_cents),
       deposit: a.deposit_status === "paid" && a.deposit_cents ? money(a.deposit_cents) : undefined,
+      payAtShop: a.deposit_status === "none" && !a.card_saved,
       shopPhone: b.phone || undefined,
       city: b.city || undefined,
       manageUrl: `${site}/b/${a.manage_token}`,

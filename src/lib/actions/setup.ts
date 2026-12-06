@@ -71,15 +71,25 @@ async function saveServicesAndHours(supabase: Db, bid: string, sid: string, v: S
   const { data: existing } = await supabase.from("services").select("id").eq("staff_id", sid);
   const keep = new Set<string>();
   for (const [i, s] of v.services.entries()) {
-    const data = { business_id: bid, staff_id: sid, name: s.name, price_cents: dollarsToCents(s.price), duration_min: s.duration_min, rebook_weeks: s.rebook_weeks, active: true, sort: i };
+    const data = {
+      business_id: bid,
+      staff_id: sid,
+      name: s.name,
+      price_cents: dollarsToCents(s.price),
+      duration_min: s.duration_min,
+      rebook_weeks: s.rebook_weeks,
+      pay_option: s.pay_option ?? "deposit",
+      active: true,
+      sort: i,
+    };
+    let error;
     if (s.id && existing?.some((e) => e.id === s.id)) {
       keep.add(s.id);
-      const { error } = await supabase.from("services").update(data).eq("id", s.id);
-      if (error) return { ok: false, error: "Couldn't save services. " + error.message };
+      ({ error } = await supabase.from("services").update(data).eq("id", s.id));
     } else {
-      const { error } = await supabase.from("services").insert(data);
-      if (error) return { ok: false, error: "Couldn't save services. " + error.message };
+      ({ error } = await supabase.from("services").insert(data));
     }
+    if (error) return { ok: false, error: servicesError(error) };
   }
   const hide = (existing ?? []).map((e) => e.id as string).filter((id) => !keep.has(id));
   if (hide.length) await supabase.from("services").update({ active: false }).in("id", hide);
@@ -94,4 +104,11 @@ async function saveServicesAndHours(supabase: Db, bid: string, sid: string, v: S
     if (error) return { ok: false, error: "Couldn't save hours. " + error.message };
   }
   return { ok: true };
+}
+
+/** Plain words for a failed service save. A missing pay_option column means the newest SQL update wasn't run yet. */
+function servicesError(e: { code?: string; message: string }) {
+  if (e.code === "42703" || e.code === "PGRST204" || /pay_option/.test(e.message))
+    return "Couldn't save services: the database needs a quick update first. In Supabase, open SQL Editor, paste the newest file (pay at the shop) and click Run, then try again.";
+  return "Couldn't save services. " + e.message;
 }

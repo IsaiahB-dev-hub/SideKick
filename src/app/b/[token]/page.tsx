@@ -130,6 +130,7 @@ export default async function ManageBooking({ params, searchParams }: { params: 
         <p className="mut sm">{b.business_name}{b.city ? `, ${b.city}` : ""} · {money(appt.price_cents)}</p>
         {abandoned && <p className="mut">You left the payment page, so this time wasn&rsquo;t booked. You can pick a time again.</p>}
         {appt.deposit_status === "paid" && <p className="good">{money(appt.deposit_cents)} deposit paid. It comes off your total.</p>}
+        {appt.status === "booked" && appt.deposit_status === "none" && !appt.card_saved && <p className="good">Nothing to pay now. Pay {money(appt.price_cents)} at the shop.</p>}
         {appt.status === "booked" && appt.deposit_status !== "paid" && appt.card_saved && <p className="good">Card saved. You won&rsquo;t be charged unless you miss your appointment.</p>}
         {appt.deposit_status === "refunded" && <p className="good">Your {money(appt.deposit_cents)} deposit was refunded. It can take 5 to 10 days to show up.</p>}
         {appt.deposit_status === "kept" && <p className="mut">The {money(appt.deposit_cents)} deposit was kept because this was inside the {b.cancel_window_hours}-hour window.</p>}

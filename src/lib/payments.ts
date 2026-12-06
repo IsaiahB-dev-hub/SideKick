@@ -26,10 +26,10 @@ export function payeeFor(b: Business, staff: Pick<Staff, "role" | "stripe_accoun
   return staff;
 }
 
-/** What a client has to do at booking: pay a deposit, save a card, or nothing. */
-export function paymentPlan(b: Business, priceCents: number, payee: Payee = b): PaymentPlan {
-  if (!canTakePayments(payee)) return { mode: null, depositCents: 0 };
-  const dep = depositFor(priceCents, b);
+/** What a client has to do at booking: pay a deposit, save a card, or nothing (pay at the shop). */
+export function paymentPlan(b: Business, svc: Pick<Service, "price_cents" | "pay_option">, payee: Payee = b): PaymentPlan {
+  if (svc.pay_option === "shop" || !canTakePayments(payee)) return { mode: null, depositCents: 0 };
+  const dep = depositFor(svc.price_cents, b);
   if (dep >= 50) return { mode: "payment", depositCents: dep }; // Stripe's minimum charge is $0.50
   if (b.card_on_file) return { mode: "setup", depositCents: 0 };
   return { mode: null, depositCents: 0 };

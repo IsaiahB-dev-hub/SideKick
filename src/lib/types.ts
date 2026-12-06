@@ -59,7 +59,19 @@ export type Service = {
   rebook_weeks: number;
   active: boolean;
   sort: number;
+  /**
+   * How the client pays for this service. "deposit" follows the shop's deposit and card policy.
+   * "shop" means nothing online: the booking confirms right away and the client pays in person.
+   * (Older databases without the column read as undefined, which means "deposit".)
+   */
+  pay_option?: PayOption;
 };
+
+export type PayOption = "deposit" | "shop";
+export const PAY_OPTIONS: { value: PayOption; label: string }[] = [
+  { value: "deposit", label: "Deposit to book" },
+  { value: "shop", label: "Pay at the shop" },
+];
 
 export type WorkingHours = { business_id: string; staff_id: string; weekday: number; open_min: number; close_min: number };
 

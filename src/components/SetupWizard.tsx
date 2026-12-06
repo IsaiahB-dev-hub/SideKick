@@ -8,6 +8,7 @@ import { cleanHandle, handleProblem } from "@/lib/text";
 import { CRAFTS, starterServices } from "@/lib/setup-initial";
 import { DAY_LONG, DAY_SHORT, fromHHMM, toHHMM } from "@/lib/time";
 import { NumberField } from "./NumberField";
+import { PAY_OPTIONS, type PayOption } from "@/lib/types";
 
 export const STEPS = ["Your business", "Services", "Hours", "Deposits"] as const;
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -147,7 +148,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
         {step === 1 && (
           <>
             <h1>What do you offer?</h1>
-            <p className="mut">Change the names, prices and times to match yours. Rebook is how many weeks until SideKick nudges a client to come back.</p>
+            <p className="mut">Change the names, prices and times to match yours. Rebook is how many weeks until SideKick nudges a client to come back. Pick &ldquo;Pay at the shop&rdquo; for any service where clients book free and pay you in person.</p>
             <div className="svhead"><span>Service</span><span>Price $</span><span>Minutes</span><span /></div>
             {d.services.map((s, i) => (
               <div key={i}>
@@ -161,6 +162,12 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
                   <label htmlFor={`rb-${i}`}>Rebook every</label>
                   <NumberField id={`rb-${i}`} min={1} value={s.rebook_weeks} onValue={(n) => svc(i, { rebook_weeks: n })} style={{ width: 70, minHeight: 36, padding: "6px 8px" }} />
                   weeks
+                </div>
+                <div className="row sm mut" style={{ margin: "-6px 0 14px" }}>
+                  <label htmlFor={`po-${i}`}>Client pays</label>
+                  <select id={`po-${i}`} value={s.pay_option ?? "deposit"} onChange={(e) => svc(i, { pay_option: e.target.value as PayOption })} style={{ width: "auto", minHeight: 36, padding: "6px 8px" }}>
+                    {PAY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
                 </div>
               </div>
             ))}
@@ -212,7 +219,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
             <label className="f" htmlFor="p-ns">No-show fee (% of service, deposit counts toward it)</label>
             <NumberField id="p-ns" min={0} max={100} value={d.no_show_pct} onValue={(n) => set({ no_show_pct: n })} />
             <label className="chk"><input type="checkbox" checked={d.auto_charge_no_show} onChange={(e) => set({ auto_charge_no_show: e.target.checked })} /><span>Charge the no-show fee automatically when I mark one</span></label>
-            <p className="mut sm">To charge these, connect Stripe after setup: go to Setup, then Get paid, then Connect Stripe. Until then, bookings confirm without a deposit.</p>
+            <p className="mut sm">To charge these, connect Stripe after setup: go to Setup, then Get paid, then Connect Stripe. Until then, bookings confirm without a deposit. Services set to &ldquo;Pay at the shop&rdquo; never take a deposit or card.</p>
           </>
         )}
 

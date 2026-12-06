@@ -37,3 +37,13 @@ describe("calendar file", () => {
     expect(ics.split("\r\n").every((l) => l.length <= 75)).toBe(true);
   });
 });
+
+describe("pay at the shop emails", () => {
+  const shop = { ...f, deposit: undefined, payAtShop: true };
+  it("tells the client to pay in person", () => {
+    expect(clientEmail("booked", "jay@x.test", shop).text).toContain("$40 · pay at the shop");
+  });
+  it("tells the pro the client pays in person", () => {
+    expect(proEmail("booked", "m@x.test", shop).text).toContain("client pays at the shop");
+  });
+});

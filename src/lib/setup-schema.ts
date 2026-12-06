@@ -20,6 +20,8 @@ export const setupSchema = z
           price: z.number().min(0).max(100000),
           duration_min: z.number().int().min(5).max(600),
           rebook_weeks: z.number().int().min(1).max(52),
+          // "shop" = client pays in person, nothing charged online.
+          pay_option: z.enum(["deposit", "shop"]).default("deposit"),
         }),
       )
       .min(1, "Add at least one service")
