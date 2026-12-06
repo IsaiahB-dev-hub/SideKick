@@ -1,59 +1,150 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
-import Image from "next/image";
 import { Pricing } from "@/components/Pricing";
 import { LegalLinks } from "@/components/LegalLinks";
 import { LEGAL } from "@/lib/legal";
 import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
 
+const MADE_FOR = ["Barbers", "Stylists", "Braiders", "Nail techs", "Lash & brow", "Estheticians", "Tattoo artists", "Massage"];
+
+const FEATURES = [
+  {
+    t: "A booking page that feels like you",
+    d: "Your photos, services and policies on one link. Put it in your bio, print the QR code, done.",
+    art: [["sidekickbooking.com/yourname", "Your link"], ["Photos, services and policies", "Yours"]],
+  },
+  {
+    t: "Deposits that stop no-shows",
+    d: "Take a deposit at booking or charge a no-show in one tap. The money goes to your own Stripe account, never through SideKick.",
+    art: [["Deposit at booking", "+$25.00"], ["No-show fee", "+$40.00"], ["Pay at the shop", "Your choice"]],
+  },
+  {
+    t: "A calendar that can't double-book",
+    d: "Day and week views, cleanup buffers, blocked time, and every client's visits and notes right where you need them.",
+    art: [["10:00 · Balayage", "2h 30m"], ["12:30 · Cleanup buffer", "15m"], ["12:45 · Brow lamination", "45m"]],
+  },
+];
+
+/** The phone in the hero: a static picture of a booking page, filled with sample data. */
+function HeroPhone() {
+  return (
+    <div className="lp-phone" aria-hidden="true">
+      <div className="lp-scr">
+        <div className="lp-cover" />
+        <div className="lp-bk">
+          <div className="lp-av">N</div>
+          <b className="lp-name">Studio Nia</b>
+          <span className="lp-sub">Silk press · Color · Natural hair</span>
+          <div className="lp-tabs"><span className="on">Services</span><span>Photos</span><span>Policies</span></div>
+          <div className="lp-svc sel"><span><b>Silk press</b><i>90 min · $25 deposit</i></span><em>$95</em><u>✓</u></div>
+          <div className="lp-svc"><span><b>Trim &amp; style</b><i>45 min</i></span><em>$55</em><u>+</u></div>
+          <div className="lp-days"><span>Thu<b>11</b></span><span>Fri<b>12</b></span><span className="on">Sat<b>13</b></span><span>Sun<b>14</b></span></div>
+          <div className="lp-times"><span>9:00</span><span className="on">11:00</span><span>1:30</span></div>
+        </div>
+        <div className="lp-cta"><span>Book Sat 11:00</span><span>$25 deposit</span></div>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   return (
-    <div className="app landing">
-      <header className="top">
-        <Logo />
-        <span className="sp" />
-        <Link href="/login" className="btn ghost sm">Sign in</Link>
-      </header>
-      <main>
-        <section className="hero">
-          <h1>Booking made easy. Keep every dollar.</h1>
-          <p className="mut" style={{ maxWidth: "70%" }}>
-            Online booking for barbers, stylists, nail techs, lash artists and every beauty pro. One flat monthly price. We never take a percentage from you or your clients.
-          </p>
-          <p className="sm mut" style={{ maxWidth: "70%", margin: "6px 0 0" }}>
-            Card deposits and no-show fees run through your own Stripe account, so Stripe&rsquo;s standard card processing fees apply. Those go to Stripe, not us.
-          </p>
-          <p className="sm mut" style={{ maxWidth: "70%", margin: "10px 0 0" }}>
-            Made for barbers, hair stylists, braiders, nail techs, lash and brow artists, makeup artists, estheticians, and the salons and shops they work in.
-          </p>
-          <Link href="/signup" className="btn mt16">Get started</Link>
-          <Image className="mascot" src="/brand/app-icon.png" alt="" width={150} height={150} />
+    <div className="lp">
+      <div className="lp-wrap">
+        <header className="lp-nav">
+          <Logo />
+          <nav className="lp-links" aria-label="Sections">
+            <a href="#features">Features</a>
+            <a href="#pricing">Pricing</a>
+          </nav>
+          <span className="sp" />
+          <Link href="/login" className="lp-signin">Sign in</Link>
+          <Link href="/signup" className="btn">Get started</Link>
+        </header>
+
+        <section className="lp-hero">
+          <div className="lp-copy">
+            <p className="lp-eyebrow">Booking for appointment-based businesses</p>
+            <h1>Your book, <em>beautifully</em> full.</h1>
+            <p className="lp-lede">
+              A booking page that looks as good as your work, deposits that protect your time, and a calendar that runs itself. One flat monthly price. We never take a percentage from you or your clients.
+            </p>
+            <div className="lp-ctas">
+              <Link href="/signup" className="btn">Get started free</Link>
+              <a href="#pricing" className="btn ghost">See pricing</a>
+            </div>
+            <ul className="lp-ticks">
+              <li>No commission</li>
+              <li>No booking fees</li>
+              <li>Paid to your own Stripe</li>
+            </ul>
+            <p className="lp-fine">
+              Card deposits and no-show fees run through your own Stripe account, so Stripe&rsquo;s standard card processing fees apply. Those go to Stripe, not us.
+            </p>
+          </div>
+          <div className="lp-visual">
+            <div className="lp-art" aria-hidden="true"><i className="lp-arch" /><i className="lp-orb" /></div>
+            <HeroPhone />
+            <div className="lp-float lp-f1" aria-hidden="true">
+              <span className="lp-k">New booking</span>
+              <b>Silk press · Sat 11:00</b>
+              <span className="pill a">$25 deposit paid</span>
+            </div>
+            <div className="lp-float lp-f2" aria-hidden="true">
+              <span className="lp-k">Your cut to us</span>
+              <b className="lp-num">0%</b>
+            </div>
+            <p className="lp-samp">Sample booking page</p>
+          </div>
         </section>
-        <section className="pad">
-          <h2 style={{ margin: "4px 0 12px" }}>Everything you need to stay booked</h2>
-          <div className="features">
-            {[
-              ["Your own booking link", "Clients pick a service and an open time and book in seconds. Share it in your bio or print the QR code."],
-              ["Deposits and no-show fees", "Collect a deposit at booking and charge no-shows in one tap. The money goes straight to your own Stripe account, never through SideKick."],
-              ["Calendar that can't double-book", "Day and week views, blocked time, and cleanup buffers. Two people can't grab the same slot."],
-              ["Clients and history", "Every client's visits, spend and private notes, in one place."],
-              ["Works like an app", "Add it to your phone's home screen. No download needed."],
-              ["One flat price", "No commission, no booking fees, no cut of new clients. Ever."],
-            ].map(([t, d]) => (
-              <div className="card" key={t}>
-                <b>{t}</b>
-                <p className="mut sm" style={{ margin: "6px 0 0" }}>{d}</p>
-              </div>
+
+        <ul className="lp-made" aria-label="Made for">
+          {MADE_FOR.map((m) => <li key={m}>{m}</li>)}
+        </ul>
+
+        <section className="lp-sec" id="features">
+          <div className="lp-sh">
+            <h2>Run the business. <em>Not</em> the back-and-forth.</h2>
+            <p>Clients book themselves, pay a deposit if you ask for one, and get a confirmation. You get your evenings back.</p>
+          </div>
+          <div className="lp-feat">
+            {FEATURES.map((f) => (
+              <article className="lp-fc" key={f.t}>
+                <div className="lp-fart" aria-hidden="true">
+                  {f.art.map(([a, b]) => <div className="lp-mini" key={a}><span>{a}</span><b>{b}</b></div>)}
+                </div>
+                <h3>{f.t}</h3>
+                <p>{f.d}</p>
+              </article>
             ))}
           </div>
-          <Link href="/signup" className="btn mt16">Get started</Link>
+          <div className="lp-more">
+            <span>Clients and history</span><span>Client import from a spreadsheet</span><span>Works like an app on your phone</span><span>Team calendar for shops</span><span>Instagram DM booking through your own ManyChat</span>
+          </div>
         </section>
-        <section className="pad">
+
+        <section className="lp-band">
+          <div className="lp-zero" aria-hidden="true">0<small>%</small></div>
+          <div>
+            <h2>Keep every dollar <em>you earn.</em></h2>
+            <p>Some booking apps take a percentage of new clients they send you. SideKick never takes a percentage from you or your clients. Just one flat monthly price.</p>
+            <Link href="/signup" className="btn">Get started</Link>
+          </div>
+        </section>
+
+        <section className="lp-sec lp-pricing" id="pricing">
+          <div className="lp-sh">
+            <h2>One flat price. <em>No surprises.</em></h2>
+            <p>Pay monthly, or pay yearly and get two months free.</p>
+          </div>
           <Pricing openAt={plansOpenAt()} openLabel={plansOpenLabel()} />
-          <p className="foot mut">© {new Date().getFullYear()} {LEGAL.legalName}</p>
-          <LegalLinks className="foot mut sm" />
         </section>
-      </main>
+
+        <footer className="lp-foot">
+          <span>© {new Date().getFullYear()} {LEGAL.legalName}</span>
+          <LegalLinks className="mut sm" />
+        </footer>
+      </div>
     </div>
   );
 }

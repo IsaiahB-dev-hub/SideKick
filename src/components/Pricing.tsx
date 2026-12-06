@@ -32,7 +32,7 @@ export function Pricing({ openAt = 0, openLabel = "" }: { openAt?: number; openL
           <p className="sm mut" style={{ margin: "4px 0 0" }}>Sign up free today and set up your services, hours and booking page. Pick a plan when they open.</p>
         </div>
       )}
-      <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
+      <div className="tiers">
         {plans.map((p) => {
           const price = yearly ? p.yearly : p.monthly!;
           return (
