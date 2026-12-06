@@ -26,10 +26,11 @@ export function LegalPage({ title, children }: { title: string; children: React.
 export function ContactLines() {
   return (
     <ul>
+      <li>In the app: <Link href="/app/help">Help &amp; support</Link> (sign in, then send us a message)</li>
       {LEGAL.supportEmail && (
         <li>Email: <a href={`mailto:${LEGAL.supportEmail}`}>{LEGAL.supportEmail}</a></li>
       )}
-      <li>Instagram: <a href={`https://instagram.com/${LEGAL.instagram}`}>@{LEGAL.instagram}</a></li>
+      <li>Instagram: DM <a href={`https://instagram.com/${LEGAL.instagram}`}>@{LEGAL.instagram}</a></li>
       {LEGAL.mailingAddress && <li>Mail: {LEGAL.mailingAddress}</li>}
     </ul>
   );

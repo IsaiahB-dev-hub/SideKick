@@ -1,11 +1,11 @@
 // Company details used on the Terms and Privacy pages.
-// TODO(launch): once the Arizona LLC is filed, fill in LEGAL_NAME and MAILING_ADDRESS,
-// and set SUPPORT_EMAIL to a real inbox. Then bump LEGAL_UPDATED.
+// TODO(launch): fill in MAILING_ADDRESS and set SUPPORT_EMAIL to a real inbox once they exist.
+// Bump `updated` whenever the Terms or Privacy text changes.
 export const LEGAL = {
   /** Brand name shown to people. */
   brand: "SideKick",
-  /** Registered company name, e.g. "SideKick Booking LLC". Empty until the LLC is filed. */
-  legalName: "",
+  /** Registered company name (Arizona LLC, approved Dec 2026). */
+  legalName: "SideKick Booking LLC",
   /** Business mailing address. Empty until the LLC has one. */
   mailingAddress: "",
   /** Where people send legal and privacy requests. Empty until there's a real inbox. */
@@ -13,10 +13,10 @@ export const LEGAL = {
   instagram: "sidekickbooking",
   state: "Arizona",
   county: "Maricopa County",
-  updated: "December 5, 2026",
+  updated: "December 6, 2026",
 };
 
-/** "SideKick" or "SideKick Booking LLC (doing business as SideKick)". */
+/** "SideKick Booking LLC, an Arizona limited liability company", or just "SideKick" if there's no legal name. */
 export function companyName() {
-  return LEGAL.legalName ? `${LEGAL.legalName} (“${LEGAL.brand}”)` : LEGAL.brand;
+  return LEGAL.legalName ? `${LEGAL.legalName}, an ${LEGAL.state} limited liability company` : LEGAL.brand;
 }
