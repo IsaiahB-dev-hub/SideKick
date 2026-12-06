@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Logo } from "@/components/Logo";
-import { loadAdminData, requireAdmin } from "@/lib/admin";
+import { loadAdminData, loadSupportMessages, requireAdmin, type SupportRow } from "@/lib/admin";
+import { AdminSupport, type SupportItem } from "@/components/AdminSupport";
+import { SUPPORT_INSTAGRAM, SUPPORT_INSTAGRAM_URL, topicLabel } from "@/lib/support";
 import { countSince, summarizePlans, weeklyCounts } from "@/lib/admin-stats";
 import { money } from "@/lib/money";
 import { PLANS } from "@/lib/plans";
@@ -83,6 +85,25 @@ export default async function AdminPage() {
   } catch (e) {
     foundersError = e instanceof Error ? e.message : String(e);
   }
+  let supportRows: SupportRow[] = [];
+  let supportError: string | null = null;
+  try {
+    supportRows = await loadSupportMessages();
+  } catch (e) {
+    supportError = e instanceof Error ? e.message : String(e);
+  }
+  const support: SupportItem[] = supportRows.map((m) => ({
+    id: m.id,
+    from: m.name || "A pro",
+    business: m.business_name || "Unknown business",
+    handle: m.handle,
+    email: m.email,
+    topic: topicLabel(m.topic),
+    message: m.message,
+    status: m.status,
+    when: ago(Date.parse(m.created_at), now),
+  }));
+  const openSupport = support.filter((m) => m.status === "open").length;
   const plans = summarizePlans(subs, now);
 
   // Signups and the path from sign-up to paying.
@@ -158,6 +179,7 @@ export default async function AdminPage() {
       <header className="top">
         <Logo href="/app" />
         <span className="sp" />
+        <a className="btn ghost sm" href={SUPPORT_INSTAGRAM_URL} target="_blank" rel="noreferrer">@{SUPPORT_INSTAGRAM}</a>
         <span className="mut sm">Only you can see this page</span>
       </header>
       <main className="pad">
@@ -176,6 +198,18 @@ export default async function AdminPage() {
           <div className="card"><div className="mut sm">Signups</div><b>{shopUsers.length}</b><div className="mut sm">+{countSince(shopUsers.map((u) => u.created), now, 7)} this week</div></div>
           <div className="card"><div className="mut sm">Bookings, all shops</div><b>{real.length}</b><div className="mut sm">+{countSince(bookingTimes, now, 7)} this week</div></div>
         </div>
+
+        <h2 className="mt24" id="support">Support inbox{openSupport ? ` (${openSupport} open)` : ""}</h2>
+        {supportError ? (
+          <div className="card sm">The support inbox isn&rsquo;t set up yet. Run supabase-update-10-support.sql in Supabase, then refresh. ({supportError})</div>
+        ) : (
+          <>
+            <p className="mut sm" style={{ margin: "0 0 8px" }}>
+              Messages pros send from Help &amp; support in the app. Tap their email to reply. Instagram DMs go to <a href={SUPPORT_INSTAGRAM_URL} target="_blank" rel="noreferrer">@{SUPPORT_INSTAGRAM}</a>.
+            </p>
+            <AdminSupport items={support} />
+          </>
+        )}
 
         <div className="cols mt24">
           <section>

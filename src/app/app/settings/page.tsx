@@ -9,6 +9,7 @@ import { PlanPicker } from "@/components/PlanPicker";
 import { cleanPromoCode } from "@/lib/promo";
 import { ThemePicker } from "@/components/ThemePicker";
 import type { Business } from "@/lib/types";
+import { SUPPORT_INSTAGRAM } from "@/lib/support";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -72,10 +73,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <h3 className="grp">Account</h3>
       <div className="menu">
-        <a href="https://instagram.com/sidekickbooking" target="_blank" rel="noreferrer">
-          <span className="t"><b>Help</b><span>DM us on Instagram @sidekickbooking</span></span>
+        <Link href="/app/help">
+          <span className="t"><b>Help &amp; support</b><span>Questions, send us a message, or DM @{SUPPORT_INSTAGRAM}</span></span>
           <span className="chev" aria-hidden="true">›</span>
-        </a>
+        </Link>
         <Link href="/terms"><span className="t"><b>Terms</b></span><span className="chev" aria-hidden="true">›</span></Link>
         <Link href="/privacy"><span className="t"><b>Privacy</b></span><span className="chev" aria-hidden="true">›</span></Link>
         <form action={signOut}>
