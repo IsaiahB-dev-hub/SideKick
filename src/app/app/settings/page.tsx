@@ -6,16 +6,17 @@ import { PLANS } from "@/lib/plans";
 import { isStripeConfigured, stripe, syncSubscription } from "@/lib/stripe";
 import { billingPortalAction, subscribeAction } from "@/lib/actions/billing";
 import { PlanPicker } from "@/components/PlanPicker";
+import { cleanPromoCode } from "@/lib/promo";
 import { ThemePicker } from "@/components/ThemePicker";
 import type { Business } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Settings" };
 
-type Search = { err?: string; billing?: string; session_id?: string };
+type Search = { err?: string; billing?: string; session_id?: string; code?: string };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { supabase, business, isOwner } = await requireBusiness();
-  const { err, billing, session_id } = await searchParams;
+  const { err, billing, session_id, code } = await searchParams;
   let b = business;
   // Coming back from Stripe Checkout: record the new plan right away (the webhook also does this).
   if (isStripeConfigured && isOwner && billing === "success" && session_id) {
@@ -56,7 +57,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </form>
           ) : (
             <div className="card">
-              <PlanPicker action={subscribeAction} />
+              <PlanPicker action={subscribeAction} code={cleanPromoCode(code)} />
             </div>
           )}
           <p className="mut sm" style={{ margin: "8px 4px 0" }}>We never take a percentage of your bookings.</p>
