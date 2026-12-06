@@ -15,7 +15,7 @@ That creates all the tables (shops, services, hours, clients, appointments) and 
 ### Sign-in settings
 
 1. In Supabase, open **Authentication > URL Configuration**.
-2. Set **Site URL** to your SideKick address (for example `https://sidekick-yourname.vercel.app`, or your own domain later).
+2. Set **Site URL** to your SideKick address (for example `https://sidekickbooking.com`). Under **Redirect URLs** add `https://sidekickbooking.com/**`, `https://www.sidekickbooking.com/**` and your old `https://….vercel.app/**` address.
 3. Under **Redirect URLs**, add `https://YOUR-ADDRESS/auth/callback` and `http://localhost:3000/auth/callback`.
 4. Optional while testing: **Authentication > Sign In / Providers > Email**, turn off **Confirm email** so new accounts work instantly. Turn it back on before real pros sign up.
 
@@ -35,7 +35,7 @@ In Supabase, open **Project Settings > API Keys** (it may say **API**). You need
 
 1. Go to [vercel.com](https://vercel.com), sign in with GitHub, and click **Add New > Project**.
 2. Pick the **SideKick** repository and click **Import**.
-3. Open **Environment Variables** and add the three values from step 2, plus `NEXT_PUBLIC_SITE_URL` set to the address Vercel gives you (you can add it after the first deploy, then redeploy).
+3. Open **Environment Variables** and add the three values from step 2, plus `NEXT_PUBLIC_SITE_URL` set to your real address, like `https://sidekickbooking.com` (no slash at the end; redeploy after changing it). Once it's set, the old `.vercel.app` address sends visitors to it automatically, except `/api/...` links, which keep working where they are.
 4. Click **Deploy**. After a minute you get a link like `https://sidekick-xyz.vercel.app`.
 5. Go back to step 1's **Sign-in settings** and make sure that address is in Supabase.
 
