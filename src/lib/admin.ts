@@ -37,6 +37,7 @@ export type AdminBusiness = {
   pro_name: string;
   handle: string;
   city: string;
+  phone: string;
   plan: PlanId;
   chairs: number;
   billing_period: "monthly" | "yearly";
@@ -64,7 +65,7 @@ export async function loadAdminData() {
     (d) =>
       d
         .from("businesses")
-        .select("id, owner_id, business_name, pro_name, handle, city, plan, chairs, billing_period, subscription_status, stripe_payments_status, onboarded_at, created_at")
+        .select("id, owner_id, business_name, pro_name, handle, city, phone, plan, chairs, billing_period, subscription_status, stripe_payments_status, onboarded_at, created_at")
         .order("created_at", { ascending: false }),
     db,
   );

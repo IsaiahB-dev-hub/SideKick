@@ -5,6 +5,9 @@ import { loadAdminData, requireAdmin } from "@/lib/admin";
 import { countSince, summarizePlans, weeklyCounts } from "@/lib/admin-stats";
 import { money } from "@/lib/money";
 import { PLANS } from "@/lib/plans";
+import { AdminLeads, type LeadRow } from "@/components/AdminLeads";
+import { FOUNDING_SPOTS, spotNumber } from "@/lib/founders";
+import { loadFounderRows, type FounderRow } from "@/lib/founders-server";
 
 export const metadata: Metadata = { title: "Owner dashboard", robots: { index: false, follow: false } };
 
@@ -73,6 +76,13 @@ export default async function AdminPage() {
     );
   }
   const { now, users, businesses, appts, staff, subs, source, stripeError, testMode } = data;
+  let founderRows: FounderRow[] = [];
+  let foundersError: string | null = null;
+  try {
+    founderRows = await loadFounderRows();
+  } catch (e) {
+    foundersError = e instanceof Error ? e.message : String(e);
+  }
   const plans = summarizePlans(subs, now);
 
   // Signups and the path from sign-up to paying.
@@ -105,6 +115,43 @@ export default async function AdminPage() {
   for (const s of staff) if (s.active) team.set(s.business_id, (team.get(s.business_id) ?? 0) + 1);
   const latestSub = new Map<string, (typeof subs)[number]>();
   for (const s of subs) if (!latestSub.has(s.businessId) || s.created > latestSub.get(s.businessId)!.created) latestSub.set(s.businessId, s);
+
+  // Founders and leads: every signup, founders first in the order they claimed.
+  const planLabel = (b: (typeof businesses)[number]) => {
+    const sub = latestSub.get(b.id);
+    const st = STATUS[sub?.status ?? b.subscription_status];
+    if (!st) return "No plan yet";
+    const name = PLANS.find((p) => p.id === (sub?.plan ?? b.plan))?.name ?? b.plan;
+    return `${name} (${st.label}${sub?.cancelling ? ", cancelling" : ""})`;
+  };
+  const founderOf = new Map(founderRows.map((f) => [f.business_id, f]));
+  const founderTimes = founderRows.filter((f) => f.kind === "founder").map((f) => f.claimed_at);
+  const shopOf = new Map(businesses.map((b) => [b.owner_id, b]));
+  const fullDate = (t: number) => fmtDate(t, { month: "short", day: "numeric", year: "numeric" });
+  const order = new Map<string, number>();
+  const leads: LeadRow[] = shopUsers.map((u) => {
+    const b = shopOf.get(u.id);
+    const f = b ? founderOf.get(b.id) : undefined;
+    const claimedAt = f ? Date.parse(f.claimed_at) : 0;
+    // Founders by claim, then the early list, then everyone else newest first.
+    order.set(u.id, f ? (f.kind === "founder" ? 0 : 1e15) + claimedAt : 3e15 - u.created);
+    return {
+      id: u.id,
+      business: b?.business_name ?? "Setup not started",
+      handle: b?.onboarded_at ? b.handle : null,
+      name: b?.pro_name ?? "",
+      email: u.email,
+      phone: b?.phone ?? "",
+      joined: fullDate(u.created),
+      founder: f?.kind ?? null,
+      spot: f?.kind === "founder" ? spotNumber(f.claimed_at, founderTimes) : null,
+      claimed: f ? fullDate(claimedAt) : "",
+      plan: b ? planLabel(b) : "No plan yet",
+    };
+  });
+  leads.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  const foundersTaken = founderTimes.length;
+  const earlyList = founderRows.length - foundersTaken;
 
   return (
     <div className="admin">
@@ -196,6 +243,16 @@ export default async function AdminPage() {
           </section>
         </div>
         <p className="mut sm">Each bar is one week, labelled by the day it starts.</p>
+
+        <h2 className="mt24">Founders and leads</h2>
+        {foundersError ? (
+          <div className="card sm">Founders aren&rsquo;t set up yet. Run supabase-update-9-founders.sql in Supabase, then refresh. ({foundersError})</div>
+        ) : (
+          <p className="mut sm" style={{ margin: "0 0 8px" }}>
+            <b>{foundersTaken} of {FOUNDING_SPOTS}</b> founding spots claimed{earlyList ? `, ${earlyList} on the early list` : ""}. Everyone who signed up is listed, so you can follow up with anyone.
+          </p>
+        )}
+        <AdminLeads rows={leads} />
 
         <h2 className="mt24">Every shop ({businesses.length})</h2>
         <div className="card scroll-x">
