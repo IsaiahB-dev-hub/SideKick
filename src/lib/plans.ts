@@ -15,6 +15,8 @@ export type Plan = {
   note?: string;
   popular?: boolean;
   extraChair?: { monthly: number; yearly: number; included: number };
+  /** Promo codes (like FOUNDER) can't be used on this plan. */
+  noPromoCodes?: boolean;
 };
 
 export const TEXTS_PER_CHAIR = 500;
@@ -59,6 +61,7 @@ export const PLANS: Plan[] = [
     feats: ["Everything in Pro", "Done-for-you ManyChat DM flow setup", "Custom booking domain (book.yourshop.com)", "Priority support"],
     soon: ["Custom booking domain (book.yourshop.com)"],
     note: "Yearly only.",
+    noPromoCodes: true,
   },
 ];
 

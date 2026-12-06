@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PLANS, type PlanId } from "@/lib/plans";
+import { promoAllowed } from "@/lib/promo";
 import { NumberField } from "./NumberField";
 
 /** Pick a plan, monthly or yearly, and chairs for Shop, then go to Stripe Checkout. */
@@ -36,22 +37,32 @@ export function PlanPicker({ action, code = "" }: { action: (f: FormData) => Pro
           <input type="hidden" name="chairs" value={chairs} />
         </>
       )}
-      <label className="f" htmlFor="pp-promo">Promo code <span style={{ fontWeight: 400 }}>(optional)</span></label>
-      <input
-        id="pp-promo"
-        name="promo"
-        defaultValue={code}
-        placeholder="e.g. FOUNDER"
-        autoCapitalize="characters"
-        autoCorrect="off"
-        spellCheck={false}
-        maxLength={40}
-        style={{ textTransform: "uppercase" }}
-      />
+      {promoAllowed(plan) ? (
+        <>
+          <label className="f" htmlFor="pp-promo">Promo code <span style={{ fontWeight: 400 }}>(optional)</span></label>
+          <input
+            id="pp-promo"
+            name="promo"
+            defaultValue={code}
+            placeholder="e.g. FOUNDER"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={40}
+            style={{ textTransform: "uppercase" }}
+          />
+        </>
+      ) : (
+        <p className="sm mut mt8">Promo codes can&rsquo;t be used on {p.name}.</p>
+      )}
       <p className="sm mt8">
         <b>${total}</b> / {period === "yearly" ? "year" : "month"}
         {extra > 0 && <span className="mut"> (includes {extra} extra chair{extra === 1 ? "" : "s"})</span>}
-        <span className="mut"> before any promo code. You&rsquo;ll see the final price on the next page.</span>
+        {promoAllowed(plan) ? (
+          <span className="mut"> before any promo code. You&rsquo;ll see the final price on the next page.</span>
+        ) : (
+          <span className="mut">. You&rsquo;ll see the final price on the next page.</span>
+        )}
       </p>
       <button className="btn block">Continue to payment</button>
     </form>

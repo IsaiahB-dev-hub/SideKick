@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireBusiness, requireOwner } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { PLANS, type PlanId } from "@/lib/plans";
-import { cleanPromoCode } from "@/lib/promo";
+import { cleanPromoCode, NO_PROMO_MESSAGE, promoAllowed } from "@/lib/promo";
 import { connectAccountFor, ensurePrice, stripeReason, isStripeConfigured, onboardingLink, portalConfiguration, stripe, type Period } from "@/lib/stripe";
 
 const NOT_READY = "Billing isn't switched on yet. Add your Stripe keys first (SETUP.md, Stripe section).";
@@ -50,6 +50,12 @@ export async function subscribeAction(form: FormData) {
     if (plan.extraChair && chairs > plan.extraChair.included) {
       items.push({ price: await ensurePrice("extra_chair", period), quantity: chairs - plan.extraChair.included });
     }
+    // Elite takes no promo codes at all: refuse a typed one, and Stripe's page gets no "Add promotion code" link.
+    const promosOk = promoAllowed(plan.id);
+    if (promo && !promosOk) {
+      bad = NO_PROMO_MESSAGE;
+      throw new Error(bad);
+    }
     // A code typed in SideKick is applied up front. With no code, Stripe's page still has an "Add promotion code" link.
     const promotion = promo ? await findPromotionCode(promo) : null;
     if (promo && !promotion) {
@@ -60,7 +66,7 @@ export async function subscribeAction(form: FormData) {
       mode: "subscription",
       ...(customer ? { customer } : { customer_email: user.email ?? undefined }),
       line_items: items,
-      ...(promotion ? { discounts: [{ promotion_code: promotion }] } : { allow_promotion_codes: true }),
+      ...(promotion ? { discounts: [{ promotion_code: promotion }] } : promosOk ? { allow_promotion_codes: true } : {}),
       subscription_data: { metadata: { business_id: b.id, plan: plan.id, ...(promotion ? { promo_code: promo! } : {}) } },
       metadata: { kind: "subscription", business_id: b.id },
       success_url: `${siteUrl()}/app/settings?billing=success&session_id={CHECKOUT_SESSION_ID}`,
