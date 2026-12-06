@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { claimFoundingSpotAction, hideFounderBannerAction, type ClaimResult } from "@/lib/actions/founders";
-import { FOUNDER_PRICE_BY, FOUNDING_SPOTS, type FounderStatus } from "@/lib/founders";
+import { dayLabel, founderOfferShort, FOUNDING_SPOTS, type FounderStatus } from "@/lib/founders";
 
 /**
  * "Claim your founding spot" for shop owners. When the booking page is off,
@@ -13,6 +13,9 @@ export function FounderBanner({ status, locked, opensOn = null }: { status: Foun
   const [state, claim, pending] = useActionState<ClaimResult, FormData>(claimFoundingSpotAction, {});
   const kind = status.kind;
   const full = !kind && status.spotsLeft === 0;
+  const deadline = dayLabel(status.deadline);
+  const pastDeadline = status.pastDeadline;
+  const terms = <Link href="/terms#founders">Founder terms</Link>;
 
   return (
     <div className="card locked founder" role="status">
@@ -21,11 +24,24 @@ export function FounderBanner({ status, locked, opensOn = null }: { status: Foun
       </form>
       {kind === "founder" ? (
         <>
-          <b>You&rsquo;re founding member #{status.spot}.</b> Your founding price is locked in for life. We&rsquo;ll send it to you before {FOUNDER_PRICE_BY}.
+          <b>You&rsquo;re founding member #{status.spot}.</b> Your founding price is {founderOfferShort()} for as long as you stay subscribed.{" "}
+          {opensOn
+            ? <>Plans open {opensOn}, and we&rsquo;ll DM or email your founding code then.</>
+            : status.codeSent
+              ? <>Your founding code was sent by DM or email. Enter it in <Link href="/app/settings#plan">Settings, Plan</Link>. Can&rsquo;t find it? <Link href="/app/help">Message us</Link>.</>
+              : <>Your founding code is on its way by DM or email.</>}{" "}
+          {pastDeadline
+            ? <b>Your start-by date ({deadline}) has passed. Start a plan now to keep your spot.</b>
+            : <>Start a plan by <b>{deadline}</b> to keep your spot, or it goes to the next pro on the early list.</>}{" "}
+          {terms}
         </>
       ) : kind === "waitlist" ? (
         <>
-          <b>You&rsquo;re on the early list.</b> If a founding spot opens up, you&rsquo;ll hear from us first.
+          <b>You&rsquo;re on the early list.</b> If a founding spot opens up, we&rsquo;ll move you up and let you know.
+        </>
+      ) : kind === "released" ? (
+        <>
+          <b>Your founding spot was released</b> because a plan wasn&rsquo;t started by the deadline. You can still pick any plan at the regular price.
         </>
       ) : full ? (
         <>
@@ -37,8 +53,10 @@ export function FounderBanner({ status, locked, opensOn = null }: { status: Foun
         </>
       ) : (
         <>
-          <b>Claim your founding spot.</b> Founding pricing for life, limited to {FOUNDING_SPOTS} pros.{" "}
-          <span className="pill d">{status.spotsLeft} {status.spotsLeft === 1 ? "spot" : "spots"} left</span>
+          <b>Claim your founding spot.</b> {founderOfferShort()} for as long as you stay subscribed, for the first {FOUNDING_SPOTS} pros ready to switch.
+          Start a plan by {deadline} to keep it.{" "}
+          <span className="pill d">{status.spotsLeft} {status.spotsLeft === 1 ? "spot" : "spots"} left</span>{" "}
+          {terms}
           <form action={claim} className="mt8">
             <button className="btn sm" disabled={pending}>{pending ? "Claiming…" : "Claim my spot"}</button>
           </form>

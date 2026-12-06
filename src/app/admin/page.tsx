@@ -8,8 +8,9 @@ import { countSince, summarizePlans, weeklyCounts } from "@/lib/admin-stats";
 import { money } from "@/lib/money";
 import { PLANS } from "@/lib/plans";
 import { AdminLeads, type LeadRow } from "@/components/AdminLeads";
-import { FOUNDING_SPOTS, spotNumber } from "@/lib/founders";
-import { loadFounderRows, type FounderRow } from "@/lib/founders-server";
+import { dayLabel, founderDeadline, founderOfferShort, founderStage, FOUNDING_SPOTS, spotNumber } from "@/lib/founders";
+import { PAID_STATUSES } from "@/lib/access";
+import { founderStatusReady, loadFounderRows, type FounderRow } from "@/lib/founders-server";
 
 export const metadata: Metadata = { title: "Owner dashboard", robots: { index: false, follow: false } };
 
@@ -80,8 +81,10 @@ export default async function AdminPage() {
   const { now, users, businesses, appts, staff, subs, source, stripeError, testMode } = data;
   let founderRows: FounderRow[] = [];
   let foundersError: string | null = null;
+  let statusReady = true;
   try {
     founderRows = await loadFounderRows();
+    statusReady = await founderStatusReady();
   } catch (e) {
     foundersError = e instanceof Error ? e.message : String(e);
   }
@@ -154,8 +157,10 @@ export default async function AdminPage() {
     const b = shopOf.get(u.id);
     const f = b ? founderOf.get(b.id) : undefined;
     const claimedAt = f ? Date.parse(f.claimed_at) : 0;
-    // Founders by claim, then the early list, then everyone else newest first.
-    order.set(u.id, f ? (f.kind === "founder" ? 0 : 1e15) + claimedAt : 3e15 - u.created);
+    // Founders by claim, then the early list, then released spots, then everyone else newest first.
+    order.set(u.id, f ? (f.kind === "founder" ? 0 : f.kind === "waitlist" ? 1e15 : 2e15) + claimedAt : 3e15 - u.created);
+    const sub = b ? latestSub.get(b.id) : undefined;
+    const subscribed = b ? PAID_STATUSES.includes(sub?.status ?? b.subscription_status) : false;
     return {
       id: u.id,
       business: b?.business_name ?? "Setup not started",
@@ -168,11 +173,16 @@ export default async function AdminPage() {
       spot: f?.kind === "founder" ? spotNumber(f.claimed_at, founderTimes) : null,
       claimed: f ? fullDate(claimedAt) : "",
       plan: b ? planLabel(b) : "No plan yet",
+      businessId: b?.id ?? null,
+      stage: f ? founderStage(f, subscribed, now) : null,
+      deadline: f?.kind === "founder" ? dayLabel(founderDeadline(f.claimed_at)) : "",
+      movedUp: Boolean(f?.promoted_at),
+      codeSent: Boolean(f?.code_sent_at),
     };
   });
   leads.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
   const foundersTaken = founderTimes.length;
-  const earlyList = founderRows.length - foundersTaken;
+  const earlyList = founderRows.filter((f) => f.kind === "waitlist").length;
 
   return (
     <div className="admin">
@@ -284,7 +294,11 @@ export default async function AdminPage() {
         ) : (
           <p className="mut sm" style={{ margin: "0 0 8px" }}>
             <b>{foundersTaken} of {FOUNDING_SPOTS}</b> founding spots claimed{earlyList ? `, ${earlyList} on the early list` : ""}. Everyone who signed up is listed, so you can follow up with anyone.
+            {" "}Offer: {founderOfferShort()} for as long as they stay subscribed. Mark &ldquo;Code sent&rdquo; once you DM or email a founder their code. Anyone still unpaid after their start-by date shows in red: release the spot and the first pro on the early list moves up.
           </p>
+        )}
+        {!foundersError && !statusReady && (
+          <div className="card sm mt8">To use &ldquo;Code sent&rdquo; and &ldquo;Release spot&rdquo;, run supabase-update-11-founder-status.sql in Supabase, then refresh.</div>
         )}
         <AdminLeads rows={leads} />
 

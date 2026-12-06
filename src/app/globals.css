@@ -390,3 +390,8 @@ details.member .pill{margin-left:8px}
 .sup .item{padding:12px 0;border-bottom:1px solid var(--line)}
 .sup .item:last-child{border-bottom:0}
 .sup .item.done{opacity:.65}
+/* Founders list on the owner dashboard: unpaid past the start-by date, and the per-founder buttons */
+.adm tr.late td{background:var(--errBg)}
+.adm .fact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.adm .fact form{margin:0}
+.legal h3{font-size:17px;margin:18px 0 6px}
