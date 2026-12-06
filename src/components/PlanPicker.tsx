@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PLANS, type PlanId } from "@/lib/plans";
+import { NumberField } from "./NumberField";
 
 /** Pick a plan, monthly or yearly, and chairs for Shop, then go to Stripe Checkout. */
 export function PlanPicker({ action }: { action: (f: FormData) => Promise<void> }) {
@@ -31,7 +32,8 @@ export function PlanPicker({ action }: { action: (f: FormData) => Promise<void> 
       {p.extraChair && (
         <>
           <label className="f" htmlFor="pp-chairs">Chairs or stations in your shop or salon</label>
-          <input id="pp-chairs" name="chairs" type="number" inputMode="numeric" min={1} max={50} value={chairs} onChange={(e) => setChairs(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} />
+          <NumberField id="pp-chairs" min={1} max={50} value={chairs} onValue={setChairs} />
+          <input type="hidden" name="chairs" value={chairs} />
         </>
       )}
       <p className="sm mt8">
