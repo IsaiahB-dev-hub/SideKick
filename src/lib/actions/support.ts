@@ -47,7 +47,7 @@ export async function sendSupportMessageAction(_prev: SupportResult, form: FormD
   if (isEmailConfigured() && process.env.ADMIN_EMAILS) {
     const to = process.env.ADMIN_EMAILS.split(/[\s,]+/).filter(Boolean);
     const lines = [`${row.name || "A pro"} at ${row.business_name} (${row.email})`, `Topic: ${topicLabel(row.topic)}`, "", row.message];
-    const inbox = `${siteUrl()}/admin#support`;
+    const inbox = `${siteUrl()}/admin/details#support`;
     await Promise.all(
       to.map((addr) =>
         sendEmail(
@@ -78,5 +78,5 @@ export async function setSupportStatusAction(form: FormData) {
     .update({ status, done_at: status === "done" ? new Date().toISOString() : null })
     .eq("id", id);
   if (error) console.error("support: status update failed", error);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }

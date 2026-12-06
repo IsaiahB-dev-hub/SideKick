@@ -1,75 +1,103 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Logo } from "@/components/Logo";
-import { loadAdminData, loadSupportMessages, requireAdmin, type SupportRow } from "@/lib/admin";
+import { AgentAvatar } from "@/components/AgentAvatar";
+import { AgentOrb } from "@/components/AgentOrb";
+import { AgentStudio } from "@/components/AgentStudio";
+import { AdminCosts } from "@/components/AdminCosts";
 import { AdminSupport, type SupportItem } from "@/components/AdminSupport";
-import { SUPPORT_INSTAGRAM, SUPPORT_INSTAGRAM_URL, topicLabel } from "@/lib/support";
-import { countSince, summarizePlans, weeklyCounts } from "@/lib/admin-stats";
+import { loadAdminData, loadCosts, loadMoneyMoves, loadSupportMessages, requireAdmin, type SupportRow } from "@/lib/admin";
+import { countSince, summarizePlans } from "@/lib/admin-stats";
+import {
+  RANGES,
+  buildAgents,
+  changeLabel,
+  greeting,
+  parseRange,
+  summarizeRange,
+  summarizeRevenue,
+  totalSpend,
+  type Agent,
+  type Cost,
+  type RangeMoney,
+} from "@/lib/command-center";
 import { money } from "@/lib/money";
-import { PLANS } from "@/lib/plans";
-import { AdminLeads, type LeadRow } from "@/components/AdminLeads";
-import { dayLabel, founderDeadline, founderOfferShort, founderStage, FOUNDING_SPOTS, spotNumber } from "@/lib/founders";
+import { FOUNDING_SPOTS, founderStage } from "@/lib/founders";
+import { loadFounderRows, type FounderRow } from "@/lib/founders-server";
 import { PAID_STATUSES } from "@/lib/access";
-import { founderStatusReady, loadFounderRows, type FounderRow } from "@/lib/founders-server";
+import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
+import { zonedParts } from "@/lib/time";
+import { SUPPORT_INSTAGRAM, SUPPORT_INSTAGRAM_URL, topicLabel } from "@/lib/support";
 
-export const metadata: Metadata = { title: "Owner dashboard", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Command center", robots: { index: false, follow: false } };
 
 // Dates show in the owner's time zone. Set ADMIN_TIMEZONE in Vercel to change it.
 const TZ = process.env.ADMIN_TIMEZONE || "America/Phoenix";
 const DAY = 86400e3;
 
-function fmtDate(t: number, opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }) {
-  return new Date(t).toLocaleDateString("en-US", { timeZone: TZ, ...opts });
-}
+const TABS = [
+  { id: "command", label: "Command" },
+  { id: "studio", label: "Studio" },
+  { id: "money", label: "Money" },
+  { id: "sales", label: "Sales" },
+  { id: "support", label: "Support" },
+  { id: "ops", label: "Ops" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
 
-function ago(t: number, now: number) {
-  const d = Math.floor((now - t) / DAY);
-  if (d <= 0) {
-    const h = Math.floor((now - t) / 3600e3);
-    return h <= 0 ? "just now" : `${h}h ago`;
-  }
-  if (d === 1) return "yesterday";
-  if (d < 30) return `${d} days ago`;
-  return fmtDate(t, { month: "short", day: "numeric", year: "numeric" });
-}
+const MOOD: Record<Agent["mood"], string> = { good: "All good", busy: "On it", needs: "Needs you" };
 
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
+const dayOf = (t: number) => zonedParts(new Date(t), TZ).day;
+const signed = (c: number) => `${c < 0 ? "−" : ""}${money(Math.abs(c))}`;
 
-const STATUS: Record<string, { label: string; cls: string }> = {
-  active: { label: "Paying", cls: "a" },
-  trialing: { label: "Trial", cls: "" },
-  past_due: { label: "Payment failed", cls: "d" },
-  unpaid: { label: "Unpaid", cls: "d" },
-  canceled: { label: "Cancelled", cls: "" },
-  incomplete: { label: "Checkout not finished", cls: "" },
-  incomplete_expired: { label: "Checkout expired", cls: "" },
-  paused: { label: "Paused", cls: "" },
-};
+function ago(t: number, now: number) {
+  const h = Math.floor((now - t) / 3600e3);
+  if (h < 1) return "just now";
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
+}
 
-function Bars({ data, label }: { data: { start: number; count: number }[]; label: string }) {
-  const max = Math.max(1, ...data.map((d) => d.count));
+function Bars({ data }: { data: RangeMoney["bars"] }) {
+  const max = Math.max(1, ...data.map((d) => d.cents));
+  const every = data.length > 14 ? Math.ceil(data.length / 6) : 1;
   return (
-    <div className="mbars wk8" aria-label={label}>
-      {data.map((d) => (
-        <div key={d.start} className="mbar">
-          <span className="v">{d.count || ""}</span>
-          <span className="b" style={{ height: `${Math.round((d.count / max) * 100)}%` }} />
-          <span className="d">{fmtDate(d.start + DAY)}</span>
+    <div className="cc-bars" style={{ gridTemplateColumns: `repeat(${data.length},1fr)` }} role="img" aria-label="Money in over the range">
+      {data.map((d, i) => (
+        <div key={i} className="cc-bar" title={`${d.label}: ${money(d.cents)}`}>
+          <span className="b" style={{ height: `${Math.max(d.cents > 0 ? 6 : 2, Math.round((Math.max(0, d.cents) / max) * 100))}%` }} />
+          <span className="d">{(data.length - 1 - i) % every === 0 ? d.label : ""}</span>
         </div>
       ))}
     </div>
   );
 }
 
-export default async function AdminPage() {
-  await requireAdmin();
+function Label({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div className="cc-label">
+      <span>{children}</span>
+      <i />
+      {right && <span className="cc-label-r">{right}</span>}
+    </div>
+  );
+}
+
+export default async function CommandCenter({ searchParams }: { searchParams: Promise<{ tab?: string; range?: string }> }) {
+  const me = await requireAdmin();
+  const sp = await searchParams;
+  const tab: Tab = TABS.some((t) => t.id === sp.tab) ? (sp.tab as Tab) : "command";
+  const range = parseRange(sp.range);
+  const href = (t: Tab, r = range) => `/admin?tab=${t}${r === 30 ? "" : `&range=${r}`}`;
+
   let data: Awaited<ReturnType<typeof loadAdminData>>;
   try {
     data = await loadAdminData();
   } catch (e) {
     return (
-      <div className="admin pad">
-        <h1>Owner dashboard</h1>
+      <div className="admin cc pad">
+        <h1 className="cc-title">Command</h1>
         <div className="card mt16">
           <b>Couldn&rsquo;t load the numbers.</b>
           <p className="mut sm">{e instanceof Error ? e.message : String(e)}</p>
@@ -78,24 +106,106 @@ export default async function AdminPage() {
       </div>
     );
   }
-  const { now, users, businesses, appts, staff, subs, source, stripeError, testMode } = data;
-  let founderRows: FounderRow[] = [];
-  let foundersError: string | null = null;
-  let statusReady = true;
-  try {
-    founderRows = await loadFounderRows();
-    statusReady = await founderStatusReady();
-  } catch (e) {
-    foundersError = e instanceof Error ? e.message : String(e);
-  }
-  let supportRows: SupportRow[] = [];
-  let supportError: string | null = null;
-  try {
-    supportRows = await loadSupportMessages();
-  } catch (e) {
-    supportError = e instanceof Error ? e.message : String(e);
-  }
-  const support: SupportItem[] = supportRows.map((m) => ({
+  const { now, users, businesses, appts, staff, subs, source, testMode } = data;
+  const today = dayOf(now);
+  const clock = zonedParts(new Date(now), TZ);
+
+  // Each piece loads on its own, so one missing SQL update doesn't blank the whole page.
+  const [movesR, costsR, supportR, foundersR] = await Promise.allSettled([loadMoneyMoves(now, 2 * range + 1), loadCosts(), loadSupportMessages(), loadFounderRows()]);
+  const moves = movesR.status === "fulfilled" ? movesR.value : null;
+  const stripeErr = movesR.status === "rejected";
+  const revenue = moves ? summarizeRevenue(moves, now, today, dayOf) : null;
+  const rangeMoney = moves ? summarizeRange(moves, now, range, dayOf) : null;
+  const costsReady = costsR.status === "fulfilled";
+  const costs: Cost[] = costsReady ? costsR.value : [];
+  const spend = totalSpend(costs);
+  const spendRange = Math.round((spend * range) / 30);
+  const supportReady = supportR.status === "fulfilled";
+  const support: SupportRow[] = supportReady ? supportR.value : [];
+  const openMsgs = support.filter((m) => m.status === "open");
+  const foundersReady = foundersR.status === "fulfilled";
+  const founders: FounderRow[] = foundersReady ? foundersR.value : [];
+
+  const plans = summarizePlans(subs, now);
+
+  // People: barbers who joined someone's shop aren't separate signups.
+  const barberIds = new Set(staff.filter((s) => s.role === "barber" && s.user_id).map((s) => s.user_id));
+  const shopUsers = users.filter((u) => !barberIds.has(u.id));
+  const signupTimes = shopUsers.map((u) => u.created);
+  const signupsToday = signupTimes.filter((t) => dayOf(t) === today).length;
+  const signups7d = countSince(signupTimes, now, 7);
+  const signupsPrev7d = countSince(signupTimes, now, 14) - signups7d;
+  const signupsRange = countSince(signupTimes, now, range);
+  const signupsPrevRange = countSince(signupTimes, now, 2 * range) - signupsRange;
+  const shopOf = new Map(businesses.map((b) => [b.owner_id, b]));
+  const finished = businesses.filter((b) => b.onboarded_at);
+  const stuck = shopUsers.filter((u) => u.created < now - 2 * DAY && !shopOf.get(u.id)?.onboarded_at);
+  const newPaidRange = subs.filter((s) => (s.status === "active" || s.status === "past_due") && s.created >= now - range * DAY).length;
+
+  // Founders.
+  const latestStatus = new Map<string, string>();
+  for (const s of [...subs].sort((a, b) => a.created - b.created)) latestStatus.set(s.businessId, s.status);
+  const subscribed = (id: string) => PAID_STATUSES.includes(latestStatus.get(id) ?? businesses.find((b) => b.id === id)?.subscription_status ?? "");
+  const stages = founders.map((f) => founderStage(f, subscribed(f.business_id), now));
+  const foundersTaken = founders.filter((f) => f.kind === "founder").length;
+  const foundersPaid = stages.filter((s) => s === "subscribed").length;
+  const codesToSend = stages.filter((s) => s === "claimed").length;
+
+  // Bookings and deposits.
+  const real = appts.filter((a) => a.status !== "cancelled");
+  const bookingsToday = real.filter((a) => dayOf(Date.parse(a.starts_at)) === today).length;
+  const bookings7d = countSince(real.map((a) => Date.parse(a.created_at)), now, 7);
+  const bookingsRange = countSince(real.map((a) => Date.parse(a.created_at)), now, range);
+  const paidDeposits = appts.filter((a) => a.deposit_status === "paid" || a.deposit_status === "kept");
+  const depositsToday = paidDeposits.filter((a) => dayOf(Date.parse(a.created_at)) === today).reduce((t, a) => t + a.deposit_cents, 0);
+  const depositsRange = paidDeposits.filter((a) => Date.parse(a.created_at) > now - range * DAY).reduce((t, a) => t + a.deposit_cents, 0);
+  const noPayments = finished.filter((b) => b.stripe_payments_status === "none");
+
+  const openAt = plansOpenAt();
+  const agents = buildAgents({
+    now,
+    plansOpenAt: openAt,
+    testMode,
+    revenue,
+    mrrCents: plans.mrrCents,
+    paying: plans.payingCount,
+    newPaid7d: plans.newPaid7d,
+    cancelled30d: source === "stripe" ? plans.cancelled30d : null,
+    cancelling: source === "stripe" ? plans.cancelling : null,
+    pastDue: plans.pastDue,
+    signupsToday,
+    signups7d,
+    signupsPrev7d,
+    totalSignups: shopUsers.length,
+    finishedSetup: finished.length,
+    stuckInSetup: stuck.length,
+    foundersReady,
+    foundersTaken,
+    foundingSpots: FOUNDING_SPOTS,
+    earlyList: founders.filter((f) => f.kind === "waitlist").length,
+    codesToSend,
+    foundersPastDeadline: stages.filter((s) => s === "expired").length,
+    supportReady,
+    openSupport: openMsgs.length,
+    oldestOpenHours: openMsgs.length ? Math.floor((now - Math.min(...openMsgs.map((m) => Date.parse(m.created_at)))) / 3600e3) : 0,
+    costsReady,
+    spendCents: spend,
+    costsAtZero: costs.filter((c) => !c.monthly_cents).length,
+    bookingsToday,
+    bookings7d,
+    depositsTodayCents: depositsToday,
+    shopsWithoutPayments: noPayments.length,
+    liveShops: finished.length,
+  });
+  const todos = agents.flatMap((a) => a.todos.map((t) => ({ t, a })));
+  const needing = agents.filter((a) => a.mood === "needs").length;
+  const profitRange = rangeMoney ? rangeMoney.totalCents - rangeMoney.feesCents - spendRange : null;
+  const myName = (shopOf.get(me.id)?.pro_name ?? "").split(" ")[0];
+  const stamp = new Date(now).toLocaleString("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const launchDays = Math.ceil((openAt - now) / DAY);
+  const rangeWord = `last ${range} days`;
+
+  const supportItems: SupportItem[] = support.map((m) => ({
     id: m.id,
     from: m.name || "A pro",
     business: m.business_name || "Unknown business",
@@ -106,158 +216,202 @@ export default async function AdminPage() {
     status: m.status,
     when: ago(Date.parse(m.created_at), now),
   }));
-  const openSupport = support.filter((m) => m.status === "open").length;
-  const plans = summarizePlans(subs, now);
 
-  // Signups and the path from sign-up to paying.
-  // Barbers who joined someone's shop aren't separate signups.
-  const barberIds = new Set(staff.filter((s) => s.role === "barber" && s.user_id).map((s) => s.user_id));
-  const shopUsers = users.filter((u) => !barberIds.has(u.id));
-  const finished = businesses.filter((b) => b.onboarded_at);
-  const booked = new Set(appts.map((a) => a.business_id));
-  const finishedWithBooking = finished.filter((b) => booked.has(b.id)).length;
-
-  // Bookings and deposits across every shop.
-  const real = appts.filter((a) => a.status !== "cancelled");
-  const bookingTimes = real.map((a) => Date.parse(a.created_at));
-  const online = real.filter((a) => a.source !== "pro").length;
-  const depositCents = appts.filter((a) => a.deposit_status === "paid" || a.deposit_status === "kept").reduce((t, a) => t + a.deposit_cents, 0);
-  const depositCount = appts.filter((a) => a.deposit_status === "paid" || a.deposit_status === "kept").length;
-  const noShows = appts.filter((a) => a.status === "no_show").length;
-
-  // Per shop.
-  const emailOf = new Map(users.map((u) => [u.id, u.email]));
-  const perShop = new Map<string, { n: number; last: number }>();
-  for (const a of appts) {
-    const t = Date.parse(a.created_at);
-    const cur = perShop.get(a.business_id) ?? { n: 0, last: 0 };
-    if (a.status !== "cancelled") cur.n++;
-    cur.last = Math.max(cur.last, t);
-    perShop.set(a.business_id, cur);
-  }
-  const team = new Map<string, number>();
-  for (const s of staff) if (s.active) team.set(s.business_id, (team.get(s.business_id) ?? 0) + 1);
-  const latestSub = new Map<string, (typeof subs)[number]>();
-  for (const s of subs) if (!latestSub.has(s.businessId) || s.created > latestSub.get(s.businessId)!.created) latestSub.set(s.businessId, s);
-
-  // Founders and leads: every signup, founders first in the order they claimed.
-  const planLabel = (b: (typeof businesses)[number]) => {
-    const sub = latestSub.get(b.id);
-    const st = STATUS[sub?.status ?? b.subscription_status];
-    if (!st) return "No plan yet";
-    const name = PLANS.find((p) => p.id === (sub?.plan ?? b.plan))?.name ?? b.plan;
-    return `${name} (${st.label}${sub?.cancelling ? ", cancelling" : ""})`;
-  };
-  const founderOf = new Map(founderRows.map((f) => [f.business_id, f]));
-  const founderTimes = founderRows.filter((f) => f.kind === "founder").map((f) => f.claimed_at);
-  const shopOf = new Map(businesses.map((b) => [b.owner_id, b]));
-  const fullDate = (t: number) => fmtDate(t, { month: "short", day: "numeric", year: "numeric" });
-  const order = new Map<string, number>();
-  const leads: LeadRow[] = shopUsers.map((u) => {
-    const b = shopOf.get(u.id);
-    const f = b ? founderOf.get(b.id) : undefined;
-    const claimedAt = f ? Date.parse(f.claimed_at) : 0;
-    // Founders by claim, then the early list, then released spots, then everyone else newest first.
-    order.set(u.id, f ? (f.kind === "founder" ? 0 : f.kind === "waitlist" ? 1e15 : 2e15) + claimedAt : 3e15 - u.created);
-    const sub = b ? latestSub.get(b.id) : undefined;
-    const subscribed = b ? PAID_STATUSES.includes(sub?.status ?? b.subscription_status) : false;
-    return {
-      id: u.id,
-      business: b?.business_name ?? "Setup not started",
-      handle: b?.onboarded_at ? b.handle : null,
-      name: b?.pro_name ?? "",
-      email: u.email,
-      phone: b?.phone ?? "",
-      joined: fullDate(u.created),
-      founder: f?.kind ?? null,
-      spot: f?.kind === "founder" ? spotNumber(f.claimed_at, founderTimes) : null,
-      claimed: f ? fullDate(claimedAt) : "",
-      plan: b ? planLabel(b) : "No plan yet",
-      businessId: b?.id ?? null,
-      stage: f ? founderStage(f, subscribed, now) : null,
-      deadline: f?.kind === "founder" ? dayLabel(founderDeadline(f.claimed_at)) : "",
-      movedUp: Boolean(f?.promoted_at),
-      codeSent: Boolean(f?.code_sent_at),
-    };
-  });
-  leads.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
-  const foundersTaken = founderTimes.length;
-  const earlyList = founderRows.filter((f) => f.kind === "waitlist").length;
+  const rangePicker = (
+    <div className="cc-range" role="group" aria-label="Time range">
+      {RANGES.map((r) => (
+        <Link key={r} href={href(tab, r)} className={r === range ? "on" : ""} aria-current={r === range ? "true" : undefined} scroll={false}>
+          Last {r} days
+        </Link>
+      ))}
+    </div>
+  );
 
   return (
-    <div className="admin">
-      <header className="top">
+    <div className="admin cc">
+      <header className="top cc-top">
         <Logo href="/app" />
         <span className="sp" />
-        <a className="btn ghost sm" href={SUPPORT_INSTAGRAM_URL} target="_blank" rel="noreferrer">@{SUPPORT_INSTAGRAM}</a>
-        <span className="mut sm">Only you can see this page</span>
+        {testMode && source === "stripe" && <span className="pill cc-test">Test mode</span>}
+        <Link className="btn ghost sm" href="/admin/details">All details</Link>
       </header>
+
+      <div className="cc-head">
+        <h1 className="cc-title">{TABS.find((t) => t.id === tab)!.label}</h1>
+        <nav className="cc-tabs" aria-label="Command center sections">
+          {TABS.map((t) => (
+            <Link key={t.id} href={href(t.id)} className={t.id === tab ? "on" : ""} aria-current={t.id === tab ? "page" : undefined} scroll={false}>
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
       <main className="pad">
-        <div className="row">
-          <h1>Owner dashboard</h1>
-          {source === "stripe" && testMode && <span className="pill">Stripe test mode</span>}
-        </div>
-        <p className="mut sm" style={{ margin: "6px 0 0" }}>
-          Updated {new Date(now).toLocaleString("en-US", { timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Refresh the page for the latest numbers.
-        </p>
-        {stripeError && <div className="card mt8 sm">Stripe didn&rsquo;t answer ({stripeError}), so plan numbers below come from the database.</div>}
-
-        <div className="mstats k4 mt16">
-          <div className="card"><div className="mut sm">Monthly revenue (MRR)</div><b className="mint">{money(plans.mrrCents)}</b><div className="mut sm">{money(plans.mrrCents * 12)} a year</div></div>
-          <div className="card"><div className="mut sm">Paying members</div><b>{plans.payingCount}</b><div className="mut sm">+{plans.newPaid7d} this week</div></div>
-          <div className="card"><div className="mut sm">Signups</div><b>{shopUsers.length}</b><div className="mut sm">+{countSince(shopUsers.map((u) => u.created), now, 7)} this week</div></div>
-          <div className="card"><div className="mut sm">Bookings, all shops</div><b>{real.length}</b><div className="mut sm">+{countSince(bookingTimes, now, 7)} this week</div></div>
-        </div>
-
-        <h2 className="mt24" id="support">Support inbox{openSupport ? ` (${openSupport} open)` : ""}</h2>
-        {supportError ? (
-          <div className="card sm">The support inbox isn&rsquo;t set up yet. Run supabase-update-10-support.sql in Supabase, then refresh. ({supportError})</div>
-        ) : (
+        {tab === "command" && (
           <>
-            <p className="mut sm" style={{ margin: "0 0 8px" }}>
-              Messages pros send from Help &amp; support in the app. Tap their email to reply. Instagram DMs go to <a href={SUPPORT_INSTAGRAM_URL} target="_blank" rel="noreferrer">@{SUPPORT_INSTAGRAM}</a>.
+            <p className="cc-kicker">
+              {greeting(Math.floor(clock.minutes / 60))}
+              {myName ? `, ${myName}` : ""} · {stamp}
             </p>
-            <AdminSupport items={support} />
+            {rangePicker}
+
+            <Link href={href("studio")} className={`cc-outbox${todos.length ? " hot" : ""}`}>
+              <span className="cc-tag big">Needs you</span>
+              <span>{todos.length ? `${todos.length} ${todos.length === 1 ? "thing" : "things"} today` : "nothing waiting"}{launchDays > 0 ? ` · plans open ${plansOpenLabel(openAt)}` : ""}</span>
+            </Link>
+
+            {(stripeErr || !moves) && (
+              <div className="card mt8 sm">{stripeErr ? "Stripe didn't answer, so revenue is missing. Refresh in a minute." : "Stripe isn't connected here, so revenue is missing."}</div>
+            )}
+
+            <Label>Overview</Label>
+            <div className="cc-panel">
+              <AgentOrb label={`${agents.length} agents online · ${needing ? `${needing} need${needing === 1 ? "s" : ""} you` : "all clear"}`} />
+            </div>
+
+            <Label right={rangeWord}>Your numbers</Label>
+            <div className="cc-kpis">
+              <div className="cc-kpi">
+                <span className="cc-k">Money in</span>
+                <b>{rangeMoney ? money(rangeMoney.totalCents) : "–"}</b>
+                <span className="cc-d">{rangeMoney ? <>prev: {money(rangeMoney.prevTotalCents)} <em className={rangeMoney.totalCents >= rangeMoney.prevTotalCents ? "cc-up" : "cc-down"}>{changeLabel(rangeMoney.totalCents, rangeMoney.prevTotalCents)}</em></> : "needs Stripe"}</span>
+              </div>
+              <div className="cc-kpi">
+                <span className="cc-k">MRR</span>
+                <b className="mint">{money(plans.mrrCents)}</b>
+                <span className="cc-d">{plans.payingCount} paying · +{newPaidRange}</span>
+              </div>
+              <div className="cc-kpi">
+                <span className="cc-k">Profit</span>
+                <b className={profitRange === null ? "" : profitRange >= 0 ? "mint" : "neg"}>{profitRange === null ? "–" : signed(profitRange)}</b>
+                <span className="cc-d">in − fees − {money(spendRange)} spend</span>
+              </div>
+              <div className="cc-kpi">
+                <span className="cc-k">Signups</span>
+                <b>{signupsRange}</b>
+                <span className="cc-d">prev: {signupsPrevRange} <em className={signupsRange >= signupsPrevRange ? "cc-up" : "cc-down"}>{changeLabel(signupsRange, signupsPrevRange)}</em></span>
+              </div>
+              <div className="cc-kpi">
+                <span className="cc-k">Open support</span>
+                <b className={openMsgs.length ? "warn" : ""}>{supportReady ? openMsgs.length : "–"}</b>
+                <span className="cc-d">{openMsgs.length ? "waiting on you" : "inbox zero"}</span>
+              </div>
+              <div className="cc-kpi">
+                <span className="cc-k">Bookings</span>
+                <b>{bookingsRange}</b>
+                <span className="cc-d">{bookingsToday} on calendars today</span>
+              </div>
+            </div>
+
+            {todos.length > 0 && (
+              <>
+                <Label>Needs you today</Label>
+                <ul className="cc-panel cc-todos">
+                  {todos.map(({ t, a }) => (
+                    <li key={`${a.id}-${t}`}>
+                      <span className={`cc-dot a-${a.id}`} aria-hidden="true" />
+                      <span>{t}</span>
+                      <span className="cc-who">{a.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            <Label right={<Link href={href("studio")}>Studio →</Link>}>Agents</Label>
+            <div className="cc-agents">
+              {agents.map((a) => (
+                <article key={a.id} className={`cc-agent a-${a.id} m-${a.mood}`}>
+                  <div className="cc-agent-top">
+                    <AgentAvatar id={a.id} mood={a.mood} size={44} />
+                    <div>
+                      <b className="cc-name">{a.name}</b>
+                      <div className="cc-role">{a.role}</div>
+                    </div>
+                    <span className="sp" />
+                    <span className={`cc-mood m-${a.mood}`}>{MOOD[a.mood]}</span>
+                  </div>
+                  <p className="cc-say">{a.headline}</p>
+                  {a.action && <a className="cc-act" href={a.action.href}>{a.action.label} →</a>}
+                </article>
+              ))}
+            </div>
           </>
         )}
 
-        <div className="cols mt24">
-          <section>
-            <h2>Members by plan</h2>
-            <div className="card">
-              <table className="cmp adm">
-                <thead><tr><th>Plan</th><th>Paying</th><th>MRR</th></tr></thead>
-                <tbody>
-                  {plans.byPlan.map((p) => (
-                    <tr key={p.id}><td>{p.name}</td><td>{p.count}</td><td>{money(p.mrrCents)}</td></tr>
-                  ))}
-                  <tr><td><b>Total</b></td><td><b>{plans.payingCount}</b></td><td><b>{money(plans.mrrCents)}</b></td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div className="card mt8">
-              <div className="kv"><span>New paying, last 30 days</span><b>{plans.newPaid30d}</b></div>
-              <div className="kv"><span>Cancelled, last 30 days</span><b>{source === "stripe" ? plans.cancelled30d : "–"}</b></div>
-              <div className="kv"><span>Set to cancel at period end</span><b>{source === "stripe" ? plans.cancelling : "–"}</b></div>
-              <div className="kv"><span>Payment failed (past due)</span><b>{plans.pastDue}</b></div>
-              <div className="kv"><span>On a free trial now</span><b>{plans.trialing}</b></div>
-              <div className="kv"><span>Trial to paid</span><b>{plans.trialsOver ? `${plans.trialsConverted} of ${plans.trialsOver} (${pct(plans.trialsConverted, plans.trialsOver)})` : "No trials yet"}</b></div>
-            </div>
-            <p className="mut sm">
-              {source === "stripe"
-                ? "Plan numbers come straight from Stripe, at list price before any promo codes. Yearly plans count as a twelfth each month."
-                : "Stripe isn't connected here, so plan numbers come from each shop's current plan. Cancellation history needs Stripe."}
-            </p>
-          </section>
+        {tab === "studio" && (
+          <>
+            <p className="cc-kicker">Your team at work · tap an agent</p>
+            <AgentStudio agents={agents} />
+            <p className="cc-note">Agents read your numbers each time you open this page and report in plain words. They don&rsquo;t send anything on their own.</p>
+          </>
+        )}
 
-          <section>
-            <h2>From sign-up to paying</h2>
-            <div className="card">
+        {tab === "money" && (
+          <>
+            {rangePicker}
+            <Label right={rangeWord}>Revenue</Label>
+            <div className="cc-panel">
+              {rangeMoney ? (
+                <>
+                  <div className="cc-big">
+                    <b>{money(rangeMoney.totalCents)}</b>
+                    <span>prev: {money(rangeMoney.prevTotalCents)} <em className={rangeMoney.totalCents >= rangeMoney.prevTotalCents ? "cc-up" : "cc-down"}>{changeLabel(rangeMoney.totalCents, rangeMoney.prevTotalCents)}</em></span>
+                  </div>
+                  <Bars data={rangeMoney.bars} />
+                  <div className="kv"><span>Today</span><b>{revenue ? money(revenue.todayCents) : "–"}</b></div>
+                  <div className="kv"><span>Stripe fees</span><b>{money(rangeMoney.feesCents)}</b></div>
+                  <div className="kv"><span>Refunds</span><b>{money(rangeMoney.refundsCents)}</b></div>
+                  <div className="kv"><span>Spend ({range} days)</span><b>{money(spendRange)}</b></div>
+                  <div className="kv"><span className="cc-ink">Profit</span><b className={profitRange !== null && profitRange >= 0 ? "mint" : "neg"}>{profitRange === null ? "–" : signed(profitRange)}</b></div>
+                </>
+              ) : (
+                <p className="mut sm">Revenue shows once Stripe answers.</p>
+              )}
+            </div>
+            <p className="cc-note">Plan payments to SideKick, after refunds and before Stripe fees.{testMode ? " Stripe is in test mode, so these are test payments." : ""}</p>
+
+            <Label>MRR</Label>
+            <div className="cc-panel">
+              <div className="cc-big"><b className="mint">{money(plans.mrrCents)}</b><span>{money(plans.mrrCents * 12)} a year · {plans.payingCount} paying</span></div>
+              {plans.byPlan.map((p) => (
+                <div key={p.id} className="kv"><span>{p.name} · {p.count}</span><b>{money(p.mrrCents)}</b></div>
+              ))}
+              <div className="kv"><span>Cancelled, 30 days (churn)</span><b>{source === "stripe" ? `${plans.cancelled30d}${plans.payingCount + plans.cancelled30d ? ` · ${pct(plans.cancelled30d, plans.payingCount + plans.cancelled30d)}` : ""}` : "–"}</b></div>
+              <div className="kv"><span>Set to cancel</span><b>{source === "stripe" ? plans.cancelling : "–"}</b></div>
+              <div className="kv"><span>Failed payments</span><b>{plans.pastDue}</b></div>
+            </div>
+
+            <div id="spend" />
+            <Label right={costsReady ? `${money(spend)} / month` : undefined}>Spend</Label>
+            {costsReady ? (
+              <div className="cc-panel">
+                <p className="cc-note" style={{ marginTop: 0 }}>What running SideKick costs each month. Tap a line to change it.</p>
+                <AdminCosts costs={costs} />
+                <div className="kv mt8"><span className="cc-ink">Total per month</span><b>{money(spend)}</b></div>
+              </div>
+            ) : (
+              <div className="cc-panel sm">To track spend, paste supabase-update-13-costs.sql into the Supabase SQL Editor and press Run, then refresh.</div>
+            )}
+          </>
+        )}
+
+        {tab === "sales" && (
+          <>
+            {rangePicker}
+            <Label right={rangeWord}>Sales</Label>
+            <div className="cc-kpis">
+              <div className="cc-kpi"><span className="cc-k">Signups</span><b>{signupsRange}</b><span className="cc-d">prev: {signupsPrevRange} <em className={signupsRange >= signupsPrevRange ? "cc-up" : "cc-down"}>{changeLabel(signupsRange, signupsPrevRange)}</em></span></div>
+              <div className="cc-kpi"><span className="cc-k">New paying</span><b>{newPaidRange}</b><span className="cc-d">{plans.payingCount} paying now</span></div>
+            </div>
+            <Label>Funnel · all time</Label>
+            <div className="cc-panel">
               {[
-                { k: "Made an account", n: shopUsers.length },
+                { k: "Signed up", n: shopUsers.length },
                 { k: "Finished setup", n: finished.length },
-                { k: "Got a booking", n: finishedWithBooking },
-                { k: "Paying for a plan", n: plans.payingCount },
+                { k: "Claimed a founding spot", n: foundersTaken },
+                { k: "Paying", n: plans.payingCount },
               ].map((s, i, arr) => (
                 <div key={s.k} className="funnel">
                   <div className="row"><span>{s.k}</span><span className="sp" /><b>{s.n}</b>{i > 0 && <span className="mut sm">{pct(s.n, arr[0].n)}</span>}</div>
@@ -265,77 +419,79 @@ export default async function AdminPage() {
                 </div>
               ))}
             </div>
-            <h2 className="mt24">Bookings and deposits</h2>
-            <div className="card">
-              <div className="kv"><span>Bookings (not counting cancelled)</span><b>{real.length}</b></div>
-              <div className="kv"><span>Booked online by clients</span><b>{online} ({pct(online, real.length)})</b></div>
-              <div className="kv"><span>Deposits collected for pros</span><b>{money(depositCents)} ({depositCount})</b></div>
-              <div className="kv"><span>No-shows</span><b>{noShows}</b></div>
-              <div className="kv"><span>Team members who joined a shop</span><b>{staff.filter((s) => s.active && s.role === "barber").length}</b></div>
+            <Label right={`${FOUNDING_SPOTS} spots`}>Founders</Label>
+            <div className="cc-panel">
+              {foundersReady ? (
+                <>
+                  <div className="cc-meter"><span style={{ width: `${Math.min(100, Math.round((foundersTaken / FOUNDING_SPOTS) * 100))}%` }} /></div>
+                  <div className="kv"><span>Claimed</span><b>{foundersTaken} of {FOUNDING_SPOTS}</b></div>
+                  <div className="kv"><span>Now paying</span><b>{foundersPaid}</b></div>
+                  <div className="kv"><span>Code not sent yet</span><b>{codesToSend}</b></div>
+                  <div className="kv"><span>Early list</span><b>{founders.filter((f) => f.kind === "waitlist").length}</b></div>
+                </>
+              ) : (
+                <p className="mut sm">Run supabase-update-9-founders.sql to turn on founding spots.</p>
+              )}
+              <Link className="cc-act" href="/admin/details#leads">Every lead and founder →</Link>
             </div>
-          </section>
-        </div>
-
-        <div className="cols mt24">
-          <section>
-            <h2>Signups per week</h2>
-            <div className="card"><Bars data={weeklyCounts(shopUsers.map((u) => u.created), now)} label="Signups per week, last 8 weeks" /></div>
-          </section>
-          <section>
-            <h2>Bookings per week</h2>
-            <div className="card"><Bars data={weeklyCounts(bookingTimes, now)} label="Bookings made per week, last 8 weeks" /></div>
-          </section>
-        </div>
-        <p className="mut sm">Each bar is one week, labelled by the day it starts.</p>
-
-        <h2 className="mt24">Founders and leads</h2>
-        {foundersError ? (
-          <div className="card sm">Founders aren&rsquo;t set up yet. Run supabase-update-9-founders.sql in Supabase, then refresh. ({foundersError})</div>
-        ) : (
-          <p className="mut sm" style={{ margin: "0 0 8px" }}>
-            <b>{foundersTaken} of {FOUNDING_SPOTS}</b> founding spots claimed{earlyList ? `, ${earlyList} on the early list` : ""}. Everyone who signed up is listed, so you can follow up with anyone.
-            {" "}Offer: {founderOfferShort()} for as long as they stay subscribed. Mark &ldquo;Code sent&rdquo; once you DM or email a founder their code. Anyone still unpaid after their start-by date shows in red: release the spot and the first pro on the early list moves up.
-          </p>
+            {stuck.length > 0 && (
+              <>
+                <Label right={`${stuck.length}`}>Started setup, then stopped</Label>
+                <ul className="cc-panel cc-list">
+                  {stuck.slice(0, 8).map((u) => (
+                    <li key={u.id}><span>{shopOf.get(u.id)?.business_name || "Setup not started"}</span><a href={`mailto:${u.email}`}>{u.email}</a></li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </>
         )}
-        {!foundersError && !statusReady && (
-          <div className="card sm mt8">To use &ldquo;Code sent&rdquo; and &ldquo;Release spot&rdquo;, run supabase-update-11-founder-status.sql in Supabase, then refresh.</div>
-        )}
-        <AdminLeads rows={leads} />
 
-        <h2 className="mt24">Every shop ({businesses.length})</h2>
-        <div className="card scroll-x">
-          <table className="cmp adm shops">
-            <thead>
-              <tr><th>Shop</th><th>Plan</th><th>Team</th><th>Bookings</th><th>Last booking</th><th>Joined</th><th>Deposits</th></tr>
-            </thead>
-            <tbody>
-              {businesses.map((b) => {
-                const sub = latestSub.get(b.id);
-                const st = STATUS[sub?.status ?? b.subscription_status];
-                const planName = PLANS.find((p) => p.id === (sub?.plan ?? b.plan))?.name ?? b.plan;
-                const act = perShop.get(b.id);
-                return (
-                  <tr key={b.id}>
-                    <td>
-                      <Link href={`/${b.handle}`} target="_blank">{b.business_name}</Link>
-                      <div className="mut sm">{b.pro_name}{b.city ? ` · ${b.city}` : ""}</div>
-                      <div className="mut sm">{emailOf.get(b.owner_id) ?? ""}</div>
-                    </td>
-                    <td>
-                      {st ? <>{planName} {b.plan === "shop" && b.chairs > 1 ? `(${b.chairs} chairs)` : ""}<div><span className={`pill ${st.cls}`}>{st.label}</span>{sub?.cancelling && <span className="pill d"> Cancelling</span>}</div></> : <span className="mut">No plan yet</span>}
-                    </td>
-                    <td>{team.get(b.id) ?? 1}</td>
-                    <td>{act?.n ?? 0}</td>
-                    <td>{act ? ago(act.last, now) : <span className="mut">None yet</span>}</td>
-                    <td>{fmtDate(Date.parse(b.created_at), { month: "short", day: "numeric", year: "numeric" })}{!b.onboarded_at && <div className="mut sm">Setup not finished</div>}</td>
-                    <td>{b.stripe_payments_status === "active" ? <span className="pill a">Ready</span> : b.stripe_payments_status === "none" ? <span className="mut">Not set up</span> : <span className="pill">{b.stripe_payments_status === "pending" ? "In progress" : "Needs info"}</span>}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        {users.length > shopUsers.length && <p className="mut sm">{users.length - shopUsers.length} more accounts belong to team members who joined someone&rsquo;s shop, so they aren&rsquo;t counted as signups.</p>}
+        {tab === "support" && (
+          <>
+            <Label right={`${openMsgs.length} open`}>Support inbox</Label>
+            {supportReady ? (
+              <>
+                <p className="cc-note" style={{ marginTop: 0 }}>Messages pros send from Help &amp; support in the app. Tap their email to reply. Instagram DMs go to <a href={SUPPORT_INSTAGRAM_URL} target="_blank" rel="noreferrer">@{SUPPORT_INSTAGRAM}</a>.</p>
+                <AdminSupport items={supportItems} />
+              </>
+            ) : (
+              <div className="cc-panel sm">The support inbox isn&rsquo;t set up yet. Run supabase-update-10-support.sql in Supabase, then refresh.</div>
+            )}
+          </>
+        )}
+
+        {tab === "ops" && (
+          <>
+            {rangePicker}
+            <Label>Today</Label>
+            <div className="cc-kpis">
+              <div className="cc-kpi"><span className="cc-k">On calendars</span><b>{bookingsToday}</b><span className="cc-d">appointments today</span></div>
+              <div className="cc-kpi"><span className="cc-k">Deposits for pros</span><b>{money(depositsToday)}</b><span className="cc-d">{money(depositsRange)} in {range} days</span></div>
+            </div>
+            <Label right={rangeWord}>Admin</Label>
+            <div className="cc-panel">
+              <div className="kv"><span>Pros signed up</span><b>{shopUsers.length}</b></div>
+              <div className="kv"><span>Shops set up</span><b>{finished.length}</b></div>
+              <div className="kv"><span>Team members in shops</span><b>{staff.filter((s) => s.active && s.role === "barber").length}</b></div>
+              <div className="kv"><span>Bookings made</span><b>{bookingsRange}</b></div>
+              <div className="kv"><span>Shops without card payments</span><b>{noPayments.length}</b></div>
+            </div>
+            {noPayments.length > 0 && (
+              <>
+                <Label>Card payments not on</Label>
+                <ul className="cc-panel cc-list">
+                  {noPayments.slice(0, 10).map((b) => (
+                    <li key={b.id}><Link href={`/${b.handle}`} target="_blank">{b.business_name}</Link><span>{b.pro_name}</span></li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <Link className="cc-act" href="/admin/details#shops">Every shop →</Link>
+          </>
+        )}
+
+        <p className="cc-note mt24">Updated {stamp}. Refresh for the latest. Only emails in ADMIN_EMAILS can see this page.</p>
       </main>
     </div>
   );

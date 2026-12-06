@@ -52,7 +52,7 @@ export async function markFounderCodeSentAction(_prev: AdminFounderResult, form:
     console.error("founders: mark code sent failed", error);
     return { error: /code_sent_at/.test(error.message) ? NEEDS_UPDATE : "Couldn't save that. Try again." };
   }
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return {};
 }
 
@@ -67,7 +67,7 @@ export async function releaseFoundingSpotAction(_prev: AdminFounderResult, form:
     console.error("founders: release failed", error);
     return { error: /release_founding_spot|function/.test(error.message) ? NEEDS_UPDATE : "Couldn't release that spot. Try again." };
   }
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   if (!data) return { note: "Spot released. Nobody was on the early list, so it's open for the next pro who claims it." };
   const { data: b } = await db.from("businesses").select("business_name").eq("id", data as string).maybeSingle();
   const name = (b as { business_name?: string } | null)?.business_name ?? "The next pro";

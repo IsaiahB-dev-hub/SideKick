@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { getSession } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isStripeConfigured, stripe } from "@/lib/stripe";
+import type { Cost, MoneyMove } from "@/lib/command-center";
 import { isAdminEmail, monthlyCents, planMonthlyCents, type PlanSub } from "@/lib/admin-stats";
 import type { PlanId } from "@/lib/plans";
 
@@ -47,7 +48,7 @@ export type AdminBusiness = {
   created_at: string;
 };
 
-export type AdminAppt = { business_id: string; status: string; source: string; deposit_cents: number; deposit_status: string | null; created_at: string };
+export type AdminAppt = { business_id: string; status: string; source: string; deposit_cents: number; deposit_status: string | null; created_at: string; starts_at: string };
 
 export async function loadAdminData() {
   const db = createAdminClient();
@@ -70,7 +71,7 @@ export async function loadAdminData() {
     db,
   );
   const appts = await all<AdminAppt>(
-    (d) => d.from("appointments").select("business_id, status, source, deposit_cents, deposit_status, created_at").neq("status", "pending").order("created_at"),
+    (d) => d.from("appointments").select("business_id, status, source, deposit_cents, deposit_status, created_at, starts_at").neq("status", "pending").order("created_at"),
     db,
   );
   const staff = await all<{ business_id: string; active: boolean; user_id: string | null; role: string }>((d) => d.from("staff").select("business_id, active, user_id, role").order("id"), db);
@@ -158,4 +159,27 @@ export async function loadSupportMessages() {
     createAdminClient(),
     5000,
   );
+}
+
+/**
+ * Money in and out of SideKick's own Stripe account over the last `days` days (plan payments, refunds, fees).
+ * Pros' deposits go straight to their own Stripe accounts, so they aren't in here.
+ * Returns null when Stripe isn't connected; throws when Stripe doesn't answer.
+ */
+export async function loadMoneyMoves(now: number, days = 31): Promise<MoneyMove[] | null> {
+  if (!isStripeConfigured) return null;
+  const out: MoneyMove[] = [];
+  const gte = Math.floor((now - days * 86400e3) / 1000);
+  for await (const t of stripe().balanceTransactions.list({ created: { gte }, limit: 100 })) {
+    out.push({ created: t.created * 1000, type: t.type, amountCents: t.amount, feeCents: t.fee });
+    if (out.length >= 20_000) break;
+  }
+  return out;
+}
+
+/** The owner's monthly costs (Vercel, Supabase...). Throws if supabase-update-13 hasn't been run. */
+export async function loadCosts(): Promise<Cost[]> {
+  const { data, error } = await createAdminClient().from("admin_costs").select("id, name, monthly_cents, note, sort").order("sort").order("created_at").limit(200);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Cost[];
 }
