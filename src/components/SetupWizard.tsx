@@ -7,6 +7,7 @@ import type { SetupInput } from "@/lib/setup-schema";
 import { cleanHandle, handleProblem } from "@/lib/text";
 import { CRAFTS, starterServices } from "@/lib/setup-initial";
 import { DAY_LONG, DAY_SHORT, fromHHMM, toHHMM } from "@/lib/time";
+import { NumberField } from "./NumberField";
 
 export const STEPS = ["Your business", "Services", "Hours", "Deposits"] as const;
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -152,13 +153,13 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
               <div key={i}>
                 <div className="svrow">
                   <input value={s.name} onChange={(e) => svc(i, { name: e.target.value })} placeholder="Service name" aria-label="Service name" />
-                  <input type="number" inputMode="decimal" min={0} value={s.price} onChange={(e) => svc(i, { price: Math.max(0, Number(e.target.value) || 0) })} aria-label="Price" />
-                  <input type="number" inputMode="numeric" step={15} min={15} value={s.duration_min} onChange={(e) => svc(i, { duration_min: Number(e.target.value) || 0 })} onBlur={() => svc(i, { duration_min: Math.max(15, Math.round((s.duration_min || 30) / 15) * 15) })} aria-label="Minutes" />
+                  <NumberField decimal min={0} value={s.price} onValue={(n) => svc(i, { price: n })} aria-label="Price" />
+                  <NumberField min={15} roundTo={15} emptyValue={30} value={s.duration_min} onValue={(n) => svc(i, { duration_min: n })} aria-label="Minutes" />
                   <button type="button" className="ib" onClick={() => set({ services: d.services.filter((_, j) => j !== i) })} aria-label={`Remove ${s.name || "service"}`}>×</button>
                 </div>
                 <div className="row sm mut" style={{ margin: "-2px 0 12px" }}>
                   <label htmlFor={`rb-${i}`}>Rebook every</label>
-                  <input id={`rb-${i}`} type="number" inputMode="numeric" min={1} value={s.rebook_weeks} onChange={(e) => svc(i, { rebook_weeks: Math.max(1, Number(e.target.value) || 1) })} style={{ width: 70, minHeight: 36, padding: "6px 8px" }} />
+                  <NumberField id={`rb-${i}`} min={1} value={s.rebook_weeks} onValue={(n) => svc(i, { rebook_weeks: n })} style={{ width: 70, minHeight: 36, padding: "6px 8px" }} />
                   weeks
                 </div>
               </div>
@@ -201,7 +202,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
                 <option value="pct">Percent of price</option>
                 <option value="flat">Flat amount ($)</option>
               </select>
-              <input type="number" inputMode="decimal" min={0} value={d.deposit_value} onChange={(e) => set({ deposit_value: Math.max(0, Number(e.target.value) || 0) })} aria-label="Deposit amount" />
+              <NumberField decimal min={0} max={d.deposit_type === "pct" ? 100 : undefined} value={d.deposit_value} onValue={(n) => set({ deposit_value: n })} aria-label="Deposit amount" />
             </div>
             <label className="f" htmlFor="p-win">Free cancel or reschedule until</label>
             <select id="p-win" value={d.cancel_window_hours} onChange={(e) => set({ cancel_window_hours: Number(e.target.value) })}>
@@ -209,7 +210,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
             </select>
             <label className="chk"><input type="checkbox" checked={d.card_on_file} onChange={(e) => set({ card_on_file: e.target.checked })} /><span>Keep a card on file for every booking</span></label>
             <label className="f" htmlFor="p-ns">No-show fee (% of service, deposit counts toward it)</label>
-            <input id="p-ns" type="number" inputMode="numeric" min={0} max={100} value={d.no_show_pct} onChange={(e) => set({ no_show_pct: Math.min(100, Math.max(0, Math.round(Number(e.target.value) || 0))) })} />
+            <NumberField id="p-ns" min={0} max={100} value={d.no_show_pct} onValue={(n) => set({ no_show_pct: n })} />
             <label className="chk"><input type="checkbox" checked={d.auto_charge_no_show} onChange={(e) => set({ auto_charge_no_show: e.target.checked })} /><span>Charge the no-show fee automatically when I mark one</span></label>
             <p className="mut sm">To charge these, connect Stripe after setup: go to Setup, then Get paid, then Connect Stripe. Until then, bookings confirm without a deposit.</p>
           </>
