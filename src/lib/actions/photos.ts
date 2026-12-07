@@ -19,6 +19,7 @@ function friendly(msg: string) {
 
 function refresh(b: Business, me: Staff) {
   revalidatePath("/app/photos");
+  revalidatePath("/app/setup/look");
   revalidatePath("/app/setup");
   revalidatePath(`/${b.handle}`);
   revalidatePath(myLinkPath(b, me));
@@ -42,7 +43,8 @@ async function setAvatar(b: Business, me: Staff, path: string | null) {
 export async function uploadPhotoAction(form: FormData): Promise<PhotoResult> {
   const { business: b, me } = await requireBusiness();
   const file = form.get("file");
-  const kind = form.get("kind") === "avatar" ? "avatar" : "gallery";
+  const k = form.get("kind");
+  const kind = k === "avatar" ? "avatar" : k === "cover" ? "cover" : "gallery";
   if (!(file instanceof Blob) || file.size === 0) return { error: "Pick a photo first." };
   const ext = TYPES[file.type];
   if (!ext) return { error: "Use a JPG, PNG or WebP photo." };
@@ -58,7 +60,14 @@ export async function uploadPhotoAction(form: FormData): Promise<PhotoResult> {
   const { error: upErr } = await db.storage.from(PHOTO_BUCKET).upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
   if (upErr) return { error: friendly(upErr.message) };
 
-  if (kind === "avatar") {
+  if (kind === "cover") {
+    const { error } = await db.from("staff").update({ cover_path: path }).eq("id", me.id);
+    if (error) {
+      await db.storage.from(PHOTO_BUCKET).remove([path]);
+      return { error: /cover_path|schema cache/i.test(error.message) ? "Cover photos aren't set up yet. Run the booking page SQL update in Supabase first." : friendly(error.message) };
+    }
+    if (me.cover_path) await db.storage.from(PHOTO_BUCKET).remove([me.cover_path]);
+  } else if (kind === "avatar") {
     const old = currentAvatar(b, me);
     const error = await setAvatar(b, me, path);
     if (error) {
@@ -103,5 +112,13 @@ export async function removeAvatarAction() {
   if (!old) return;
   await setAvatar(b, me, null);
   await createAdminClient().storage.from(PHOTO_BUCKET).remove([old]);
+  refresh(b, me);
+}
+
+export async function removeCoverAction() {
+  const { business: b, me } = await requireBusiness();
+  if (!me.cover_path) return;
+  await createAdminClient().from("staff").update({ cover_path: null }).eq("id", me.id);
+  await createAdminClient().storage.from(PHOTO_BUCKET).remove([me.cover_path]);
   refresh(b, me);
 }

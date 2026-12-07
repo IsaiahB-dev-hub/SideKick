@@ -47,6 +47,18 @@ export type Staff = {
   rent_period: "week" | "month";
   commission_pct: number;
   created_at: string;
+  /** Booking page look (optional until the booking page SQL update is run). See lib/page-style.ts. */
+  page_layout?: "signature" | "lookbook";
+  page_theme?: "auto" | "light" | "dark";
+  page_accent?: string;
+  cover_path?: string | null;
+  tagline?: string;
+  bio?: string;
+  location_note?: string;
+  instagram?: string;
+  tiktok?: string;
+  website?: string;
+  good_to_know?: string;
 };
 
 export type Service = {
@@ -65,6 +77,9 @@ export type Service = {
    * (Older databases without the column read as undefined, which means "deposit".)
    */
   pay_option?: PayOption;
+  /** Optional one-liner and menu heading on the booking page. */
+  description?: string;
+  category?: string;
 };
 
 export type PayOption = "deposit" | "shop";

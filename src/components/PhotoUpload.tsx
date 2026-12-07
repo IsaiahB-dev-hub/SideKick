@@ -16,7 +16,7 @@ async function shrink(file: File, max: number): Promise<Blob> {
   return await new Promise<Blob>((res) => canvas.toBlob((b) => res(b ?? file), "image/jpeg", 0.85));
 }
 
-export function PhotoUpload({ kind, label }: { kind: "avatar" | "gallery"; label: string }) {
+export function PhotoUpload({ kind, label }: { kind: "avatar" | "gallery" | "cover"; label: string }) {
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [busy, setBusy] = useState("");
@@ -24,11 +24,11 @@ export function PhotoUpload({ kind, label }: { kind: "avatar" | "gallery"; label
 
   async function onPick(files: FileList | null) {
     setError("");
-    const list = Array.from(files ?? []).slice(0, kind === "avatar" ? 1 : 10);
+    const list = Array.from(files ?? []).slice(0, kind === "gallery" ? 10 : 1);
     for (let i = 0; i < list.length; i++) {
       setBusy(list.length > 1 ? `Uploading ${i + 1} of ${list.length}…` : "Uploading…");
       try {
-        const blob = await shrink(list[i], kind === "avatar" ? 600 : 1600);
+        const blob = await shrink(list[i], kind === "avatar" ? 600 : kind === "cover" ? 2000 : 1600);
         const form = new FormData();
         form.set("kind", kind);
         form.set("file", blob, "photo.jpg");
