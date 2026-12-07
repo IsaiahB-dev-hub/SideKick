@@ -12,11 +12,25 @@ import { ProPage } from "@/components/ProPage";
 import { pageStyle, pageWrap } from "@/lib/page-style";
 import { canTakeBookings } from "@/lib/access";
 import { BookingPaused } from "@/components/BookingPaused";
+import { BackLink } from "@/components/BackLink";
+import { KeepDetails } from "@/components/KeepDetails";
+
+/** Back button plus "Step 2 of 3" over the booking steps. */
+function StepBar({ href, step, label }: { href: string; step: number; label: string }) {
+  return (
+    <div className="stepbar">
+      <BackLink href={href} />
+      <span className="stepof">Step {step} of 3 · {label}</span>
+    </div>
+  );
+}
 
 export type BookingSearch = {
   service?: string; day?: string; time?: string; err?: string; name?: string; phone?: string; email?: string; note?: string;
   /** Set by DM links: where the client came from (ig or fb), and their ManyChat contact id. */
   src?: string; mc?: string;
+  /** Set by the back buttons so the last pick stays marked: the service (on the pro page) and the time (on the times step). */
+  last?: string; was?: string;
 };
 
 /** Keeps DM tracking (and the client's name from the DM) on every link through the booking steps. */
@@ -61,6 +75,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           }}
           soon={soon}
           today={today}
+          picked={services.some((x) => x.id === sp.last) ? { service: sp.last!, day: isDay(sp.day) ? sp.day : undefined } : undefined}
         />
       </div>
     );
@@ -77,7 +92,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
     return (
       <div {...wrap}><div className="app">
         <main className="pad">
-          <Link className="back" href={`${base}${trail.replace(/^&/, "?")}`}>‹ Back</Link>
+          <StepBar href={`${base}?last=${svc.id}&day=${day}${trail}#services`} step={2} label="Time" />
           <h1>Pick a time</h1>
           <p className="mut">{svc.name} · {fmtDuration(svc.duration_min)} · {money(svc.price_cents)}</p>
           {sp.err && <p className="err" role="alert">{sp.err}</p>}
@@ -86,6 +101,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
             slots={av.slots}
             selected={day}
             closedDays={closed}
+            picked={sp.was !== undefined && /^\d{1,4}$/.test(sp.was) ? Number(sp.was) : undefined}
             dayHref={(d) => `${base}?service=${svc.id}&day=${d}${trail}`}
             slotHref={(t) => `${base}?service=${svc.id}&day=${day}&time=${t}${trail}`}
           />
@@ -102,11 +118,12 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
   return (
     <div {...wrap}><div className="app">
       <main className="pad">
-        <Link className="back" href={`${base}?service=${svc.id}&day=${day}${trail}`}>‹ Back</Link>
+        <StepBar href={`${base}?service=${svc.id}&day=${day}&was=${time}${trail}`} step={3} label="Details" />
         <h1>Your details</h1>
         <p className="mut">{svc.name} · {fmtDay(day, { weekday: "long", month: "short", day: "numeric" })} at {fmtTime(time)}</p>
         {sp.err && <p className="err" role="alert">{sp.err}</p>}
-        <form action={bookAction}>
+        <form id="bookForm" action={bookAction}>
+          <KeepDetails formId="bookForm" />
           <input type="hidden" name="handle" value={b.handle} />
           {base !== `/${b.handle}` && <input type="hidden" name="slug" value={staff.slug} />}
           <input type="hidden" name="service" value={svc.id} />

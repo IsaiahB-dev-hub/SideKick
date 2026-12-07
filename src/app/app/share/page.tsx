@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { BackLink } from "@/components/BackLink";
 import { myLinkPath, requireBusiness } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { QrCode } from "@/components/QrCode";
@@ -13,6 +14,7 @@ export default async function Share({ searchParams }: { searchParams: Promise<{ 
   const link = `${siteUrl()}${myLinkPath(b, me)}`;
   return (
     <div className="pad">
+      {!welcome && <BackLink href="/app/grow" label="Grow" smart />}
       <h1>{welcome ? "You’re live" : "Share your link"}</h1>
       <p className="mut">Put this link in your Instagram bio and print the QR for your station. Bookings land on your calendar.</p>
       <div className="qr mt16">

@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- photos come from Supabase Storage at a per-project address */
 import Link from "next/link";
+import { BackLink } from "@/components/BackLink";
 import type { Metadata } from "next";
 import { myLinkPath, requireBusiness } from "@/lib/data";
 import { PhotoUpload } from "@/components/PhotoUpload";
@@ -25,7 +26,7 @@ export default async function LookPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="pad">
-      <Link className="back" href="/app/setup">‹ Setup</Link>
+      <BackLink href="/app/setup" label="Setup" smart />
       <h1>Booking page look</h1>
       <p className="mut sm">Make {link} feel like yours. Clients see this before they book.</p>
       {!ready && <p className="err" role="alert">Run the booking page SQL update in Supabase first (supabase-update-14-booking-page.sql). Until then these settings can&rsquo;t be saved.</p>}

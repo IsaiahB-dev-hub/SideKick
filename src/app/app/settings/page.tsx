@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/BackLink";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requireBusiness } from "@/lib/data";
@@ -42,7 +43,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="pad">
-      <Link className="back" href="/app/setup">‹ Setup</Link>
+      <BackLink href="/app/setup" label="Setup" smart />
       <h1>Settings</h1>
       {err && <p className="err" role="alert">{err}</p>}
       {billing === "success" && subscribed && <p className="good" role="status">You&rsquo;re subscribed. Thanks for backing SideKick.</p>}

@@ -9,6 +9,7 @@ export function SlotPicker({
   dayHref,
   slotHref,
   closedDays,
+  picked,
 }: {
   days: string[];
   slots: Record<string, number[]>;
@@ -16,6 +17,8 @@ export function SlotPicker({
   dayHref: (day: string) => string;
   slotHref: (minutes: number) => string;
   closedDays: Set<string>;
+  /** The time picked before the client stepped back, marked so they can see it. */
+  picked?: number;
 }) {
   const list = slots[selected] ?? [];
   const groups: [string, number[]][] = [
@@ -45,7 +48,7 @@ export function SlotPicker({
               <p className="glbl">{label}</p>
               <div className="slots">
                 {ts.map((t) => (
-                  <Link key={t} className="slot" href={slotHref(t)}>{fmtTime(t)}</Link>
+                  <Link key={t} className={`slot${t === picked ? " on" : ""}`} href={slotHref(t)} aria-current={t === picked ? "true" : undefined}>{fmtTime(t)}</Link>
                 ))}
               </div>
             </div>

@@ -21,6 +21,8 @@ export type ProPageProps = {
   payNote: (s: Service) => string;
   soon: { day: string; times: number[] } | null;
   today: string;
+  /** The service the client picked before stepping back from the times step (and the day they were looking at). */
+  picked?: { service: string; day?: string };
 };
 
 const Ico = {
@@ -64,9 +66,10 @@ function parts(p: ProPageProps) {
     st.tiktok && { k: "tt" as const, href: `https://www.tiktok.com/@${st.tiktok}`, label: "TikTok" },
     st.website && { k: "web" as const, href: st.website, label: websiteLabel(st.website) },
   ].filter(Boolean) as { k: "ig" | "tt" | "web"; href: string; label: string }[];
-  const svcHref = (s: Service) => `${p.base}?service=${s.id}${p.trail}`;
+  const svcHref = (s: Service) => `${p.base}?service=${s.id}${p.picked?.service === s.id && p.picked.day ? `&day=${p.picked.day}` : ""}${p.trail}`;
+  const isPicked = (s: Service) => p.picked?.service === s.id;
   const backHref = `/${b.handle}${p.trail.replace(/^&/, "?")}`;
-  return { b, staff, services, photos, solo, title, sub, pro, avatar, cover, thumb, first, slots, nextText, bookingSoon, where, policies, socials, svcHref, backHref };
+  return { b, staff, services, photos, solo, title, sub, pro, avatar, cover, thumb, first, slots, nextText, bookingSoon, where, policies, socials, svcHref, isPicked, backHref };
 }
 
 function Avatar({ path, name, className }: { path: string | null | undefined; name: string; className: string }) {
@@ -164,10 +167,10 @@ function Signature(p: ProPageProps) {
             {g.items.map((s) => {
               const t = x.thumb(s);
               return (
-                <Link key={s.id} className="bp-svc" href={x.svcHref(s)}>
+                <Link key={s.id} className={`bp-svc${x.isPicked(s) ? " picked" : ""}`} href={x.svcHref(s)}>
                   {t && <img className="bp-th" src={photoUrl(t)} alt="" loading="lazy" />}
                   <span className="bp-t">
-                    <b>{s.name}</b>
+                    <b>{s.name}{x.isPicked(s) && <span className="bp-pick">Your pick</span>}</b>
                     {s.description && <span className="bp-d">{s.description}</span>}
                     <small>{fmtDuration(s.duration_min)} · <em>{money(s.price_cents)}</em>{p.payNote(s)}</small>
                   </span>
@@ -262,9 +265,9 @@ function Lookbook(p: ProPageProps) {
       {feat.length > 0 && (
         <div className="bp-rail">
           {feat.map((s) => (
-            <Link key={s.id} className="bp-sc" href={x.svcHref(s)}>
+            <Link key={s.id} className={`bp-sc${x.isPicked(s) ? " picked" : ""}`} href={x.svcHref(s)}>
               <img src={photoUrl(x.thumb(s)!)} alt="" loading="lazy" />
-              <b>{s.name}</b>
+              <b>{s.name}{x.isPicked(s) && <span className="bp-pick">Your pick</span>}</b>
               <span><small>{fmtDuration(s.duration_min)}</small><em>{money(s.price_cents)}</em></span>
             </Link>
           ))}
@@ -276,8 +279,8 @@ function Lookbook(p: ProPageProps) {
             <div key={g.name || "_"}>
               {g.name && <div className="bp-cat">{g.name}</div>}
               {g.items.map((s) => (
-                <Link key={s.id} className="bp-li" href={x.svcHref(s)}>
-                  <span><b>{s.name}</b>{s.description && <small>{s.description}</small>}<small>{fmtDuration(s.duration_min)}{p.payNote(s)}</small></span>
+                <Link key={s.id} className={`bp-li${x.isPicked(s) ? " picked" : ""}`} href={x.svcHref(s)}>
+                  <span><b>{s.name}{x.isPicked(s) && <span className="bp-pick">Your pick</span>}</b>{s.description && <small>{s.description}</small>}<small>{fmtDuration(s.duration_min)}{p.payNote(s)}</small></span>
                   <em>{money(s.price_cents)}</em>
                 </Link>
               ))}

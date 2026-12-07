@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- photos come from Supabase Storage at a per-project address */
 import Link from "next/link";
+import { BackLink } from "@/components/BackLink";
 import type { Metadata } from "next";
 import { requireBusiness } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
@@ -36,7 +37,7 @@ export default async function DmPage({ searchParams }: { searchParams: Promise<S
   const sp = await searchParams;
   return (
     <div className="pad">
-      <Link className="back" href="/app/grow">‹ Grow</Link>
+      <BackLink href="/app/grow" label="Grow" smart />
       <h1>DM booking</h1>
       <p className="mut sm">Clients DM you a keyword on Instagram or Facebook and get your services, prices and open times back, with a button to book.</p>
       <DmBooking sp={sp} isOwner={isOwner} />
