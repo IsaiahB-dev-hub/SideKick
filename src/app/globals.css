@@ -875,3 +875,14 @@ a.slot.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 .bp-pick{display:inline-block;margin-left:8px;vertical-align:2px;font:700 11px/1 var(--font-inter),Inter,system-ui,sans-serif;letter-spacing:.02em;padding:4px 8px;border-radius:999px;background:var(--acc2);color:var(--acc)}
 .bp-svc.picked .bp-add{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 .bp-sc.picked img{outline:2px solid var(--acc);outline-offset:3px}
+
+/* Earnings statement */
+.st-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st-auto .st-show{display:none}
+.st-lines{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin:0}
+.st-lines dt{margin:0}
+.st-lines dd{margin:0;text-align:right;font-weight:600}
+.st-actions{display:flex;gap:10px}
+.st-actions .btn{flex:1}
+.st-note ul{margin:8px 0 10px;padding-left:18px;display:grid;gap:6px}
+.st-statement-link{display:flex;align-items:center;justify-content:space-between;gap:12px;text-decoration:none;color:inherit}
