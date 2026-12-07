@@ -716,15 +716,17 @@ input,select,textarea{border-radius:12px}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]) .cs{--combA:#4a4a52;--combB:#141417;--combC:#0c0c0e;--bristle:#1d1916}}
 .cs-stick{position:sticky;top:0;height:100vh;overflow-x:clip;overflow-y:visible}
 .cs-stage{position:absolute;inset:0;perspective:1400px}
-.cs-tool{position:absolute;left:50%;top:50%;will-change:transform,filter,opacity;opacity:0;z-index:1}
+.cs-tool{position:absolute;left:50%;top:50%;will-change:transform,opacity;opacity:0;z-index:1;backface-visibility:hidden;animation:cs-bob 4.4s ease-in-out infinite alternate;animation-play-state:paused}
+.cs-on .cs-tool{animation-play-state:running}
+@keyframes cs-bob{from{translate:0 -5px}to{translate:0 5px}}
 .cs-tool.front{z-index:3}
-.cs-tool svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 30px 28px var(--shadow)) drop-shadow(0 4px 6px var(--shadow))}
+.cs-tool svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 16px 14px var(--shadow))}
 .cs-copy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:2;pointer-events:none;padding:0 6vw}
-.cs h2{font:var(--headW) clamp(52px,9.4vw,148px)/.94 var(--head);letter-spacing:-.035em;margin:0;opacity:calc(.08 + var(--p,0) * 1.8);transform:scale(calc(.92 + min(var(--p,0),.5) * .16))}
+.cs h2{font:var(--headW) clamp(52px,9.4vw,148px)/.94 var(--head);letter-spacing:-.035em;margin:0;opacity:.08;transform:scale(.92);will-change:transform,opacity}
 .cs h2 em{color:var(--acc)}
-.cs p{max-width:420px;margin:22px 0 0;color:var(--mut);font-size:clamp(15px,1.4vw,18px);opacity:clamp(0,calc((var(--p,0) - .55) * 4),1);transform:translateY(calc((1 - clamp(0,calc((var(--p,0) - .55) * 4),1)) * 14px))}
+.cs p{max-width:420px;margin:22px 0 0;color:var(--mut);font-size:clamp(15px,1.4vw,18px);opacity:0;transform:translateY(14px)}
 @media (max-width:760px){.cs{height:175vh}}
-@media (prefers-reduced-motion:reduce){.cs{height:auto}.cs-stick{position:relative;height:100vh}}
+@media (prefers-reduced-motion:reduce){.cs{height:auto}.cs-stick{position:relative;height:100vh}.cs-tool{animation:none}}
 
 /* ===== public booking page (pro's own look): .bp wrapper, Signature (.bp-sig) and Lookbook (.bp-lb) ===== */
 .bp{--acc:var(--aD,#ff5b3a);--accInk:var(--aDi,#1c0904);background:var(--bg);color:var(--ink);min-height:100vh;min-height:100dvh}
@@ -897,15 +899,15 @@ a.slot.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 
 @keyframes opal-sweep{0%,62%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(320%) skewX(-18deg)}}
 @keyframes opal-glint{0%{background-position:0% 50%}28%,100%{background-position:100% 50%}}
-@keyframes opal-drift{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 @keyframes opal-turn{to{transform:rotate(360deg)}}
 
 /* Headline: "Stay booked." carries a slow pearl sheen; "Get paid." keeps the brand red. */
-.lp h1{background:var(--opalText);background-size:250% 100%;background-position:0% 50%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:opal-glint 8s cubic-bezier(.45,0,.25,1) 1.2s infinite}
+.lp h1{background:var(--opalText);background-size:250% 100%;background-position:0% 50%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:opal-glint 8s cubic-bezier(.45,0,.25,1) 1.2s 2 both}
 .lp h1 em{-webkit-text-fill-color:var(--acc);color:var(--acc)}
 
 /* Buttons: a light sweep across the main buttons, opal hairline on ghost buttons. */
-.lp .btn{position:relative;overflow:hidden;isolation:isolate}
+/* translateZ keeps each button on its own small layer so the sweep never drags the page into one huge GPU layer. */
+.lp .btn{position:relative;overflow:hidden;isolation:isolate;transform:translateZ(0)}
 .lp .btn:not(.ghost)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;background:linear-gradient(90deg,transparent,#ffffff70 45%,#f1e6ff80 55%,transparent);transform:translateX(-120%) skewX(-18deg);animation:opal-sweep 5.5s ease-in-out infinite;pointer-events:none;z-index:-1;mix-blend-mode:soft-light}
 .lp-ctas .btn:first-child::after,.lp-band .btn::after{mix-blend-mode:normal;opacity:.55}
 .lp .btn.ghost{border:1px solid transparent;background:linear-gradient(var(--s2),var(--s2)) padding-box,var(--opalEdge) border-box}
@@ -931,8 +933,8 @@ a.slot.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 .lp-made::before,.lp-made::after{content:"";position:absolute;left:0;right:0;height:1px;background:var(--opalEdge)}
 .lp-made::before{top:0}.lp-made::after{bottom:0}
 
-/* The big 0%: solid opal. The band is dark in both themes, so it reads cleanly. */
-.lp-zero{background:var(--opal);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:opal-drift 12s linear infinite;filter:drop-shadow(0 10px 40px #e8dcff2a)}
+/* The big 0%: solid opal, held still (a looping gradient here repainted the band every frame on phones). */
+.lp-zero{background:var(--opal);background-size:200% 100%;background-position:30% 50%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 10px 40px #e8dcff2a)}
 
 /* Pricing: the popular plan gets an opal ring. */
 .lp-pricing .tier.on{position:relative;isolation:isolate}
