@@ -914,12 +914,10 @@ a.slot.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 /* Hero art: the orb becomes a pearl, the arch gets an opal rim. */
 .lp-orb{background:radial-gradient(circle at 32% 28%,#fff 0 8%,#ffffffd0 14%,transparent 46%),conic-gradient(from 210deg,#fde9ff,#dff0ff,#e4fff2,#fff1df,#f6e3ff,#fde9ff);box-shadow:inset -10px -14px 28px #8a7aa055,inset 6px 8px 16px #fff,0 18px 50px -10px #f3e6ff66;opacity:.92}
 .lp-arch{box-shadow:inset 0 0 0 1px #ffffff55,inset 0 1px 0 #fff9}
-.lp-arch::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:var(--opal);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.7}
+.lp-arch::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:var(--opal);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.35}
 
-/* Phone: a thin pearl rim, like polished glass edge. */
-.lp-phone{box-shadow:0 50px 90px -30px #2a160d99,0 0 0 1px #ffffff14,inset 0 0 0 1.5px #ffffff22}
-.lp-phone::after{content:"";position:absolute;inset:3px;border-radius:41px;box-shadow:inset 0 0 0 1px #ffffff26;pointer-events:none}
-.lp-phone::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:var(--opal);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.9;pointer-events:none}
+/* Phone: a faint glass edge (kept quiet so it doesn't read as an outline). */
+.lp-phone{box-shadow:0 50px 90px -30px #2a160d99,0 0 0 1px #ffffff14,inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff3a}
 
 /* Floating cards and feature cards: opal edge instead of a flat line. */
 .lp-float,.lp-fc{border:1px solid transparent;background:linear-gradient(var(--s1),var(--s1)) padding-box,var(--opalEdge) border-box}
