@@ -886,3 +886,65 @@ a.slot.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 .st-actions .btn{flex:1}
 .st-note ul{margin:8px 0 10px;padding-left:18px;display:grid;gap:6px}
 .st-statement-link{display:flex;align-items:center;justify-content:space-between;gap:12px;text-decoration:none;color:inherit}
+
+/* ── Opal accents (landing page only) ──────────────────────────────
+   Pearl / opal sheen: a soft iridescent white used as small accents
+   (button shine, card edges, the hero pearl, the 0%). Dark theme is the
+   default; light theme overrides below. Motion stops for reduced motion. */
+.lp{--opal:linear-gradient(115deg,#fff 0%,#f4e6ff 18%,#dcefff 36%,#e2fbef 52%,#fff0dc 70%,#fbe3f2 86%,#fff 100%);--opalEdge:linear-gradient(120deg,#ffffff55,#d9c8ff66 22%,#bfe3ff55 42%,#c8f5df55 58%,#ffe2c466 76%,#ffffff40);--opalText:linear-gradient(100deg,#f3ece3 0%,#f3ece3 38%,#fff 46%,#e8dcff 52%,#d6ecff 58%,#f3ece3 66%,#f3ece3 100%);--opalGlow:#e9e0ff30}
+:root[data-theme=light] .lp{--opalEdge:linear-gradient(120deg,#e6d9ca,#d6c6f0 22%,#bcd8ef 42%,#c6e6d4 58%,#f0d2b4 76%,#e6d9ca);--opalText:linear-gradient(100deg,#1d1916 0%,#1d1916 40%,#4a3f62 48%,#2f4a5e 55%,#1d1916 63%,#1d1916 100%);--opalGlow:#c9b8f040}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .lp{--opalEdge:linear-gradient(120deg,#e6d9ca,#d6c6f0 22%,#bcd8ef 42%,#c6e6d4 58%,#f0d2b4 76%,#e6d9ca);--opalText:linear-gradient(100deg,#1d1916 0%,#1d1916 40%,#4a3f62 48%,#2f4a5e 55%,#1d1916 63%,#1d1916 100%);--opalGlow:#c9b8f040}}
+
+@keyframes opal-sweep{0%,62%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(320%) skewX(-18deg)}}
+@keyframes opal-drift{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes opal-turn{to{transform:rotate(360deg)}}
+
+/* Headline: "Stay booked." carries a slow pearl sheen; "Get paid." keeps the brand red. */
+.lp h1{background:var(--opalText);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:opal-drift 9s linear infinite}
+.lp h1 em{-webkit-text-fill-color:var(--acc);color:var(--acc)}
+
+/* Buttons: a light sweep across the main buttons, opal hairline on ghost buttons. */
+.lp .btn{position:relative;overflow:hidden;isolation:isolate}
+.lp .btn:not(.ghost)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;background:linear-gradient(90deg,transparent,#ffffff70 45%,#f1e6ff80 55%,transparent);transform:translateX(-120%) skewX(-18deg);animation:opal-sweep 5.5s ease-in-out infinite;pointer-events:none;z-index:-1;mix-blend-mode:soft-light}
+.lp-ctas .btn:first-child::after,.lp-band .btn::after{mix-blend-mode:normal;opacity:.55}
+.lp .btn.ghost{border:1px solid transparent;background:linear-gradient(var(--s2),var(--s2)) padding-box,var(--opalEdge) border-box}
+.lp-nav .btn{box-shadow:0 0 0 1px #ffffff1c,0 8px 24px -12px var(--opalGlow)}
+
+/* Hero art: the orb becomes a pearl, the arch gets an opal rim. */
+.lp-orb{background:radial-gradient(circle at 32% 28%,#fff 0 8%,#ffffffd0 14%,transparent 46%),conic-gradient(from 210deg,#fde9ff,#dff0ff,#e4fff2,#fff1df,#f6e3ff,#fde9ff);box-shadow:inset -10px -14px 28px #8a7aa055,inset 6px 8px 16px #fff,0 18px 50px -10px #f3e6ff66;opacity:.92}
+.lp-arch{box-shadow:inset 0 0 0 1px #ffffff55,inset 0 1px 0 #fff9}
+.lp-arch::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:var(--opal);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.7}
+
+/* Phone: a thin pearl rim, like polished glass edge. */
+.lp-phone{box-shadow:0 50px 90px -30px #2a160d99,0 0 0 1px #ffffff14,inset 0 0 0 1.5px #ffffff22}
+.lp-phone::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:var(--opal);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.55;pointer-events:none}
+
+/* Floating cards and feature cards: opal edge instead of a flat line. */
+.lp-float,.lp-fc{border:1px solid transparent;background:linear-gradient(var(--s1),var(--s1)) padding-box,var(--opalEdge) border-box}
+.lp-float{box-shadow:0 30px 60px -30px var(--shadow),0 0 40px -18px var(--opalGlow)}
+.lp-fc{transition:box-shadow .35s,transform .35s}
+.lp-fc:hover{box-shadow:0 24px 60px -34px var(--shadow),0 0 0 1px #ffffff10,0 0 50px -20px var(--opalGlow);transform:translateY(-2px)}
+.lp-mini{border:1px solid transparent;background:linear-gradient(var(--s1),var(--s1)) padding-box,var(--opalEdge) border-box}
+
+/* "Made for" strip: pearl hairlines top and bottom. */
+.lp-made{border-block:0;position:relative}
+.lp-made::before,.lp-made::after{content:"";position:absolute;left:0;right:0;height:1px;background:var(--opalEdge)}
+.lp-made::before{top:0}.lp-made::after{bottom:0}
+
+/* The big 0%: solid opal. The band is dark in both themes, so it reads cleanly. */
+.lp-zero{background:var(--opal);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:opal-drift 12s linear infinite;filter:drop-shadow(0 10px 40px #e8dcff2a)}
+
+/* Pricing: the popular plan gets an opal ring. */
+.lp-pricing .tier.on{position:relative;isolation:isolate}
+.lp-pricing .tier.on::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from 200deg,#fff,#e4d4ff,#cfe8ff,#d8fbe9,#ffe6cc,#f9dcf0,#fff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.9}
+.lp-pricing .tier.on .pill.a{background:var(--opal);color:#2a2433;box-shadow:inset 0 0 0 1px #ffffff80}
+:root:not([data-theme=light]) .lp-pricing .tier.on{box-shadow:0 0 50px -20px var(--opalGlow)}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .lp-pricing .tier.on{box-shadow:0 20px 50px -30px var(--shadow)}}
+:root[data-theme=light] .lp-pricing .tier.on{box-shadow:0 20px 50px -30px var(--shadow)}
+
+@media (prefers-reduced-motion:reduce){
+  .lp h1,.lp-zero,.lp .btn::after{animation:none!important}
+  .lp .btn::after{display:none}
+  .lp h1{background-position:30% 50%}
+  .lp-fc,.lp-fc:hover{transition:none;transform:none}
+}
