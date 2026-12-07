@@ -891,16 +891,17 @@ a.slot.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
    Pearl / opal sheen: a soft iridescent white used as small accents
    (button shine, card edges, the hero pearl, the 0%). Dark theme is the
    default; light theme overrides below. Motion stops for reduced motion. */
-.lp{--opal:linear-gradient(115deg,#fff 0%,#f4e6ff 18%,#dcefff 36%,#e2fbef 52%,#fff0dc 70%,#fbe3f2 86%,#fff 100%);--opalEdge:linear-gradient(120deg,#ffffff55,#d9c8ff66 22%,#bfe3ff55 42%,#c8f5df55 58%,#ffe2c466 76%,#ffffff40);--opalText:linear-gradient(100deg,#f3ece3 0%,#f3ece3 38%,#fff 46%,#e8dcff 52%,#d6ecff 58%,#f3ece3 66%,#f3ece3 100%);--opalGlow:#e9e0ff30}
-:root[data-theme=light] .lp{--opalEdge:linear-gradient(120deg,#e6d9ca,#d6c6f0 22%,#bcd8ef 42%,#c6e6d4 58%,#f0d2b4 76%,#e6d9ca);--opalText:linear-gradient(100deg,#1d1916 0%,#1d1916 40%,#4a3f62 48%,#2f4a5e 55%,#1d1916 63%,#1d1916 100%);--opalGlow:#c9b8f040}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .lp{--opalEdge:linear-gradient(120deg,#e6d9ca,#d6c6f0 22%,#bcd8ef 42%,#c6e6d4 58%,#f0d2b4 76%,#e6d9ca);--opalText:linear-gradient(100deg,#1d1916 0%,#1d1916 40%,#4a3f62 48%,#2f4a5e 55%,#1d1916 63%,#1d1916 100%);--opalGlow:#c9b8f040}}
+.lp{--opal:linear-gradient(115deg,#fff 0%,#f4e6ff 18%,#dcefff 36%,#e2fbef 52%,#fff0dc 70%,#fbe3f2 86%,#fff 100%);--opalEdge:linear-gradient(120deg,#ffffff55,#d9c8ff66 22%,#bfe3ff55 42%,#c8f5df55 58%,#ffe2c466 76%,#ffffff40);--opalText:linear-gradient(100deg,#f3ece3 0%,#f3ece3 43%,#fff 47%,#efe6ff 50%,#e2f1ff 53%,#f3ece3 57%,#f3ece3 100%);--opalGlow:#e9e0ff30}
+:root[data-theme=light] .lp{--opalEdge:linear-gradient(120deg,#e6d9ca,#d6c6f0 22%,#bcd8ef 42%,#c6e6d4 58%,#f0d2b4 76%,#e6d9ca);--opalText:linear-gradient(100deg,#1d1916 0%,#1d1916 44%,#5d5568 48%,#8b8296 50%,#6a7884 52%,#1d1916 56%,#1d1916 100%);--opalGlow:#c9b8f040}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .lp{--opalEdge:linear-gradient(120deg,#e6d9ca,#d6c6f0 22%,#bcd8ef 42%,#c6e6d4 58%,#f0d2b4 76%,#e6d9ca);--opalText:linear-gradient(100deg,#1d1916 0%,#1d1916 44%,#5d5568 48%,#8b8296 50%,#6a7884 52%,#1d1916 56%,#1d1916 100%);--opalGlow:#c9b8f040}}
 
 @keyframes opal-sweep{0%,62%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(320%) skewX(-18deg)}}
+@keyframes opal-glint{0%{background-position:0% 50%}28%,100%{background-position:100% 50%}}
 @keyframes opal-drift{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 @keyframes opal-turn{to{transform:rotate(360deg)}}
 
 /* Headline: "Stay booked." carries a slow pearl sheen; "Get paid." keeps the brand red. */
-.lp h1{background:var(--opalText);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:opal-drift 9s linear infinite}
+.lp h1{background:var(--opalText);background-size:250% 100%;background-position:0% 50%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:opal-glint 8s cubic-bezier(.45,0,.25,1) 1.2s infinite}
 .lp h1 em{-webkit-text-fill-color:var(--acc);color:var(--acc)}
 
 /* Buttons: a light sweep across the main buttons, opal hairline on ghost buttons. */
@@ -917,7 +918,8 @@ a.slot.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 
 /* Phone: a thin pearl rim, like polished glass edge. */
 .lp-phone{box-shadow:0 50px 90px -30px #2a160d99,0 0 0 1px #ffffff14,inset 0 0 0 1.5px #ffffff22}
-.lp-phone::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:var(--opal);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.55;pointer-events:none}
+.lp-phone::after{content:"";position:absolute;inset:3px;border-radius:41px;box-shadow:inset 0 0 0 1px #ffffff26;pointer-events:none}
+.lp-phone::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:var(--opal);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.9;pointer-events:none}
 
 /* Floating cards and feature cards: opal edge instead of a flat line. */
 .lp-float,.lp-fc{border:1px solid transparent;background:linear-gradient(var(--s1),var(--s1)) padding-box,var(--opalEdge) border-box}
@@ -945,6 +947,5 @@ a.slot.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 @media (prefers-reduced-motion:reduce){
   .lp h1,.lp-zero,.lp .btn::after{animation:none!important}
   .lp .btn::after{display:none}
-  .lp h1{background-position:30% 50%}
   .lp-fc,.lp-fc:hover{transition:none;transform:none}
 }
