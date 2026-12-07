@@ -14,9 +14,8 @@ type Range = "week" | "month" | "year";
 /** What the pro actually took in for one appointment. */
 function earned(a: Row) {
   if (a.status === "done") return a.price_cents + a.tip_cents;
-  // No-show or late cancel: kept deposit plus any no-show fee.
-  const kept = a.deposit_status === "kept" ? a.deposit_cents : 0;
-  return kept + a.fee_cents;
+  // No-show or late cancel: fee_cents already includes a kept deposit (see payments.ts).
+  return a.fee_cents;
 }
 
 export default async function MoneyPage({ searchParams }: { searchParams: Promise<{ r?: string; who?: string }> }) {
@@ -140,6 +139,10 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           </div>
         ))}
       </div>
+      <Link href="/app/money/statement" className="card mt24 st-statement-link">
+        <span><b>Earnings statement (PDF)</b><span className="mut sm" style={{ display: "block" }}>Month, quarter, year or any dates{isOwner && multi ? ", plus chair payouts" : ""}.</span></span>
+        <span aria-hidden="true">›</span>
+      </Link>
       <p className="mut sm mt16">Counts finished appointments (price plus tip) and deposits or no-show fees you kept. Card payments land in your own Stripe account.</p>
     </div>
   );
