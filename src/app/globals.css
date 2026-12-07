@@ -119,7 +119,10 @@ label.f,p.f{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px;font
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .slot{border:1px solid var(--line);background:var(--s1);border-radius:12px;min-height:46px;font-weight:600;white-space:nowrap}
 .slot:hover{border-color:var(--sky)}
-.back{border:0;background:none;color:var(--mut);font-weight:600;padding:0 0 10px;min-height:36px}
+.back{border:1px solid var(--line);background:var(--s1);color:var(--ink);font-weight:600;font-size:14px;padding:0 14px 0 8px;min-height:36px;border-radius:999px;gap:2px;margin:0 0 14px;text-decoration:none;display:inline-flex;align-items:center;-webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s}
+.back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.back:hover{border-color:var(--faint)}
+.back:active{background:var(--s2)}
 .ok{width:64px;height:64px;border-radius:50%;background:var(--mint);display:grid;place-items:center;margin-bottom:14px}
 .ok svg{width:32px;height:32px;stroke:var(--accInk);stroke-width:3;fill:none}
 .tl{list-style:none;padding:0;margin:12px 0 0;border-left:2px solid var(--s3)}
@@ -863,3 +866,12 @@ input,select,textarea{border-radius:12px}
 .lk-sw input:checked+span{box-shadow:0 0 0 2px var(--ink)}
 .lk-svc{padding:12px 0;border-top:1px solid var(--line)}.lk-svc.first{border-top:0;padding-top:4px}
 .lk-two{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:6px}
+
+/* Back buttons (Dec 2026): step bar over the booking steps, last pick kept marked */
+.stepbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+.stepbar .back{margin:0}
+.stepof{font-size:12.5px;font-weight:600;color:var(--mut);letter-spacing:.01em;white-space:nowrap}
+a.slot.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.bp-pick{display:inline-block;margin-left:8px;vertical-align:2px;font:700 11px/1 var(--font-inter),Inter,system-ui,sans-serif;letter-spacing:.02em;padding:4px 8px;border-radius:999px;background:var(--acc2);color:var(--acc)}
+.bp-svc.picked .bp-add{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.bp-sc.picked img{outline:2px solid var(--acc);outline-offset:3px}

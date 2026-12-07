@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- photos come from Supabase Storage at a per-project address */
 import Link from "next/link";
+import { BackLink } from "@/components/BackLink";
 import type { Metadata } from "next";
 import { myLinkPath, requireBusiness } from "@/lib/data";
 import { PhotoUpload } from "@/components/PhotoUpload";
@@ -22,7 +23,7 @@ export default async function PhotosPage() {
 
   return (
     <div className="pad">
-      <Link className="back" href="/app/setup">‹ Setup</Link>
+      <BackLink href="/app/setup" label="Setup" smart />
       <h1>Photos</h1>
       <p className="mut sm">Show clients your work. These appear on your booking page at {myLinkPath(b, me)}.</p>
       {error && <p className="err" role="alert">Photos aren&rsquo;t set up yet. Run the photos SQL update in Supabase first.</p>}

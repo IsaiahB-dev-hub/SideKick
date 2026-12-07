@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/BackLink";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { loadTeam, requireOwner } from "@/lib/data";
@@ -36,7 +37,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="pad">
-      <Link className="back" href="/app/setup">‹ Setup</Link>
+      <BackLink href="/app/setup" label="Setup" smart />
       <h1>Team</h1>
       <p className="mut sm">Everyone on your team gets their own login, calendar, services, hours, photos and booking link. Clients can pick who they book with at {site.replace(/^https?:\/\//, "")}/{b.handle}.</p>
       {sp.err && <p className="err" role="alert">{sp.err}</p>}

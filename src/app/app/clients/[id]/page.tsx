@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/BackLink";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireBusiness } from "@/lib/data";
@@ -23,7 +24,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const noShows = appts.filter((a) => a.status === "no_show").length;
   return (
     <div className="pad">
-      <Link className="back" href="/app/clients">‹ Clients</Link>
+      <BackLink href="/app/clients" label="Clients" smart />
       <h1>{client.name}</h1>
       <p className="mut">{client.phone ? <a href={`tel:${client.phone}`}>{client.phone}</a> : "No phone"}{client.email ? ` · ${client.email}` : ""}</p>
       <div className="g3 mt16">

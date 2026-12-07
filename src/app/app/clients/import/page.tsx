@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/BackLink";
 import type { Metadata } from "next";
 import { requireBusiness } from "@/lib/data";
 import { ClientImport } from "@/components/ClientImport";
@@ -17,7 +17,7 @@ export default async function ImportClientsPage() {
   await requireBusiness();
   return (
     <div className="pad">
-      <Link className="back" href="/app/clients">‹ Clients</Link>
+      <BackLink href="/app/clients" label="Clients" smart />
       <h1>Bring your clients</h1>
       <p className="mut sm">Moving from another booking app? Download your client list there, then add it here in one step. Names, phone numbers, emails and notes come over.</p>
 

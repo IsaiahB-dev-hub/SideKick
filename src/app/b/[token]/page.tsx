@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/BackLink";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { availability, bookingPath, hoursUntil, loadByToken } from "@/lib/booking";
@@ -54,7 +55,7 @@ export default async function ManageBooking({ params, searchParams }: { params: 
       return (
         <div className="app">
           <main className="pad">
-            <Link className="back" href={`${self}?pick=1&day=${day}`}>‹ Back</Link>
+            <BackLink href={`${self}?pick=1&day=${day}`} />
             <h1>Move your booking?</h1>
             <p className="mut">From {when}</p>
             <p><b>To {fmtDay(day, { weekday: "long", month: "long", day: "numeric" })} at {fmtTime(time)}</b></p>
@@ -71,7 +72,7 @@ export default async function ManageBooking({ params, searchParams }: { params: 
     return (
       <div className="app">
         <main className="pad">
-          <Link className="back" href={self}>‹ Back</Link>
+          <BackLink href={self} />
           <h1>Pick a new time</h1>
           <p className="mut">{appt.service_name} with {pro}</p>
           <SlotPicker

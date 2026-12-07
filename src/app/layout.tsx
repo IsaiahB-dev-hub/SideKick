@@ -3,6 +3,8 @@ import { Big_Shoulders, Fraunces, Instrument_Serif, Inter } from "next/font/goog
 import "./globals.css";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { siteUrl } from "@/lib/env";
+import { Suspense } from "react";
+import { NavMemory } from "@/components/NavMemory";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 // Big Shoulders stays for the /admin command center only. The app and site use the two serif headline fonts below.
@@ -36,7 +38,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Suspense fallback={null}><NavMemory /></Suspense>
+      </body>
     </html>
   );
 }

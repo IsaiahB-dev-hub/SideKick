@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/BackLink";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { myLinkPath, requireBusiness } from "@/lib/data";
@@ -13,7 +14,7 @@ export default async function SwitchPage() {
   const messages = switchMessages({ pro: me.name || b.pro_name, shop: b.business_name, link });
   return (
     <div className="pad">
-      <Link className="back" href="/app/grow">‹ Grow</Link>
+      <BackLink href="/app/grow" label="Grow" smart />
       <h1>Tell clients you moved</h1>
       <p className="mut sm">Ready-made messages with your booking link. Change the words if you like, then copy or share.</p>
 

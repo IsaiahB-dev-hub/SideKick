@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { BackLink } from "@/components/BackLink";
 import { useRouter } from "next/navigation";
 import { saveSetup } from "@/lib/actions/setup";
 import type { SetupInput } from "@/lib/setup-schema";
@@ -91,6 +92,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
   return (
     <>
       <div className="wiz">
+        {editing && <BackLink href="/app/setup" label="Setup" smart />}
         {!editing && (
           <>
             <div className="steps">{STEPS.map((_, i) => <i key={i} className={i <= step ? "on" : ""} />)}</div>

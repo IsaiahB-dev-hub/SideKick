@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/BackLink";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requireBusiness } from "@/lib/data";
@@ -10,7 +11,7 @@ export default async function HelpPage() {
   const { user } = await requireBusiness();
   return (
     <div className="pad">
-      <Link className="back" href="/app/settings">‹ Settings</Link>
+      <BackLink href="/app/settings" label="Settings" smart />
       <h1>Help &amp; support</h1>
       <p className="mut">Stuck, or have an idea? We&rsquo;re real people and we read everything.</p>
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { BackLink } from "@/components/BackLink";
 import { LEGAL } from "@/lib/legal";
 
 /** Shared shell for /terms and /privacy. */
@@ -10,6 +11,7 @@ export function LegalPage({ title, children }: { title: string; children: React.
         <Logo />
       </header>
       <main className="pad legal">
+        <BackLink href="/" label="Home" smart />
         <h1>{title}</h1>
         <p className="mut sm">Last updated {LEGAL.updated}</p>
         {children}
