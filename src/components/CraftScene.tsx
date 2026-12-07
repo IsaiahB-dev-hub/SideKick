@@ -43,40 +43,61 @@ export function CraftScene() {
     const el = ref.current;
     if (!el) return;
     const stage = el.querySelector<HTMLElement>(".cs-stage")!;
+    const head = el.querySelector<HTMLElement>(".cs-copy h2")!;
+    const sub = el.querySelector<HTMLElement>(".cs-copy p")!;
     const tools = TOOLS.map((t) => el.querySelector<HTMLElement>(`[data-tool="${t.id}"]`)!);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0;
-    let visible = false;
-    const frame = (now: number) => {
-      raf = 0;
-      const r = el.getBoundingClientRect();
-      const run = r.height - window.innerHeight;
-      const p = still ? 1 : run > 0 ? clamp(-r.top / run) : 1;
+    // Measured once (and on resize), never inside the scroll frame, so scrolling never forces layout.
+    let top = 0, run = 1, k = 1, portrait = false;
+    const measure = () => {
+      top = el.getBoundingClientRect().top + window.scrollY;
+      run = Math.max(1, el.offsetHeight - window.innerHeight);
       const sw = stage.clientWidth, sh = stage.clientHeight;
-      const portrait = sw / sh < 0.9;
-      const k = portrait ? Math.min(sw / 600, sh / 1000) : Math.min(sw / 1200, sh / 760);
-      el.style.setProperty("--p", p.toFixed(3));
+      portrait = sw / sh < 0.9;
+      k = portrait ? Math.min(sw / 600, sh / 1000) : Math.min(sw / 1200, sh / 760);
+    };
+    let raf = 0;
+    let last = "";
+    const frame = () => {
+      raf = 0;
+      const p = still ? 1 : clamp((window.scrollY - top) / run);
+      // Only touch the DOM when the picture actually changes (3 decimals of progress).
+      const key = `${p.toFixed(3)}|${k}|${portrait}`;
+      if (key === last) return;
+      last = key;
+      head.style.opacity = String(Math.min(1, 0.08 + p * 1.8));
+      head.style.transform = `scale(${(0.92 + Math.min(p, 0.5) * 0.16).toFixed(4)})`;
+      const q = clamp((p - 0.55) * 4);
+      sub.style.opacity = String(q);
+      sub.style.transform = `translateY(${((1 - q) * 14).toFixed(1)}px)`;
       TOOLS.forEach((t, i) => {
         const [a, b] = portrait ? t.port : t.land;
         const e = ease(clamp((p - i * 0.035) / 0.62));
-        const bob = still ? 0 : Math.sin(now / 1400 + i * 1.7) * 6 * e;
-        const x = mix(a.x, b.x, e) * k, y = (mix(a.y, b.y, e) + bob) * k;
+        const x = mix(a.x, b.x, e) * k, y = mix(a.y, b.y, e) * k;
         const s = mix(a.s, b.s, e) * k;
+        // Transform + opacity only: both run on the GPU compositor without repainting the art.
         tools[i].style.transform =
-          `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotateY(${mix(a.ry, b.ry, e).toFixed(1)}deg) rotate(${mix(a.r, b.r, e).toFixed(1)}deg) scale(${s.toFixed(3)})`;
-        tools[i].style.filter = `blur(${((1 - e) * 6).toFixed(1)}px)`;
+          `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotateY(${mix(a.ry, b.ry, e).toFixed(1)}deg) rotate(${mix(a.r, b.r, e).toFixed(1)}deg) scale(${s.toFixed(3)})`;
         tools[i].style.opacity = String(clamp(e * 2.2));
       });
-      if (visible && !still) raf = requestAnimationFrame(frame);
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) kick(); });
+    const onResize = () => { measure(); kick(); };
+    let listening = false;
+    const io = new IntersectionObserver(([en]) => {
+      // Only listen to scroll while the scene is near the screen; the idle float is a CSS animation.
+      el.classList.toggle("cs-on", en.isIntersecting);
+      if (en.isIntersecting && !listening) { window.addEventListener("scroll", kick, { passive: true }); listening = true; measure(); kick(); }
+      if (!en.isIntersecting && listening) { window.removeEventListener("scroll", kick); listening = false; }
+    }, { rootMargin: "200px 0px" });
     io.observe(el);
-    window.addEventListener("resize", kick);
+    window.addEventListener("resize", onResize);
+    measure();
     kick();
     return () => {
       io.disconnect();
-      window.removeEventListener("resize", kick);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", kick);
       if (raf) cancelAnimationFrame(raf);
     };
   }, []);
@@ -85,8 +106,8 @@ export function CraftScene() {
     <section className="cs" ref={ref} aria-label="Made for every craft">
       <div className="cs-stick">
         <div className="cs-stage">
-          {TOOLS.map((t) => (
-            <div key={t.id} data-tool={t.id} className={`cs-tool${t.front ? " front" : ""}`} style={{ width: t.w }} aria-hidden="true">
+          {TOOLS.map((t, i) => (
+            <div key={t.id} data-tool={t.id} className={`cs-tool${t.front ? " front" : ""}`} style={{ width: t.w, animationDelay: `${-i * 1.1}s` }} aria-hidden="true">
               <ToolArt id={t.id} />
             </div>
           ))}
