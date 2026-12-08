@@ -949,3 +949,7 @@ a.slot.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
   .lp .btn::after{display:none}
   .lp-fc,.lp-fc:hover{transition:none;transform:none}
 }
+/* Done-for-you setup: optional add-on, kept quiet so it never blocks the plan flow. */
+.addon{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+details.setup-more summary{cursor:pointer;font-weight:600;font-size:13px;margin-top:6px;min-height:32px;display:flex;align-items:center}
+details.setup-more .feat{margin:4px 0 0}

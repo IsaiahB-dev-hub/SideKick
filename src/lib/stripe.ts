@@ -2,6 +2,7 @@ import "server-only";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PLANS, type PlanId } from "@/lib/plans";
+import { SETUP_SERVICE } from "@/lib/setup-service";
 import type { Business, Staff } from "@/lib/types";
 
 export const isStripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY);
@@ -273,4 +274,35 @@ export async function syncChairs(b: Pick<Business, "id" | "plan" | "stripe_subsc
   const updated = await s.subscriptions.update(sub.id, { items, proration_behavior: "create_prorations" });
   await syncSubscription(updated);
   return included + extra;
+}
+
+// ---------------------------------------------------------------------------
+// Done-for-you setup: a one-time price, found by lookup key and made the first time
+// (same idea as the plans), so nothing has to be typed into Stripe.
+// ---------------------------------------------------------------------------
+
+/** Stripe tax code: General services. */
+const SERVICES_TAX_CODE = "txcd_20030000";
+
+export async function ensureSetupPrice() {
+  const key = SETUP_SERVICE.lookupKey;
+  const amount = SETUP_SERVICE.price * 100;
+  const s = stripe();
+  const found = await s.prices.list({ lookup_keys: [key], active: true, limit: 1 });
+  const existing = found.data[0];
+  if (existing && existing.unit_amount === amount && !existing.recurring) return existing.id;
+  const product = existing
+    ? typeof existing.product === "string"
+      ? existing.product
+      : existing.product.id
+    : (await s.products.create({ name: "SideKick done-for-you setup", tax_code: SERVICES_TAX_CODE, metadata: { sidekick_service: "setup" } })).id;
+  const price = await s.prices.create({
+    product,
+    currency: "usd",
+    unit_amount: amount,
+    lookup_key: key,
+    transfer_lookup_key: true,
+    metadata: { sidekick_service: "setup" },
+  });
+  return price.id;
 }

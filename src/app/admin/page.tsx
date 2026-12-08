@@ -6,6 +6,8 @@ import { AgentOrb } from "@/components/AgentOrb";
 import { AgentStudio } from "@/components/AgentStudio";
 import { AdminCosts } from "@/components/AdminCosts";
 import { AdminSupport, type SupportItem } from "@/components/AdminSupport";
+import { AdminSetup, type SetupItem } from "@/components/AdminSetup";
+import { loadSetupOrders } from "@/lib/setup-orders";
 import { loadAdminData, loadCosts, loadMoneyMoves, loadSupportMessages, requireAdmin, type SupportRow } from "@/lib/admin";
 import { countSince, summarizePlans } from "@/lib/admin-stats";
 import {
@@ -111,7 +113,7 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
   const clock = zonedParts(new Date(now), TZ);
 
   // Each piece loads on its own, so one missing SQL update doesn't blank the whole page.
-  const [movesR, costsR, supportR, foundersR] = await Promise.allSettled([loadMoneyMoves(now, 2 * range + 1), loadCosts(), loadSupportMessages(), loadFounderRows()]);
+  const [movesR, costsR, supportR, foundersR, setupR] = await Promise.allSettled([loadMoneyMoves(now, 2 * range + 1), loadCosts(), loadSupportMessages(), loadFounderRows(), loadSetupOrders()]);
   const moves = movesR.status === "fulfilled" ? movesR.value : null;
   const stripeErr = movesR.status === "rejected";
   const revenue = moves ? summarizeRevenue(moves, now, today, dayOf) : null;
@@ -216,6 +218,21 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
     status: m.status,
     when: ago(Date.parse(m.created_at), now),
   }));
+
+  const setupReady = setupR.status === "fulfilled";
+  const setupItems: SetupItem[] = (setupReady ? setupR.value : []).map((o) => ({
+    id: o.id,
+    business: o.business_name,
+    handle: o.handle,
+    email: o.email,
+    plan: o.plan,
+    amount: money(o.amount_cents),
+    status: o.status,
+    intake: o.intake ?? {},
+    intakeSent: !!o.intake_at,
+    when: ago(Date.parse(o.created_at), now),
+  }));
+  const setupTodo = setupItems.filter((o) => o.status === "new" || o.status === "in_progress").length;
 
   const rangePicker = (
     <div className="cc-range" role="group" aria-label="Time range">
@@ -434,6 +451,13 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
               )}
               <Link className="cc-act" href="/admin/details#leads">Every lead and founder →</Link>
             </div>
+            <div id="setup" />
+            <Label right={setupReady ? `${setupTodo} to do` : undefined}>Done-for-you setups</Label>
+            {setupReady ? (
+              <AdminSetup items={setupItems} />
+            ) : (
+              <div className="cc-panel sm">To track setup orders, paste supabase-update-15-setup-service.sql into the Supabase SQL Editor and press Run, then refresh.</div>
+            )}
             {stuck.length > 0 && (
               <>
                 <Label right={`${stuck.length}`}>Started setup, then stopped</Label>
