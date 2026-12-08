@@ -2,6 +2,8 @@ export const RESERVED_HANDLES = new Set([
   "app", "api", "auth", "login", "logout", "signup", "onboarding", "b", "book", "settings", "admin",
   "pricing", "about", "help", "support", "terms", "privacy", "legal", "blog", "manifest", "icons",
   "static", "public", "_next", "sidekick", "www", "mail", "dashboard", "webhooks", "manychat", "stripe", "join", "team",
+  // Pages and files that already live at the top level of the site.
+  "forgot", "reset-password", "welcome", "update-needed", "brand", "icon", "apple-icon", "favicon", "robots", "sitemap",
 ]);
 
 export function cleanHandle(s: string) {

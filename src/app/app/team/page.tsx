@@ -12,7 +12,7 @@ import type { Staff } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Team" };
 
-type Search = { err?: string; msg?: string; added?: string; name?: string; email?: string; restore?: string };
+type Search = { err?: string; msg?: string; added?: string; name?: string; email?: string; restore?: string; remove?: string };
 
 function splitText(t: Staff) {
   if (t.pay_model === "rent") return `Chair rent ${money(t.rent_cents)} a ${t.rent_period}`;
@@ -90,7 +90,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           const link = `${site}/${b.handle}/${t.slug}`;
           const join = t.invite_token ? `${site}/join/${t.invite_token}` : null;
           return (
-            <details key={t.id} className="card mt8 member" open={sp.added === t.id}>
+            <details key={t.id} className="card mt8 member" open={sp.added === t.id || sp.remove === t.id}>
               <summary>
                 <span className="sp">
                   <b>{t.name}</b>{t.role === "owner" && <span className="pill">Owner</span>}
@@ -147,6 +147,9 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                 {t.role !== "owner" && (
                   <form action={removeAction} className="mt16">
                     <input type="hidden" name="id" value={t.id} />
+                    {sp.remove === t.id && (
+                      <label className="check sm" style={{ marginBottom: 8 }}><input type="checkbox" name="ok_upcoming" value="1" required /> Remove them anyway</label>
+                    )}
                     <button className="btn warn sm">Remove from team</button>
                   </form>
                 )}
