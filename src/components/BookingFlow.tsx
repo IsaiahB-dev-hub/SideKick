@@ -131,6 +131,10 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           <input type="hidden" name="time" value={time} />
           {(sp.src === "ig" || sp.src === "fb") && <input type="hidden" name="src" value={sp.src} />}
           {sp.mc && /^\d{1,30}$/.test(sp.mc) && <input type="hidden" name="mc" value={sp.mc} />}
+          <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+            <label htmlFor="bCo">Company</label>
+            <input id="bCo" name="company" tabIndex={-1} autoComplete="off" defaultValue="" />
+          </div>
           <label className="f" htmlFor="bN">Name</label>
           <input id="bN" name="name" autoComplete="name" required minLength={2} defaultValue={sp.name} placeholder="First and last name" />
           <label className="f" htmlFor="bP">Mobile number</label>

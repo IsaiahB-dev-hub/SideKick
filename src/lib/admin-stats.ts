@@ -10,6 +10,14 @@ export function isAdminEmail(email: string | null | undefined, list: string | un
   return allowed.includes(email.trim().toLowerCase());
 }
 
+/**
+ * True for a signed-in SideKick admin: their email is in ADMIN_EMAILS and they've confirmed it.
+ * The confirmed check means nobody can get in just by typing an admin's email at sign-up.
+ */
+export function isAdminUser(user: { email?: string | null; email_confirmed_at?: string | null } | null | undefined, list = process.env.ADMIN_EMAILS) {
+  return !!user?.email_confirmed_at && isAdminEmail(user.email, list);
+}
+
 /** A SideKick plan subscription, boiled down to what the dashboard needs. Times are ms since 1970. */
 export type PlanSub = {
   businessId: string;

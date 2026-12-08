@@ -4,13 +4,10 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, siteUrl } from "@/lib/env";
+import { safeNext } from "@/lib/safe-next";
 
 export type FormState = { error?: string; message?: string } | undefined;
 
-function safeNext(v: FormDataEntryValue | null) {
-  const s = typeof v === "string" ? v : "";
-  return s.startsWith("/") && !s.startsWith("//") ? s : "/app";
-}
 
 const NOT_READY = "SideKick isn't connected to its database yet. Follow SETUP.md to add your Supabase keys.";
 
