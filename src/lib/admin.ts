@@ -5,14 +5,14 @@ import { getSession } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isStripeConfigured, stripe } from "@/lib/stripe";
 import type { Cost, MoneyMove } from "@/lib/command-center";
-import { isAdminEmail, monthlyCents, planMonthlyCents, type PlanSub } from "@/lib/admin-stats";
+import { isAdminUser, monthlyCents, planMonthlyCents, type PlanSub } from "@/lib/admin-stats";
 import type { PlanId } from "@/lib/plans";
 
 /** Only emails listed in ADMIN_EMAILS may open the owner dashboard. Everyone else sees "not found". */
 export async function requireAdmin() {
   const s = await getSession();
   if (!s.supabase || !s.user) redirect("/login?next=/admin");
-  if (!isAdminEmail(s.user.email, process.env.ADMIN_EMAILS)) notFound();
+  if (!isAdminUser(s.user)) notFound();
   return s.user;
 }
 

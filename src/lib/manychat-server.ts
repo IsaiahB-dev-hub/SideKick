@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { bookingPath, loadPublicBusiness, loadPublicShop, nextOpenings, type PublicBusiness } from "@/lib/booking";
 import { siteUrl } from "@/lib/env";
 import { photoUrl } from "@/lib/photos";
-import { isAdminEmail } from "@/lib/admin-stats";
+import { isAdminUser } from "@/lib/admin-stats";
 import { planHasDms, type ChairInfo, type ReplyData } from "@/lib/manychat";
 import type { Business, Staff } from "@/lib/types";
 
@@ -37,7 +37,7 @@ export async function dmsAllowed(b: Pick<Business, "plan" | "owner_id">, db: Sup
   if (planHasDms(b.plan)) return true;
   if (!process.env.ADMIN_EMAILS) return false;
   const { data } = await db.auth.admin.getUserById(b.owner_id);
-  return isAdminEmail(data?.user?.email, process.env.ADMIN_EMAILS);
+  return isAdminUser(data?.user);
 }
 
 function chairImage(pb: PublicBusiness) {

@@ -33,6 +33,8 @@ export async function bookAction(form: FormData) {
     if (manychatId) p.set("mc", manychatId);
     redirect(`${page}?${p}`);
   }
+  // A hidden box real people never see or fill in. Bots that fill every box get stopped here.
+  if (str(form, "company")) back("Couldn't book that. Try again.");
   if (!isDay(day) || !Number.isInteger(minutes)) back("Pick a time first.", "time");
   if (name.length < 2) back("Add your name.");
   if (phone.replace(/\D/g, "").length < 10) back("Add a mobile number with area code.");
