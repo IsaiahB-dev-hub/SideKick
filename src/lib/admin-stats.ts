@@ -23,7 +23,7 @@ export type PlanSub = {
   businessId: string;
   plan: PlanId;
   status: string; // Stripe's status: active, trialing, past_due, canceled, incomplete, unpaid...
-  monthlyCents: number; // what it's worth per month at list price (yearly / 12)
+  monthlyCents: number; // what it's worth per month after ongoing promo codes (yearly / 12)
   created: number;
   trialStart: number | null;
   trialEnd: number | null;
@@ -45,6 +45,25 @@ export function monthlyCents(items: { unitAmount: number | null; quantity: numbe
     else if (it.interval === "day") total += (amount * 365) / (12 * n);
   }
   return Math.round(total);
+}
+
+/** A promo code on a subscription, boiled down. amountOffCents is taken off each bill. */
+export type PlanDiscount = { percentOff: number | null; amountOffCents: number | null; duration: string; end: number | null };
+
+/**
+ * Monthly value after promo codes that keep applying (like the founding 20% forever).
+ * One-time codes ("once") and codes that have run out don't change what a plan brings in going forward.
+ * monthsPerBill turns a per-bill amount off into a per-month one (12 for yearly plans).
+ */
+export function discountedMonthlyCents(monthly: number, discounts: PlanDiscount[], monthsPerBill: number, now: number) {
+  let total = monthly;
+  for (const d of discounts) {
+    if (d.duration === "once") continue;
+    if (d.end !== null && d.end <= now) continue;
+    if (d.percentOff) total -= (total * d.percentOff) / 100;
+    else if (d.amountOffCents) total -= d.amountOffCents / Math.max(1, monthsPerBill);
+  }
+  return Math.max(0, Math.round(total));
 }
 
 /** Monthly value of a plan from plans.ts, for when Stripe isn't connected. */
