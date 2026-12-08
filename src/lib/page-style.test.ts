@@ -45,6 +45,10 @@ describe("cleanWebsite", () => {
 });
 
 describe("policyItems", () => {
+  it("shows a flat deposit with its cents", () => {
+    const items = policyItems({ deposit_type: "flat", deposit_value: 1250, cancel_window_hours: 24, no_show_pct: 0 });
+    expect(items[0].text).toContain("$12.50");
+  });
   it("matches the enforced settings", () => {
     const items = policyItems({ deposit_type: "flat", deposit_value: 2000, cancel_window_hours: 24, no_show_pct: 50 });
     expect(items.map((i) => i.text)).toEqual([

@@ -9,6 +9,16 @@ import { dollarsToCents } from "@/lib/money";
 import { fromHHMM, isDay, zonedToUtc } from "@/lib/time";
 import { chargeNoShow, keepDeposit, refundDeposit } from "@/lib/payments";
 import type { Appointment } from "@/lib/types";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+/**
+ * A client's unfinished checkout that ran out still blocks its time in the database until it's
+ * let go. The calendar already hides it, so free it before the pro books or moves into that time.
+ */
+async function releaseExpiredHolds(businessId: string) {
+  const { error } = await createAdminClient().rpc("release_expired_holds", { bid: businessId });
+  if (error) console.warn("release_expired_holds failed", error.message);
+}
 
 function back(form: FormData, extra: Record<string, string> = {}) {
   const p = new URLSearchParams();
@@ -89,6 +99,7 @@ export async function moveAppointmentAction(form: FormData) {
   if (!a) redirect(back(form));
   const dur = Date.parse(a.ends_at) - Date.parse(a.starts_at);
   const start = zonedToUtc(day, minutes, b.timezone);
+  await releaseExpiredHolds(b.id);
   const end = new Date(start.getTime() + dur);
   const { error } = await supabase
     .from("appointments")
@@ -118,6 +129,7 @@ export async function createAppointmentAction(form: FormData) {
   if (!svc) retry("Pick a service.");
   const client = await findOrCreateClient(supabase, b.id, name, phone, "");
   if (!client) retry("Couldn't save the client.");
+  await releaseExpiredHolds(b.id);
   const start = zonedToUtc(day, minutes, b.timezone);
   const end = new Date(start.getTime() + svc.duration_min * 60e3);
   const { error } = await supabase.from("appointments").insert({

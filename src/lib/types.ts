@@ -1,3 +1,4 @@
+import { money } from "./money";
 export type Business = {
   id: string;
   owner_id: string;
@@ -147,7 +148,7 @@ export function hoursMap(rows: Pick<WorkingHours, "weekday" | "open_min" | "clos
 }
 
 export function policyText(b: Pick<Business, "deposit_type" | "deposit_value" | "cancel_window_hours" | "no_show_pct">) {
-  const dep = b.deposit_value ? (b.deposit_type === "pct" ? `${b.deposit_value}%` : `$${(b.deposit_value / 100).toFixed(0)}`) : "";
+  const dep = b.deposit_value ? (b.deposit_type === "pct" ? `${b.deposit_value}%` : money(b.deposit_value)) : "";
   const parts = [
     dep ? `A ${dep} deposit holds your spot and comes off your total.` : "No deposit needed.",
     `Free to cancel or reschedule up to ${b.cancel_window_hours} hours before.`,

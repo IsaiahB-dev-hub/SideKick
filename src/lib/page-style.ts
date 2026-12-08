@@ -1,3 +1,4 @@
+import { money } from "./money";
 import type { Business, HoursMap, Service, Staff } from "./types";
 import { DAY_SHORT, fmtShortTime } from "./time";
 
@@ -102,7 +103,7 @@ export function websiteLabel(url: string) {
 
 /** The booking policy as separate lines. Built from the same settings the app enforces, so the page never promises something else. */
 export function policyItems(b: Pick<Business, "deposit_type" | "deposit_value" | "cancel_window_hours" | "no_show_pct">) {
-  const dep = b.deposit_value ? (b.deposit_type === "pct" ? `${b.deposit_value}%` : `$${(b.deposit_value / 100).toFixed(0)}`) : "";
+  const dep = b.deposit_value ? (b.deposit_type === "pct" ? `${b.deposit_value}%` : money(b.deposit_value)) : "";
   const items: { title: string; text: string }[] = [
     { title: "Deposit", text: dep ? `A ${dep} deposit holds your spot and comes off your total.` : "No deposit needed to book." },
     { title: "Cancel or move", text: `Free to cancel or reschedule up to ${b.cancel_window_hours} hours before.` },
