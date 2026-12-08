@@ -29,7 +29,9 @@ export async function POST(req: NextRequest) {
       case "checkout.session.async_payment_succeeded": {
         const session = event.data.object as Stripe.Checkout.Session;
         if (session.metadata?.kind === "booking" && event.account) await finalizeCheckout(session.id, event.account);
-        if (session.mode === "subscription" && session.subscription) {
+        // SideKick plans only ever live on SideKick's own Stripe account. A pro's connected
+        // account can make its own subscriptions, so those must never change a plan here.
+        if (!event.account && session.mode === "subscription" && session.subscription) {
           const id = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
           await syncSubscription(await stripe().subscriptions.retrieve(id));
         }
@@ -46,7 +48,7 @@ export async function POST(req: NextRequest) {
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
-        await syncSubscription(event.data.object as Stripe.Subscription);
+        if (!event.account) await syncSubscription(event.data.object as Stripe.Subscription);
         break;
       case "account.updated": {
         // A connected account changed (for example, finished onboarding). Mark it for a status refresh.

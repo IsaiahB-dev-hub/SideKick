@@ -59,6 +59,13 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         )}
       </div>
 
+      {!onShop && team.length > 1 && (
+        <p className="err mt16" role="alert">Clients can only book with you right now. Your team&rsquo;s booking pages come back when the Shop plan is on.</p>
+      )}
+      {onShop && team.length > Math.max(x.included, b.chairs) && (
+        <p className="err mt16" role="alert">Your plan pays for {Math.max(x.included, b.chairs)} chairs but {team.length} people are on the team, so the last {team.length - Math.max(x.included, b.chairs)} can&rsquo;t be booked yet. Message us from Help and we&rsquo;ll fix your plan.</p>
+      )}
+
       {onShop && (
         <form action={inviteAction} className="card mt16">
           <b>Add a team member</b>

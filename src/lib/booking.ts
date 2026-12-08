@@ -12,7 +12,7 @@ import { HOLD_MINUTES, keepDeposit, payeeFor, paymentPlan, refundDeposit, releas
 import { siteUrl } from "@/lib/env";
 import { after } from "next/server";
 import { tagBookedInManyChat } from "@/lib/manychat-server";
-import { canTakeBookings } from "@/lib/access";
+import { bookableTeamSize, canTakeBookings } from "@/lib/access";
 import { notifyBooking } from "@/lib/notify";
 
 /** How far ahead clients can book, and how soon. */
@@ -33,7 +33,9 @@ export async function loadPublicShop(handle: string, db: SupabaseClient = create
   const withServices = new Set((svc ?? []).map((r) => r.staff_id as string));
   const team = ((staff ?? []) as Staff[])
     .filter((t) => t.role === "owner" || withServices.has(t.id))
-    .sort((a, b) => (a.role === "owner" ? -1 : b.role === "owner" ? 1 : 0));
+    .sort((a, b) => (a.role === "owner" ? -1 : b.role === "owner" ? 1 : 0))
+    // Only as many people as the plan pays for (owner first, then in team order).
+    .slice(0, bookableTeamSize(business as Business));
   return { business: business as Business, team };
 }
 
@@ -185,6 +187,8 @@ export async function bookOnline(input: {
   const db = createAdminClient();
   const b = pb.business;
   await db.rpc("release_expired_holds", { bid: b.id });
+  const limited = await overLimit(db, b.id, pb.staff.id, input.phone);
+  if (limited) return { ok: false, error: limited };
   const payee = payeeFor(b, pb.staff);
   const pay = paymentPlan(b, svc, payee);
   const client = await findOrCreateClient(db, b.id, input.name, input.phone, input.email, input.note);
@@ -248,6 +252,36 @@ export async function bookOnline(input: {
   if (input.manychatId) after(() => tagBookedInManyChat({ staff_id: pb.staff.id, manychat_subscriber_id: input.manychatId }));
   await notifyBooking(data.id, "booked");
   return { ok: true, token: data.manage_token as string };
+}
+
+/** Stops one person (or a bot) from filling a calendar with fake bookings. */
+export const MAX_UPCOMING_PER_PHONE = 3;
+export const MAX_ONLINE_PER_HOUR = 15;
+
+async function overLimit(db: SupabaseClient, businessId: string, staffId: string, phone: string): Promise<string | null> {
+  const nowIso = new Date().toISOString();
+  const digits = digitsOnly(phone);
+  if (digits) {
+    const { data: c } = await db.from("clients").select("id").eq("business_id", businessId).eq("phone_digits", digits).maybeSingle();
+    if (c) {
+      const { count } = await db
+        .from("appointments")
+        .select("id", { count: "exact", head: true })
+        .eq("client_id", c.id)
+        .in("status", ["pending", "booked"])
+        .gt("starts_at", nowIso);
+      if ((count ?? 0) >= MAX_UPCOMING_PER_PHONE)
+        return `You already have ${MAX_UPCOMING_PER_PHONE} upcoming bookings here. Use the link in your confirmation to change one, or contact the shop.`;
+    }
+  }
+  const { count } = await db
+    .from("appointments")
+    .select("id", { count: "exact", head: true })
+    .eq("staff_id", staffId)
+    .neq("source", "pro")
+    .gt("created_at", new Date(Date.now() - 3600e3).toISOString());
+  if ((count ?? 0) >= MAX_ONLINE_PER_HOUR) return "Lots of people are booking right now. Try again in a little while, or contact the shop.";
+  return null;
 }
 
 export async function findOrCreateClient(db: SupabaseClient, businessId: string, name: string, phone: string, email: string, note = "") {

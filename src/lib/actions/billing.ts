@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireBusiness, requireOwner } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { PLANS, type PlanId } from "@/lib/plans";
-import { isAdminEmail } from "@/lib/admin-stats";
+import { isAdminUser } from "@/lib/admin-stats";
 import { plansClosedMessage, plansOpen, plansOpenLabel } from "@/lib/launch";
 import { cleanPromoCode, NO_PROMO_MESSAGE, promoAllowed } from "@/lib/promo";
 import { SETUP_SERVICE, setupIncluded } from "@/lib/setup-service";
@@ -35,7 +35,7 @@ export async function subscribeAction(form: FormData) {
   const { user, business: b } = await requireOwner();
   if (!isStripeConfigured) redirect(`/app/settings?err=${encodeURIComponent(NOT_READY)}`);
   // Plans can't be bought before launch day. Admins (ADMIN_EMAILS) can, to test checkout.
-  if (!plansOpen() && !isAdminEmail(user.email, process.env.ADMIN_EMAILS)) {
+  if (!plansOpen() && !isAdminUser(user)) {
     redirect(`/app/settings?err=${encodeURIComponent(plansClosedMessage(plansOpenLabel()))}#plan`);
   }
   const planId = String(form.get("plan") ?? "") as PlanId;

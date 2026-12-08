@@ -11,7 +11,7 @@ import { cleanPromoCode } from "@/lib/promo";
 import { ThemePicker } from "@/components/ThemePicker";
 import type { Business } from "@/lib/types";
 import { SUPPORT_INSTAGRAM } from "@/lib/support";
-import { isAdminEmail } from "@/lib/admin-stats";
+import { isAdminUser } from "@/lib/admin-stats";
 import { plansOpen, plansOpenLabel } from "@/lib/launch";
 import { buySetupAction } from "@/lib/actions/billing";
 import { recordSetupOrder, setupOrderFor } from "@/lib/setup-orders";
@@ -55,7 +55,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const order = isOwner ? await setupOrderFor(b.id) : null;
   const subscribed = ["active", "trialing", "past_due"].includes(b.subscription_status);
   const open = plansOpen();
-  const admin = isAdminEmail(user.email, process.env.ADMIN_EMAILS);
+  const admin = isAdminUser(user);
   const planName = PLANS.find((p) => p.id === b.plan)?.name ?? b.plan;
 
   return (
