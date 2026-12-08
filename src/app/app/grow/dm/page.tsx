@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BackLink } from "@/components/BackLink";
 import type { Metadata } from "next";
 import { requireBusiness } from "@/lib/data";
+import { isNativeApp } from "@/lib/native-server";
 import { siteUrl } from "@/lib/env";
 import { CopyButton } from "@/components/CopyButton";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -47,6 +48,7 @@ export default async function DmPage({ searchParams }: { searchParams: Promise<S
 
 async function DmBooking({ sp, isOwner }: { sp: Search; isOwner: boolean }) {
   const { business: b, me } = await requireBusiness();
+  const inApp = await isNativeApp();
   const allowed = await dmsAllowed(b);
   const notes = (
     <>
@@ -64,7 +66,7 @@ async function DmBooking({ sp, isOwner }: { sp: Search; isOwner: boolean }) {
           When a client DMs &ldquo;BOOK&rdquo;, &ldquo;PRICE&rdquo;, &ldquo;HOURS&rdquo; or &ldquo;TODAY&rdquo;, they get your services, prices and live open times right in the DM, with a
           button to book. Works through your own ManyChat account. Part of the Pro, Shop and Elite plans.
         </p>
-        {isOwner ? <Link className="btn sm" href="/app/settings#plan">See plans</Link> : <p className="mut sm">Ask your shop owner about the Shop plan.</p>}
+        {isOwner ? (inApp ? null : <Link className="btn sm" href="/app/settings#plan">See plans</Link>) : <p className="mut sm">Ask your shop owner about the Shop plan.</p>}
       </div>
     );
   }

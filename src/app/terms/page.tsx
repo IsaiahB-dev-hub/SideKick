@@ -143,8 +143,7 @@ export default function Terms() {
 
       <h2>11. Ending your account</h2>
       <p>
-        You can stop using SideKick and cancel any time, and you can ask us to delete your account through Help &amp; support in
-        the app. We may suspend or close an account that breaks these terms, doesn&rsquo;t pay, or creates risk for others, and
+        You can stop using SideKick and cancel any time, and you can delete your account any time in Settings (Delete my account) or ask us through Help &amp; support. We may suspend or close an account that breaks these terms, doesn&rsquo;t pay, or creates risk for others, and
         we&rsquo;ll tell you when we reasonably can. Sections that by their nature should survive (like payment owed, your
         responsibility for your clients&rsquo; information, disclaimers and limits of liability) survive after an account ends.
       </p>

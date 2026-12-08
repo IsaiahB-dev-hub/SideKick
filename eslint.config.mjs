@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The iPhone app shell (Capacitor) has its own tools.
+    "mobile/**",
   ]),
 ]);
 

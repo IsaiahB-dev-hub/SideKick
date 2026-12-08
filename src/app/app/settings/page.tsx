@@ -19,6 +19,8 @@ import { SETUP_SERVICE, SETUP_STATUS_LABEL, SETUP_TIMING, setupIncluded } from "
 import { SetupIncludes } from "@/components/SetupIncludes";
 import { SetupIntake } from "@/components/SetupIntake";
 import { SubmitButton } from "@/components/SubmitButton";
+import { isNativeApp } from "@/lib/native-server";
+import { NATIVE_NO_PURCHASE } from "@/lib/native";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -57,6 +59,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const open = plansOpen();
   const admin = isAdminUser(user);
   const planName = PLANS.find((p) => p.id === b.plan)?.name ?? b.plan;
+  // Inside the iPhone app nothing is for sale (Apple rule): plan info is read-only and the setup offer is hidden.
+  const inApp = await isNativeApp();
 
   return (
     <div className="pad">
@@ -68,7 +72,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {isOwner && (
         <>
           <h3 className="grp" id="plan">Your SideKick plan</h3>
-          {subscribed ? (
+          {inApp ? (
+            <div className="card">
+              {subscribed ? (
+                <b>{planName}, billed {b.billing_period === "yearly" ? "yearly" : "monthly"}{b.plan === "shop" ? ` · ${b.chairs} chairs` : ""}</b>
+              ) : (
+                <b>No plan yet</b>
+              )}
+              <p className="sm mut" style={{ margin: "6px 0 0" }}>{NATIVE_NO_PURCHASE}</p>
+            </div>
+          ) : subscribed ? (
             <form action={billingPortalAction} className="menu">
               <button>
                 <span className="t">
@@ -91,8 +104,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           )}
           <p className="mut sm" style={{ margin: "8px 4px 0" }}>We never take a percentage of your bookings.</p>
 
-          <h3 className="grp" id="setup">Done-for-you setup</h3>
-          <div className="card">
+          {(!inApp || order) && <h3 className="grp" id="setup">Done-for-you setup</h3>}
+          {(!inApp || order) && <div className="card">
             {order ? (
               <>
                 <div className="row">
@@ -125,7 +138,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 {!subscribed && !open && <p className="sm mut" style={{ margin: "6px 0 0" }}>You can get set up now, before plans open, so you&rsquo;re ready on day one. Your booking page goes live once your plan starts.</p>}
               </form>
             )}
-          </div>
+          </div>}
         </>
       )}
 
@@ -143,6 +156,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Link>
         <Link href="/terms"><span className="t"><b>Terms</b></span><span className="chev" aria-hidden="true">›</span></Link>
         <Link href="/privacy"><span className="t"><b>Privacy</b></span><span className="chev" aria-hidden="true">›</span></Link>
+        <Link href="/app/settings/delete"><span className="t"><b>Delete my account</b><span>Removes your login and, for shop owners, the whole shop</span></span><span className="chev" aria-hidden="true">›</span></Link>
         <form action={signOut}>
           <button><span className="t"><b className="warnT">Sign out</b></span></button>
         </form>

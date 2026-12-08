@@ -955,3 +955,6 @@ details.setup-more summary{cursor:pointer;font-weight:600;font-size:13px;margin-
 details.setup-more .feat{margin:4px 0 0}
 .setup-nudge{margin:10px 4px 0}
 .setup-nudge a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+
+/* iPhone app: the one-time "turn on booking alerts" card, above the tab bar. */
+.native-offer{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.25)}

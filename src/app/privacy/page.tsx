@@ -27,6 +27,7 @@ export default function Privacy() {
         <li>Billing: your plan, subscription status, and any promo or founding member code. Card details are entered directly with Stripe; we never see or store full card numbers.</li>
         <li>Payments setup: an ID for your Stripe connected account and its status. Stripe collects the identity and bank details it needs directly from you.</li>
         <li>Founding member and early list details: whether and when you claimed a spot.</li>
+        <li>If you use the SideKick iPhone app and turn on alerts: a push token from Apple for your phone, used only to send you booking alerts. Signing out or deleting your account removes it.</li>
         <li>Support messages: what you send us through Help &amp; support, with the topic and your account email, so we can answer.</li>
       </ul>
       <p><b>From Clients</b> (people who book):</p>
@@ -69,6 +70,7 @@ export default function Privacy() {
             <li>Vercel: website hosting;</li>
             <li>Stripe: subscriptions and Client payments;</li>
             <li>Resend: sending emails;</li>
+            <li>Apple: delivering push alerts to the iPhone app (alert text includes the client&rsquo;s first name, the service and the time);</li>
             <li>once text reminders launch, a text message delivery provider.</li>
           </ul>
         </li>
@@ -99,6 +101,7 @@ export default function Privacy() {
         <li>We keep information while an account is active and as long as needed to provide the Service.</li>
         <li>Pros can delete a client who has no visits on record. Clients with past visits stay in the Pro&rsquo;s history so their records add up; a Pro can ask us to remove one.</li>
         <li>When a Pro closes their account, we delete or de-identify their business and client data within a reasonable time, except what we must keep for legal, tax, fraud-prevention or dispute reasons.</li>
+        <li>When a Pro deletes their account in Settings, their login, business, clients, bookings and photos are deleted right away. We keep payment and setup-order records the law asks us to keep, and support messages.</li>
         <li>Support messages are kept as long as needed to help and to keep a record of what was asked.</li>
         <li>Payment records are also kept by Stripe under its own policies, and backups roll off on our providers&rsquo; normal schedule.</li>
       </ul>
@@ -113,7 +116,7 @@ export default function Privacy() {
 
       <h2>8. Your choices and rights</h2>
       <ul>
-        <li>Pros can view and edit most of their information in the app, and can ask us to delete their account.</li>
+        <li>Pros can view and edit most of their information in the app, and can delete their account any time in Settings (on the website or in the iPhone app).</li>
         <li>Anyone can ask us to access, correct or delete their personal information, or ask a question about it, using the contact details below. We&rsquo;ll verify the request and respond within the time the law requires.</li>
         <li>Depending on where you live, you may have extra rights under state privacy laws. We won&rsquo;t treat you differently for using them.</li>
       </ul>

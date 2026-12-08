@@ -5,6 +5,10 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, siteUrl } from "@/lib/env";
 import { safeNext } from "@/lib/safe-next";
+import { cookies } from "next/headers";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { PUSH_COOKIE } from "@/lib/push-cookie";
+import { cleanDeviceToken } from "@/lib/push-core";
 
 export type FormState = { error?: string; message?: string } | undefined;
 
@@ -46,6 +50,17 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
 
 export async function signOut() {
   const supabase = await createClient();
+  // Signed out in the iPhone app: stop booking alerts to this phone.
+  const jar = await cookies();
+  const token = cleanDeviceToken(jar.get(PUSH_COOKIE)?.value);
+  if (token) {
+    try {
+      await createAdminClient().from("push_devices").delete().eq("token", token);
+    } catch (e) {
+      console.error("push unregister failed", e);
+    }
+    jar.delete(PUSH_COOKIE);
+  }
   await supabase.auth.signOut();
   redirect("/login");
 }

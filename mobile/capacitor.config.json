@@ -1,0 +1,27 @@
+{
+  "appId": "com.sidekickbooking.app",
+  "appName": "SideKick",
+  "webDir": "www",
+  "server": {
+    "url": "https://sidekickbooking.com/app",
+    "errorPath": "offline.html",
+    "allowNavigation": ["sidekickbooking.com", "connect.stripe.com"]
+  },
+  "appendUserAgent": "SideKickApp/1.0 (iOS)",
+  "backgroundColor": "#0d0b0a",
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    },
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#0d0b0a",
+      "showSpinner": false
+    }
+  }
+}

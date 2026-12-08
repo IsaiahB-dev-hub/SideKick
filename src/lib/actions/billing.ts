@@ -9,9 +9,16 @@ import { plansClosedMessage, plansOpen, plansOpenLabel } from "@/lib/launch";
 import { cleanPromoCode, NO_PROMO_MESSAGE, promoAllowed } from "@/lib/promo";
 import { SETUP_SERVICE, setupIncluded } from "@/lib/setup-service";
 import { setupOrderFor } from "@/lib/setup-orders";
+import { isNativeApp } from "@/lib/native-server";
+import { NATIVE_NO_PURCHASE } from "@/lib/native";
 import { connectAccountFor, ensurePrice, ensureSetupPrice, stripeReason, isStripeConfigured, onboardingLink, portalConfiguration, stripe, type Period } from "@/lib/stripe";
 
 const NOT_READY = "Billing isn't switched on yet. Add your Stripe keys first (SETUP.md, Stripe section).";
+
+/** Apple rule: nothing is bought inside the iPhone app. The buttons are hidden there; this is the backstop. */
+async function blockInApp(hash = "#plan") {
+  if (await isNativeApp()) redirect(`/app/settings?err=${encodeURIComponent(NATIVE_NO_PURCHASE)}${hash}`);
+}
 
 /** The platform customer (cus_...) that pays for this shop's SideKick plan, from its subscription. */
 async function planCustomer(subscriptionId: string | null) {
@@ -33,6 +40,7 @@ async function findPromotionCode(code: string): Promise<string | null> {
 /** Sends the pro to Stripe Checkout to start (or switch to) a SideKick plan. */
 export async function subscribeAction(form: FormData) {
   const { user, business: b } = await requireOwner();
+  await blockInApp();
   if (!isStripeConfigured) redirect(`/app/settings?err=${encodeURIComponent(NOT_READY)}`);
   // Plans can't be bought before launch day. Admins (ADMIN_EMAILS) can, to test checkout.
   if (!plansOpen() && !isAdminUser(user)) {
@@ -99,6 +107,7 @@ export async function subscribeAction(form: FormData) {
  */
 export async function buySetupAction() {
   const { user, business: b } = await requireOwner();
+  await blockInApp("#setup");
   if (!isStripeConfigured) redirect(`/app/settings?err=${encodeURIComponent(NOT_READY)}#setup`);
   if (setupIncluded(b.plan) && ["active", "trialing", "past_due"].includes(b.subscription_status)) {
     redirect(`/app/settings?err=${encodeURIComponent("Setup is already included in SideKick Elite. DM us and we'll get started.")}#setup`);
@@ -128,6 +137,7 @@ export async function buySetupAction() {
 /** Opens Stripe's billing page where the pro can change plan, update their card or cancel. */
 export async function billingPortalAction() {
   const { business: b } = await requireOwner();
+  await blockInApp();
   if (!isStripeConfigured || !b.stripe_subscription_id) redirect("/app/settings");
   let url: string | null = null;
   try {

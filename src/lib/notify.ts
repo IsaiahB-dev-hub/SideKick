@@ -3,14 +3,17 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl } from "@/lib/env";
 import { money } from "@/lib/money";
 import { fmtDay, fmtTime, zonedParts } from "@/lib/time";
+import { isPushConfigured, pushToUser } from "@/lib/push";
+import { bookingPush } from "@/lib/push-core";
 import { clientEmail, isEmailConfigured, proEmail, sendEmail, type BookingFacts, type EmailKind } from "@/lib/email";
 
 /**
  * Emails the client (if they left an email) and their pro about a booking,
- * a move or a cancellation. Never throws.
+ * a move or a cancellation, and sends the pro a push alert in the iPhone app. Never throws.
  */
 export async function notifyBooking(appointmentId: string, kind: EmailKind, opts: { client?: boolean; pro?: boolean } = {}) {
-  if (!isEmailConfigured()) return;
+  const emailOn = isEmailConfigured();
+  if (!emailOn && !isPushConfigured) return;
   try {
     const db = createAdminClient();
     const { data: a } = await db.from("appointments").select("*, clients(name, phone, email)").eq("id", appointmentId).maybeSingle();
@@ -40,9 +43,17 @@ export async function notifyBooking(appointmentId: string, kind: EmailKind, opts
       appUrl: `${site}/app`,
       note: a.client_note || undefined,
     };
+    const jobs: Promise<unknown>[] = [];
+    // Push alert to the pro's phone, unless the pro made this change themselves.
+    if (opts.pro !== false && s.user_id) {
+      jobs.push(pushToUser(s.user_id, bookingPush(kind, { client: facts.client, service: facts.service, when: facts.when, day: z.day, appointmentId: a.id })));
+    }
+    if (!emailOn) {
+      await Promise.all(jobs);
+      return;
+    }
     let proTo = s.email as string;
     if (!proTo && s.user_id) proTo = (await db.auth.admin.getUserById(s.user_id)).data.user?.email ?? "";
-    const jobs: Promise<boolean>[] = [];
     if (opts.client !== false && c.email) jobs.push(sendEmail(clientEmail(kind, c.email, facts), { replyTo: proTo || undefined }));
     if (opts.pro !== false && proTo) jobs.push(sendEmail(proEmail(kind, proTo, facts), { replyTo: c.email || undefined }));
     await Promise.all(jobs);

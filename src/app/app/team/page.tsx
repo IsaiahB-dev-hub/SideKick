@@ -2,6 +2,8 @@ import { BackLink } from "@/components/BackLink";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { loadTeam, requireOwner } from "@/lib/data";
+import { isNativeApp } from "@/lib/native-server";
+import { NATIVE_NO_PURCHASE } from "@/lib/native";
 import { siteUrl } from "@/lib/env";
 import { money } from "@/lib/money";
 import { PLANS, shopMonthly } from "@/lib/plans";
@@ -23,6 +25,7 @@ function splitText(t: Staff) {
 export default async function TeamPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
   const { supabase, business: b } = await requireOwner();
+  const inApp = await isNativeApp();
   const all = await loadTeam(supabase, b.id, { includeInactive: true });
   const team = all.filter((t) => t.active);
   const gone = all.filter((t) => !t.active);
@@ -53,8 +56,14 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           </p>
         ) : (
           <>
-            <p className="sm" style={{ margin: "6px 0 0" }}>Adding team members is part of the Shop plan: {money(shopPlan.monthly! * 100)} a month with {x.included} chairs, plus {money(x.monthly * 100)} a month for each extra chair.</p>
-            <Link className="btn sm mt8" href="/app/settings#plan">Start the Shop plan</Link>
+            {inApp ? (
+              <p className="sm" style={{ margin: "6px 0 0" }}>Adding team members is part of the Shop plan. {NATIVE_NO_PURCHASE}</p>
+            ) : (
+              <>
+                <p className="sm" style={{ margin: "6px 0 0" }}>Adding team members is part of the Shop plan: {money(shopPlan.monthly! * 100)} a month with {x.included} chairs, plus {money(x.monthly * 100)} a month for each extra chair.</p>
+                <Link className="btn sm mt8" href="/app/settings#plan">Start the Shop plan</Link>
+              </>
+            )}
           </>
         )}
       </div>
