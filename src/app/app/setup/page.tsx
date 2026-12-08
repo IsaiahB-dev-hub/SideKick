@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { connectStripeAction } from "@/lib/actions/billing";
 import { photoUrl } from "@/lib/photos";
 import { initials } from "@/lib/text";
+import { showSetupOffer } from "@/lib/setup-orders";
 import { depositSummary, hoursSummary, servicesSummary } from "@/lib/setup-summary";
 
 export const metadata: Metadata = { title: "Setup" };
@@ -47,10 +48,11 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       console.error("stripe status refresh failed", e);
     }
   }
-  const [{ services, hours }, team, { count: photoCount }] = await Promise.all([
+  const [{ services, hours }, team, { count: photoCount }, setupOffer] = await Promise.all([
     loadServicesAndHours(supabase, me.id),
     isOwner ? loadTeam(supabase, b.id) : Promise.resolve([]),
     supabase.from("photos").select("id", { count: "exact", head: true }).eq("staff_id", me.id),
+    showSetupOffer(b, isOwner),
   ]);
   const link = `${siteUrl()}${myLinkPath(b, me)}`;
   const avatar = me.avatar_path ?? (isOwner ? b.avatar_path : null);
@@ -114,6 +116,11 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <Row href="/app/photos" title="Photos" sub={`${avatar ? "Profile photo" : "No profile photo"} and ${photos} picture${photos === 1 ? "" : "s"} of your work`} />
         {isOwner && <Row href="/app/team" title="Team" sub={team.length > 1 ? `${team.length} people` : "Just you. Tap to invite your team."} />}
       </div>
+      {setupOffer && (
+        <p className="sm mut setup-nudge">
+          <Link href="/app/settings#setup">Want us to set this up for you?</Link> One-time, optional.
+        </p>
+      )}
 
       <h3 className="grp" id="pay">Getting paid</h3>
       {payerr && <p className="err" role="alert">{payerr}</p>}

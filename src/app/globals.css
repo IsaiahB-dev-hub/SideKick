@@ -953,3 +953,5 @@ a.slot.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 .addon{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 details.setup-more summary{cursor:pointer;font-weight:600;font-size:13px;margin-top:6px;min-height:32px;display:flex;align-items:center}
 details.setup-more .feat{margin:4px 0 0}
+.setup-nudge{margin:10px 4px 0}
+.setup-nudge a{color:inherit;text-decoration:underline;text-underline-offset:3px}

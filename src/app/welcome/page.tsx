@@ -9,6 +9,7 @@ import { loadFounderStatus } from "@/lib/founders-server";
 import { firstMoves, welcomeStillOpen } from "@/lib/welcome";
 import { firstName } from "@/lib/text";
 import { WelcomeView } from "@/components/WelcomeView";
+import { showSetupOffer } from "@/lib/setup-orders";
 
 export const metadata: Metadata = { title: "Welcome to SideKick" };
 
@@ -24,11 +25,12 @@ export default async function Welcome() {
   const usesShopStripe = !isOwner && b.payments_mode === "shop";
   const payer = isOwner ? b : me;
 
-  const [{ count: photos }, { count: clients }, team, founder] = await Promise.all([
+  const [{ count: photos }, { count: clients }, team, founder, setupOffer] = await Promise.all([
     supabase.from("photos").select("id", { count: "exact", head: true }).eq("staff_id", me.id),
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("business_id", b.id),
     isOwner ? loadTeam(supabase, b.id) : Promise.resolve([]),
     isOwner && FOUNDER_OFFER_OPEN && !isSubscribed(b) ? loadFounderStatus(b.id) : Promise.resolve(null),
+    showSetupOffer(b, isOwner),
   ]);
   const moves = firstMoves({
     isOwner,
@@ -49,6 +51,7 @@ export default async function Welcome() {
       plansCard={isOwner ? opensOn : null}
       founder={founder}
       moves={moves}
+      setupOffer={setupOffer}
     />
   );
 }

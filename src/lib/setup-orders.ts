@@ -102,3 +102,10 @@ export async function loadSetupOrders(): Promise<SetupOrder[]> {
   if (error) throw new Error(error.message);
   return (data ?? []) as SetupOrder[];
 }
+
+/** Show the quiet "Want us to set this up for you?" link: owners who haven't bought setup and aren't on Elite. */
+export async function showSetupOffer(b: { id: string; plan: string; subscription_status: string }, isOwner: boolean) {
+  if (!isOwner) return false;
+  if (b.plan === "elite" && ["active", "trialing", "past_due"].includes(b.subscription_status)) return false;
+  return !(await setupOrderFor(b.id));
+}

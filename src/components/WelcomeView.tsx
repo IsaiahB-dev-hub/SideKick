@@ -19,10 +19,12 @@ type Props = {
   plansCard: string | null;
   founder: FounderStatus | null;
   moves: FirstMove[];
+  /** Quiet link to the optional done-for-you setup (owners who haven't bought it). */
+  setupOffer?: boolean;
 };
 
 /** The welcome screen itself: confetti, the link, founding spot, first moves, and how to reach us. */
-export async function WelcomeView({ name, businessName: bn, isOwner, link, opensOn, plansCard, founder, moves }: Props) {
+export async function WelcomeView({ name, businessName: bn, isOwner, link, opensOn, plansCard, founder, moves, setupOffer = false }: Props) {
   let i = 0;
   const stagger = () => ({ ["--i" as string]: i++ });
   return (
@@ -80,6 +82,11 @@ export async function WelcomeView({ name, businessName: bn, isOwner, link, opens
               </li>
             ))}
           </ol>
+          {setupOffer && (
+            <p className="sm mut setup-nudge">
+              Rather not do it yourself? <Link href="/app/settings#setup">Want us to set this up for you?</Link>
+            </p>
+          )}
         </section>
 
         <section className="wl-card wl-dm" style={stagger()}>
