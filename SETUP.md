@@ -110,6 +110,12 @@ Anyone not on the list sees "page not found". No database update is needed.
 
 Some updates add to the database. When one does, the newest file in `supabase/migrations/` needs to be run once in Supabase: **SQL Editor**, **New query**, paste the whole file, **Run**. Each file is safe to run twice. Supabase may warn that a query "may be destructive" because it replaces privacy rules; that's expected, click **Run** anyway.
 
+## iPhone app
+
+The iPhone app lives in `mobile/`. Its setup (Apple account, push alerts, cloud build with no Mac) is in
+[mobile/README.md](mobile/README.md). New Vercel settings for it: `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY`
+and `APPLE_TEAM_ID`. New database update: `supabase/migrations/20261222000000_push_devices.sql`.
+
 ## 5. Running it on your own computer (optional)
 
 You only need this if you want to try changes before they go online.

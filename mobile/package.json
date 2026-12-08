@@ -1,0 +1,21 @@
+{
+  "name": "sidekick-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SideKick iPhone app: a native shell (Capacitor) around sidekickbooking.com with push alerts.",
+  "scripts": {
+    "sync": "cap sync ios",
+    "icons": "capacitor-assets generate --ios --iconBackgroundColor '#0d0b0a' --splashBackgroundColor '#0d0b0a' --splashBackgroundColorDark '#0d0b0a'"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/push-notifications": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0"
+  }
+}

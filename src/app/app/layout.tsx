@@ -8,6 +8,7 @@ import { FounderBanner } from "@/components/FounderBanner";
 import { FOUNDER_DISMISS_COOKIE, FOUNDER_OFFER_OPEN } from "@/lib/founders";
 import { loadFounderStatus } from "@/lib/founders-server";
 import { plansOpen, plansOpenLabel } from "@/lib/launch";
+import { isNativeApp } from "@/lib/native-server";
 
 export default async function ProLayout({ children }: { children: React.ReactNode }) {
   const { business, me, isOwner } = await requireBusiness();
@@ -16,7 +17,9 @@ export default async function ProLayout({ children }: { children: React.ReactNod
   const opensOn = plansOpen() ? null : plansOpenLabel();
   // Founding spot banner: shop owners not on a paid plan yet, until they close it.
   const hidden = (await cookies()).get(FOUNDER_DISMISS_COOKIE)?.value === "1";
-  const founder = isOwner && FOUNDER_OFFER_OPEN && !hidden && !isSubscribed(business) ? await loadFounderStatus(business.id) : null;
+  // Inside the iPhone app: no plan offers or "pick a plan" buttons (Apple rule), and push alerts get switched on.
+  const inApp = await isNativeApp();
+  const founder = !inApp && isOwner && FOUNDER_OFFER_OPEN && !hidden && !isSubscribed(business) ? await loadFounderStatus(business.id) : null;
   return (
     <div className="app shell">
       <header className="top">
@@ -33,7 +36,9 @@ export default async function ProLayout({ children }: { children: React.ReactNod
       {founder && <FounderBanner status={founder} locked={locked} opensOn={opensOn} />}
       {locked && !founder && (
         <div className="card locked" role="status">
-          {isOwner && opensOn ? (
+          {inApp ? (
+            <><b>Online booking is off.</b> Clients can book once your SideKick plan is active.</>
+          ) : isOwner && opensOn ? (
             <>
               <b>Plans open {opensOn}.</b> Set up your services, hours and photos now. Your booking page goes live once you pick a plan.{" "}
               <Link className="btn sm mt8" href="/app/settings#plan">See plans</Link>
