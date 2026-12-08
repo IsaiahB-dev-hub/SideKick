@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { BOOKSY, booksyMonthly, PLANS, shopMonthly } from "@/lib/plans";
+import { SETUP_SERVICE } from "@/lib/setup-service";
+import { SetupIncludes } from "./SetupIncludes";
 
 const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
@@ -59,6 +61,16 @@ export function Pricing({ openAt = 0, openLabel = "" }: { openAt?: number; openL
         })}
       </div>
       <p className="mut sm mt8">Text reminders are coming soon and aren&rsquo;t part of any plan you pay for today. When they launch, if you need more texts than your plan includes, extra texts will cost a small fee, and you&rsquo;ll always see it before you&rsquo;re charged.</p>
+
+      <div className="card mt16" id="setup">
+        <div className="row">
+          <b>Optional: done-for-you setup</b>
+          <span className="sp" />
+          <b>{usd(SETUP_SERVICE.price)} <small className="mut" style={{ fontWeight: 400 }}>one time</small></b>
+        </div>
+        <p className="sm mut" style={{ margin: "4px 0 0" }}>{SETUP_SERVICE.why} Add it when you pick a plan, or any time later in Settings. Included with SideKick Elite.</p>
+        <SetupIncludes />
+      </div>
 
       <div className="card mt16">
         <b>0% commission. Always.</b>

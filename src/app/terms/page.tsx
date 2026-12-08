@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ContactLines, LegalPage } from "@/components/LegalPage";
 import { LEGAL, companyName } from "@/lib/legal";
+import { SETUP_SERVICE } from "@/lib/setup-service";
 import { dayLabel, FOUNDER_DEADLINE, FOUNDER_DISCOUNT_PCT, FOUNDER_GRACE_DAYS, FOUNDER_PLAN_NAMES, FOUNDING_SPOTS } from "@/lib/founders";
 
 export const metadata: Metadata = { title: "Terms of Service" };
@@ -35,7 +36,7 @@ export default function Terms() {
       <ul>
         <li>Paid plans are billed in advance, monthly or yearly, through Stripe. Prices are shown on our pricing page at the time you subscribe. Shop plans include a set number of chairs (or stations) and charge for each extra one.</li>
         <li>Your plan renews automatically at the end of each billing period until you cancel. You can cancel any time in Settings, under your plan. You keep access until the end of the period you already paid for, and you won&rsquo;t be charged again.</li>
-        <li>Except where the law requires otherwise, payments are non-refundable and we don&rsquo;t give credits for partial periods. If you think you were charged by mistake, contact us and we&rsquo;ll look into it.</li>
+        <li>Except where the law requires otherwise (or where the done-for-you setup terms below say so), payments are non-refundable and we don&rsquo;t give credits for partial periods. If you think you were charged by mistake, contact us and we&rsquo;ll look into it.</li>
         <li>If a payment fails, Stripe may retry it. If it still isn&rsquo;t paid, your booking page may be turned off until the plan is paid again.</li>
         <li>We may change prices with at least 30 days&rsquo; notice. A new price applies from your next billing period after the notice.</li>
         <li>Promo codes have the terms shown with them, can&rsquo;t be exchanged for cash, and may be cancelled if they&rsquo;re misused.</li>
@@ -51,6 +52,17 @@ export default function Terms() {
         <li>To keep a founding spot, start a paid plan by {dayLabel(Date.parse(FOUNDER_DEADLINE))} (Arizona time), or within {FOUNDER_GRACE_DAYS} days of getting the spot if that&rsquo;s later. If you don&rsquo;t, we may release your spot to the next Pro on the early list.</li>
         <li>If you cancel, or your subscription ends because a payment fails and isn&rsquo;t fixed, the founding price ends and can&rsquo;t be restored later.</li>
         <li>The discount is a percent off the regular price at the time you&rsquo;re billed. A founding spot has no cash value and doesn&rsquo;t include any features beyond your plan.</li>
+      </ul>
+
+      <h3 id="setup">Done-for-you setup</h3>
+      <ul>
+        <li>Done-for-you setup is an optional, one-time service for ${SETUP_SERVICE.price} (plus any tax that applies). It isn&rsquo;t a subscription, and buying it on its own doesn&rsquo;t start a plan. It&rsquo;s included with SideKick Elite.</li>
+        <li>It covers what&rsquo;s listed when you buy it: loading the services, prices and hours you give us; styling your booking page with the photos, logo and colors you send; moving over a client list you provide; connecting Instagram DM booking to your own ManyChat account (Pro, Shop and Elite plans); and one walkthrough call of about 15 minutes.</li>
+        <li>ManyChat is a separate service with its own subscription, which you sign up for and pay ManyChat for yourself. It isn&rsquo;t included in the setup price or in any SideKick plan.</li>
+        <li>We work from the information you give us and from what you show us on the call. We&rsquo;ll never ask for your password. Please check your services, prices, hours and booking page once we&rsquo;re done; you&rsquo;re responsible for them being correct. Client lists you give us are covered by section 5.</li>
+        <li>Most setups are done within {SETUP_SERVICE.usualDays} business days after we have your information. That&rsquo;s a typical time, not a promise, and it depends on how quickly you send what we need.</li>
+        <li>Refunds: if you ask before we&rsquo;ve started work on your setup, we&rsquo;ll refund it in full. Once work has started, the setup fee is non-refundable, except that if we can&rsquo;t finish it for a reason on our side, we&rsquo;ll refund it. If we don&rsquo;t hear back from you within 60 days of buying it, we may treat the setup as complete. Cancelling a plan later doesn&rsquo;t refund the setup fee.</li>
+        <li>Setup makes your account ready to use. It doesn&rsquo;t promise any number of bookings, clients or income.</li>
       </ul>
 
       <h2>4. Payments between Clients and Pros</h2>

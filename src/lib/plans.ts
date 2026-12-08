@@ -58,7 +58,7 @@ export const PLANS: Plan[] = [
     monthly: null,
     yearly: 999,
     blurb: "We set it up for you.",
-    feats: ["Everything in Pro", "Done-for-you ManyChat DM flow setup", "Custom booking domain (book.yourshop.com)", "Priority support"],
+    feats: ["Everything in Pro", "Done-for-you setup, including your ManyChat DM flow", "Custom booking domain (book.yourshop.com)", "Priority support"],
     soon: ["Custom booking domain (book.yourshop.com)"],
     note: "Yearly only.",
     noPromoCodes: true,

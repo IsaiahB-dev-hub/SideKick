@@ -4,6 +4,8 @@ import { useState } from "react";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { promoAllowed } from "@/lib/promo";
 import { NumberField } from "./NumberField";
+import { SETUP_SERVICE, setupIncluded } from "@/lib/setup-service";
+import { SetupIncludes } from "./SetupIncludes";
 
 /** Pick a plan, monthly or yearly, and chairs for Shop, then go to Stripe Checkout. */
 export function PlanPicker({
@@ -11,6 +13,7 @@ export function PlanPicker({
   code = "",
   closedLabel = null,
   adminEarly = false,
+  offerSetup = true,
 }: {
   action: (f: FormData) => Promise<void>;
   code?: string;
@@ -18,10 +21,13 @@ export function PlanPicker({
   closedLabel?: string | null;
   /** Plans aren't open yet, but this is an admin who may test checkout. */
   adminEarly?: boolean;
+  /** Show the optional done-for-you setup add-on (off once they've already bought it). */
+  offerSetup?: boolean;
 }) {
   const [plan, setPlan] = useState<PlanId>("pro");
   const [yearly, setYearly] = useState(false);
   const [chairs, setChairs] = useState(2);
+  const [setup, setSetup] = useState(false);
   const p = PLANS.find((x) => x.id === plan)!;
   const period = p.monthly === null || yearly ? "yearly" : "monthly";
   const extra = p.extraChair ? Math.max(0, chairs - p.extraChair.included) : 0;
@@ -73,9 +79,26 @@ export function PlanPicker({
       ) : (
         <p className="sm mut mt8">Promo codes can&rsquo;t be used on {p.name}.</p>
       )}
+      {offerSetup && !closedLabel && (
+        setupIncluded(plan) ? (
+          <p className="sm mut mt8">Done-for-you setup is included with {p.name}.</p>
+        ) : (
+          <div className="addon mt8">
+            <label className="check">
+              <input type="checkbox" name="setup" checked={setup} onChange={(e) => setSetup(e.target.checked)} />
+              <span>
+                <b>Add done-for-you setup</b> <span className="mut">· ${SETUP_SERVICE.price} one-time (optional)</span>
+                <span className="sm mut" style={{ display: "block" }}>We load your services, page, clients and DMs for you.</span>
+              </span>
+            </label>
+            <SetupIncludes />
+          </div>
+        )
+      )}
       <p className="sm mt8">
         <b>${total}</b> / {period === "yearly" ? "year" : "month"}
         {extra > 0 && <span className="mut"> (includes {extra} extra chair{extra === 1 ? "" : "s"})</span>}
+        {setup && offerSetup && !closedLabel && !setupIncluded(plan) && <span> + <b>${SETUP_SERVICE.price}</b> setup, one time</span>}
         {promoAllowed(plan) ? (
           <span className="mut"> before any promo code. You&rsquo;ll see the final price on the next page.</span>
         ) : (

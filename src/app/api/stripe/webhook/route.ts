@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshPaymentsStatus, refreshStaffPaymentsStatus, stripe, syncSubscription } from "@/lib/stripe";
 import { finalizeCheckout, releaseHold } from "@/lib/payments";
+import { recordSetupOrder } from "@/lib/setup-orders";
 
 // Stripe tells us here when payments finish, checkouts expire and plans change.
 // Two webhook destinations can point here: one for your own account (plans) and one
@@ -32,6 +33,8 @@ export async function POST(req: NextRequest) {
           const id = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
           await syncSubscription(await stripe().subscriptions.retrieve(id));
         }
+        // Done-for-you setup (on its own, or added to a plan checkout). Only on SideKick's own account.
+        if (!event.account && session.metadata?.setup === "1") await recordSetupOrder(session);
         break;
       }
       case "checkout.session.expired": {
