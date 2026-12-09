@@ -143,6 +143,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Link>
         <Link href="/terms"><span className="t"><b>Terms</b></span><span className="chev" aria-hidden="true">›</span></Link>
         <Link href="/privacy"><span className="t"><b>Privacy</b></span><span className="chev" aria-hidden="true">›</span></Link>
+        <Link href="/privacy/request?kind=account">
+          <span className="t"><b>Delete my account or data</b><span>Close your account, or get a copy of your data</span></span>
+          <span className="chev" aria-hidden="true">›</span>
+        </Link>
         <form action={signOut}>
           <button><span className="t"><b className="warnT">Sign out</b></span></button>
         </form>

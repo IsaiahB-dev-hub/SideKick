@@ -74,7 +74,7 @@ label.f,p.f{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px;font
 .col{position:relative;border-left:1px solid var(--line)}
 .hl{position:absolute;left:0;right:0;border-top:1px solid var(--hl)}
 .off{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,var(--off1) 0 6px,var(--off2) 6px 12px)}
-.closed{position:absolute;top:40%;left:0;right:0;text-align:center;font:var(--headW) 28px var(--head);color:var(--faint)}
+.closed{position:absolute;top:40%;left:0;right:0;text-align:center;font:var(--headW) 28px var(--head);color:var(--mut)}
 .ap{position:absolute;left:4px;right:4px;border-radius:10px;background:var(--s3);border-left:3px solid var(--sky);padding:5px 8px;font-size:13px;line-height:1.25;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2;cursor:grab}
 .ap .mut{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ap.done{border-left-color:var(--doneB);background:var(--done);color:var(--doneT);cursor:pointer}

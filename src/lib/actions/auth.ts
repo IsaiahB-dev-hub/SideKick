@@ -1,5 +1,6 @@
 "use server";
 
+import { LEGAL } from "@/lib/legal";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
@@ -28,6 +29,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const password = String(form.get("password") ?? "");
   if (!/^\S+@\S+\.\S+$/.test(email)) return { error: "Enter a valid email." };
   if (password.length < 8) return { error: "Use at least 8 characters for your password." };
+  if (form.get("agree") !== "1") return { error: "Please confirm you're 18 or older and agree to the Terms and Privacy Policy." };
   const h = await headers();
   const origin = h.get("origin") || siteUrl();
   // Barbers joining a shop come back to their join link; everyone else sets up their shop.
@@ -37,7 +39,11 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}` },
+    options: {
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+      // A record of what they agreed to and when (kept on the login record, no extra table needed).
+      data: { agreed_terms_at: new Date().toISOString(), terms_version: LEGAL.updated, age_confirmed_18: true },
+    },
   });
   if (error) return { error: error.message };
   if (data.session) redirect(next);

@@ -42,9 +42,8 @@ export default function Privacy() {
       </p>
       <p>
         <b>Automatically:</b> basic technical data our hosting providers log when you use the Service (such as IP address,
-        browser type and pages requested), used for security and fixing problems. We use cookies only to keep you signed in, and
-        your browser&rsquo;s local storage to remember settings like light or dark mode. We don&rsquo;t use advertising cookies
-        or ad trackers.
+        browser type and pages requested), used for security and fixing problems. We use only the cookies the Service needs to
+        work (see <a href="#cookies">Cookies</a> below). We don&rsquo;t use advertising cookies, analytics trackers or ad pixels.
       </p>
 
       <h2>2. How we use information</h2>
@@ -90,8 +89,8 @@ export default function Privacy() {
       <p>
         Each Pro decides how they use their clients&rsquo; information and is responsible for having permission to keep and use it,
         including any list they import. SideKick stores and processes that information for the Pro, as their service provider. If
-        you&rsquo;re a Client and want a Pro to update or delete your information, you can ask them directly, or contact us and
-        we&rsquo;ll pass it on and help.
+        you&rsquo;re a Client and want a Pro to update or delete your information, you can ask them directly, or send us a{" "}
+        <Link href="/privacy/request">privacy request</Link> and we&rsquo;ll pass it on and help.
       </p>
 
       <h2>6. How long we keep it</h2>
@@ -114,7 +113,8 @@ export default function Privacy() {
       <h2>8. Your choices and rights</h2>
       <ul>
         <li>Pros can view and edit most of their information in the app, and can ask us to delete their account.</li>
-        <li>Anyone can ask us to access, correct or delete their personal information, or ask a question about it, using the contact details below. We&rsquo;ll verify the request and respond within the time the law requires.</li>
+        <li>Anyone can ask us to access, correct or delete their personal information, or ask a question about it, with our <Link href="/privacy/request">privacy request form</Link> (no account needed) or the contact details below. We&rsquo;ll confirm the request comes from you, usually by replying to your email, and respond within the time the law requires.</li>
+        <li>Pros can close their account from Settings, under &ldquo;Delete my account or data.&rdquo;</li>
         <li>Depending on where you live, you may have extra rights under state privacy laws. We won&rsquo;t treat you differently for using them.</li>
       </ul>
 
@@ -128,13 +128,28 @@ export default function Privacy() {
       <h2>10. Where data is stored</h2>
       <p>SideKick is run from the United States, and information is stored and processed in the United States.</p>
 
-      <h2>11. Changes</h2>
+      <h2 id="cookies">11. Cookies</h2>
+      <p>SideKick uses only cookies and browser storage that the Service needs to work:</p>
+      <ul>
+        <li><b>Sign-in cookies</b> (set by our login provider, Supabase) keep Pros signed in. Without them you can&rsquo;t use the app.</li>
+        <li><b>A banner cookie</b> remembers when a Pro closes the founding member banner, so it stays closed.</li>
+        <li><b>Browser storage</b> remembers your light or dark mode choice. It stays on your device.</li>
+        <li><b>Stripe</b> sets its own cookies on its checkout and payment pages to process payments and prevent fraud, under{" "}
+          <a href="https://stripe.com/privacy" target="_blank" rel="noreferrer">Stripe&rsquo;s privacy policy</a>.</li>
+      </ul>
+      <p>
+        We don&rsquo;t use analytics, advertising or tracking cookies, and we don&rsquo;t let other companies track you across sites
+        through SideKick. If we ever add them, we&rsquo;ll update this policy first and ask for your consent where the law requires.
+        You can clear or block cookies in your browser settings, but you&rsquo;ll need to sign in again and some parts won&rsquo;t work.
+      </p>
+
+      <h2>12. Changes</h2>
       <p>
         We may update this policy. If a change is significant, we&rsquo;ll tell Pros by email or in the app before it takes effect.
         The &ldquo;Last updated&rdquo; date at the top shows the latest version.
       </p>
 
-      <h2>12. Contact</h2>
+      <h2>13. Contact</h2>
       <p>Questions or requests about your privacy:</p>
       <ContactLines />
     </LegalPage>

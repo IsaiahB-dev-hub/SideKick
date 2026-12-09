@@ -3,7 +3,7 @@ import { Logo } from "@/components/Logo";
 import { Pricing } from "@/components/Pricing";
 import { CraftScene } from "@/components/CraftScene";
 import { LegalLinks } from "@/components/LegalLinks";
-import { LEGAL } from "@/lib/legal";
+import { businessLine } from "@/lib/legal";
 import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
 
 const MADE_FOR = ["Barbers", "Stylists", "Braiders", "Nail techs", "Lash & brow", "Estheticians", "Tattoo artists", "Massage"];
@@ -15,7 +15,7 @@ const FEATURES = [
     art: [["sidekickbooking.com/yourname", "Your link"], ["Photos, services and policies", "Yours"]],
   },
   {
-    t: "Deposits that stop no-shows",
+    t: "Deposits that cut down no-shows",
     d: "Take a deposit at booking or charge a no-show in one tap. The money goes to your own Stripe account, never through SideKick.",
     art: [["Deposit at booking", "+$15.00"], ["No-show fee", "+$40.00"], ["Pay at the shop", "Your choice"]],
   },
@@ -144,7 +144,7 @@ export default function Home() {
         </section>
 
         <footer className="lp-foot">
-          <span>© {new Date().getFullYear()} {LEGAL.legalName}</span>
+          <span>© {new Date().getFullYear()} {businessLine()}</span>
           <LegalLinks className="mut sm" />
         </footer>
       </div>
