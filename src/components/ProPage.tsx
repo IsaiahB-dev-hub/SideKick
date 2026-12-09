@@ -124,7 +124,7 @@ function Signature(p: ProPageProps) {
   return (
     <div className="bp-sig">
       <div className="bp-cover">
-        {x.cover ? <img src={photoUrl(x.cover)} alt="" /> : <div className="bp-cover-blank" aria-hidden="true" />}
+        {x.cover ? <img src={photoUrl(x.cover)} alt={`Work by ${x.title}`} /> : <div className="bp-cover-blank" aria-hidden="true" />}
         {!x.solo && <Link className="bp-chip" href={x.backHref}>‹ Everyone</Link>}
       </div>
       <div className="bp-id">
@@ -242,7 +242,7 @@ function Lookbook(p: ProPageProps) {
     <div className="bp-lb">
       <div className="bp-hero">
         {slides.length ? (
-          <div className="bp-slides">{slides.map((s, i) => <img key={s} src={photoUrl(s)} alt="" loading={i ? "lazy" : "eager"} />)}</div>
+          <div className="bp-slides">{slides.map((s, i) => <img key={s} src={photoUrl(s)} alt={`Work by ${x.title}, photo ${i + 1} of ${slides.length}`} loading={i ? "lazy" : "eager"} />)}</div>
         ) : (
           <div className="bp-cover-blank" aria-hidden="true" />
         )}

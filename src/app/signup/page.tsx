@@ -15,8 +15,13 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
       <main className="pad">
         <h1>Let&rsquo;s get you booked up</h1>
         <p className="mut">{joining ? "Create your account, then you'll join your team." : "Create your account, then set up your booking page in about two minutes."}</p>
-        <AuthForm action={signUp} submit="Create account" newPassword next={joining ? next : undefined} />
-        <p className="mut sm mt16">By creating an account, you agree to our <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>
+        <AuthForm
+          action={signUp}
+          submit="Create account"
+          newPassword
+          next={joining ? next : undefined}
+          agree={<>I&rsquo;m 18 or older and I agree to the <Link href="/terms" target="_blank">Terms of Service</Link> and <Link href="/privacy" target="_blank">Privacy Policy</Link>.</>}
+        />
         <p className="mut sm mt24">Already have an account? <Link href={joining ? `/login?next=${encodeURIComponent(next!)}` : "/login"}>Sign in</Link></p>
       </main>
     </div>
