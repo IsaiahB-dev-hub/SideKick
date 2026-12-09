@@ -5,6 +5,9 @@ import { CraftScene } from "@/components/CraftScene";
 import { LegalLinks } from "@/components/LegalLinks";
 import { businessLine } from "@/lib/legal";
 import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
+import { LIGHT_VIEWPORT } from "@/lib/theme";
+
+export const viewport = LIGHT_VIEWPORT;
 
 const MADE_FOR = ["Barbers", "Stylists", "Braiders", "Nail techs", "Lash & brow", "Estheticians", "Tattoo artists", "Massage"];
 

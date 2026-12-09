@@ -4,6 +4,9 @@ import { ContactLines, LegalPage } from "@/components/LegalPage";
 import { LEGAL, companyName } from "@/lib/legal";
 import { SETUP_SERVICE } from "@/lib/setup-service";
 import { dayLabel, FOUNDER_DEADLINE, FOUNDER_DISCOUNT_PCT, FOUNDER_GRACE_DAYS, FOUNDER_PLAN_NAMES, FOUNDING_SPOTS } from "@/lib/founders";
+import { LIGHT_VIEWPORT } from "@/lib/theme";
+
+export const viewport = LIGHT_VIEWPORT;
 
 export const metadata: Metadata = { title: "Terms of Service" };
 

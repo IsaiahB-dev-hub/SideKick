@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { AuthForm } from "@/components/AuthForm";
 import { Logo } from "@/components/Logo";
 import { signUp } from "@/lib/actions/auth";
+import { LIGHT_VIEWPORT } from "@/lib/theme";
+
+export const viewport = LIGHT_VIEWPORT;
 
 export const metadata: Metadata = { title: "Create your account" };
 
