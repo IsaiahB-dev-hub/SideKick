@@ -2,6 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ContactLines, LegalPage } from "@/components/LegalPage";
 import { companyName } from "@/lib/legal";
+import { LIGHT_VIEWPORT } from "@/lib/theme";
+
+export const viewport = LIGHT_VIEWPORT;
 
 export const metadata: Metadata = { title: "Privacy Policy" };
 

@@ -4,6 +4,9 @@ import { LegalPage } from "@/components/LegalPage";
 import { PrivacyRequestForm } from "@/components/PrivacyRequestForm";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
+import { LIGHT_VIEWPORT } from "@/lib/theme";
+
+export const viewport = LIGHT_VIEWPORT;
 
 export const metadata: Metadata = { title: "Privacy request" };
 
