@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ProPage } from "@/components/ProPage";
+import { DemoTrades } from "@/components/DemoTrades";
 import { DEMO_PAGES, demoBusiness, demoDepositCents, demoPage, demoPhotoSrc } from "@/lib/demo-pages";
 import { pageStyle, pageWrap } from "@/lib/page-style";
 import { money } from "@/lib/money";
@@ -46,17 +47,13 @@ export default async function DemoPage({ params, searchParams }: { params: Promi
   const dep = tapped ? demoDepositCents(d, tapped) : 0;
 
   return (
-    <div className="dm pt-light">
+    <div className="smp pt-light">
       <header className="dm-top">
         <Link href="/#samples" className="dm-back" aria-label="Back to SideKick">‹ SideKick</Link>
         <span className="dm-flag">Sample page</span>
         <Link href="/signup" className="dm-get">Get yours</Link>
       </header>
-      <nav className="dm-trades" aria-label="See another craft">
-        {DEMO_PAGES.map((t) => (
-          <Link key={t.slug} href={`/demo/${t.slug}`} className={t.slug === d.slug ? "on" : ""} aria-current={t.slug === d.slug ? "page" : undefined}>{t.label}</Link>
-        ))}
-      </nav>
+      <DemoTrades trades={DEMO_PAGES.map(({ slug, label }) => ({ slug, label }))} current={d.slug} />
       <p className="dm-note">
         This is what a {d.one}&rsquo;s SideKick page could look like. <b>{d.business}</b> is a made-up business, and prices are examples only.
       </p>

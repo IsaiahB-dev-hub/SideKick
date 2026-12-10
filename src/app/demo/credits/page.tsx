@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Sample page photo credits · SideKic
 
 export default function Credits() {
   return (
-    <div className="dm pt-light">
+    <div className="smp pt-light">
       <header className="dm-top">
         <Link href="/#samples" className="dm-back">‹ SideKick</Link>
         <span className="dm-flag">Photo credits</span>
