@@ -37,7 +37,7 @@ export default function Terms() {
 
       <h2>3. Plans and billing for Pros</h2>
       <ul>
-        <li>Paid plans are billed in advance, monthly or yearly, through Stripe. Prices are shown on our pricing page at the time you subscribe. Shop plans include a set number of chairs (or stations) and charge for each extra one.</li>
+        <li>Paid plans are billed in advance, monthly or yearly, through Stripe. Prices are shown on our pricing page at the time you subscribe and don&rsquo;t include sales tax. Where tax applies, it&rsquo;s worked out from your billing address and added at checkout and on each renewal, so please keep that address accurate. Shop plans include a set number of chairs (or stations) and charge for each extra one.</li>
         <li>Your plan renews automatically at the end of each billing period until you cancel. You can cancel any time in Settings, under your plan. You keep access until the end of the period you already paid for, and you won&rsquo;t be charged again.</li>
         <li>Except where the law requires otherwise (or where the done-for-you setup terms below say so), payments are non-refundable and we don&rsquo;t give credits for partial periods. If you think you were charged by mistake, contact us and we&rsquo;ll look into it.</li>
         <li>If a payment fails, Stripe may retry it. If it still isn&rsquo;t paid, your booking page may be turned off until the plan is paid again.</li>
