@@ -5,6 +5,7 @@ import { myLinkPath, requireBusiness } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { QrCode } from "@/components/QrCode";
 import { CopyButton } from "@/components/CopyButton";
+import { CARD_SIZES, CARD_SIZE_INFO } from "@/lib/station-card-pdf";
 
 export const metadata: Metadata = { title: "Share your link" };
 
@@ -26,6 +27,23 @@ export default async function Share({ searchParams }: { searchParams: Promise<{ 
         <CopyButton text={link} />
         <a className="btn ghost" href={link} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>Open it</a>
       </div>
+      <section className="sc mt24" aria-labelledby="sc-h">
+        <h2 id="sc-h">Print a station card</h2>
+        <p className="mut">Clients scan it at your chair and land on your booking page. No app to download.</p>
+        <div className="sc-opts">
+          {CARD_SIZES.map((s) => (
+            <a key={s} className="sc-opt" href={`/app/share/card?size=${s}`} target="_blank" rel="noreferrer">
+              <span className={`sc-pic sc-${s}`} aria-hidden="true"><i /></span>
+              <span className="sc-txt">
+                <b>{CARD_SIZE_INFO[s].label}</b>
+                <small>{CARD_SIZE_INFO[s].detail}</small>
+              </span>
+              <span className="sc-go">Print</span>
+            </a>
+          ))}
+        </div>
+        <p className="mut sm mt8">Opens a PDF. Print it at 100% (&ldquo;Actual size&rdquo;) so the QR scans well.</p>
+      </section>
       {welcome && <Link className="btn block mt16" href="/app">Open my calendar</Link>}
     </div>
   );

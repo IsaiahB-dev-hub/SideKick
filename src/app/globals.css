@@ -152,6 +152,19 @@ label.f,p.f{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px;font
 .qr .code{background:#fff;border-radius:14px;padding:10px;width:200px;height:200px}
 .qr .code svg{width:100%;height:100%;display:block}
 .qr h2{margin:0;font-size:28px}
+/* Share → Print a station card */
+.sc h2{margin:0 0 4px;font-size:22px}
+.sc-opts{display:grid;gap:10px;margin-top:12px}
+.sc-opt{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--s1);color:var(--ink);text-decoration:none}
+.sc-opt:hover{border-color:var(--acc)}
+.sc-txt{flex:1;display:grid;gap:2px;min-width:0}.sc-txt small{color:var(--mut);font-size:12.5px;line-height:1.35}
+.sc-go{font-weight:600;color:var(--acc);font-size:14px}
+.sc-pic{flex:none;width:46px;height:46px;display:grid;place-items:center}
+.sc-pic i{display:block;background:#f7f3ee;border:1px solid var(--edge);border-radius:4px;position:relative;box-shadow:0 2px 6px var(--shadow)}
+.sc-pic i::after{content:"";position:absolute;inset:28% 30% 22%;background:repeating-conic-gradient(#1d1916 0 25%,#fff 0 50%) 0 0/4px 4px;border-radius:1px}
+.sc-pic.sc-sticker i{width:38px;height:38px}
+.sc-pic.sc-tent i{width:44px;height:30px;border-bottom:3px solid var(--acc)}
+.sc-pic.sc-card i{width:44px;height:26px}.sc-pic.sc-card i::after{inset:20% 8% 20% 58%}
 .photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .photos img,.photos .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
 .up{display:grid;place-items:center;aspect-ratio:1;border:1px dashed var(--blkB);border-radius:10px;color:var(--mut);font-size:13px;text-align:center;cursor:pointer;padding:6px}
