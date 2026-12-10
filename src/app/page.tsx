@@ -7,6 +7,7 @@ import { businessLine } from "@/lib/legal";
 import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
 import { LIGHT_VIEWPORT } from "@/lib/theme";
 import { DEMO_PAGES, demoPhotoSrc } from "@/lib/demo-pages";
+import { MiniPhone, StageCards } from "@/components/HeroStage";
 
 export const viewport = LIGHT_VIEWPORT;
 
@@ -66,7 +67,7 @@ export default function Home() {
           <Link href="/signup" className="btn">Get started</Link>
         </header>
 
-        <section className="lp-hero">
+        <section className="lpC-hero">
           <div className="lp-copy">
             <p className="lp-eyebrow">Booking for appointment-based businesses</p>
             <h1>Stay booked. <em>Get paid.</em></h1>
@@ -92,19 +93,12 @@ export default function Home() {
               Card deposits and no-show fees run through your own Stripe account, so Stripe&rsquo;s standard card processing fees apply. Those go to Stripe, not us.
             </p>
           </div>
-          <div className="lp-visual">
-            <div className="lp-art" aria-hidden="true"><i className="lp-arch" /><i className="lp-orb" /></div>
-            <HeroPhone />
-            <div className="lp-float lp-f1" aria-hidden="true">
-              <span className="lp-k">New booking</span>
-              <b>Signature cut · Sat 11:00</b>
-              <span className="pill a">$15 deposit paid</span>
-            </div>
-            <div className="lp-float lp-f2" aria-hidden="true">
-              <span className="lp-k">Your cut to us</span>
-              <b className="lp-num">0%</b>
-            </div>
-            <p className="lp-samp">Sample booking page</p>
+          <div className="lpC-stage">
+            <MiniPhone slug="barber" cls="l" />
+            <div className="lpC-center"><HeroPhone /></div>
+            <MiniPhone slug="nails" cls="r" />
+            <StageCards />
+            <p className="lpC-samp">Sample pages and notifications. Made-up businesses, example prices, stock photos.</p>
           </div>
         </section>
 

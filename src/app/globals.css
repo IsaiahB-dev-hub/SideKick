@@ -1026,3 +1026,46 @@ details.setup-more .feat{margin:4px 0 0}
 .lp-crafts>div{display:flex;flex-wrap:wrap;gap:8px}
 .lp-crafts a{font-size:14px;font-weight:600;text-decoration:none;color:var(--ink);background:var(--s1);border:1px solid var(--line);padding:8px 14px;border-radius:999px;transition:background .15s,color .15s,border-color .15s}
 .lp-crafts a:hover,.lp-crafts a:focus-visible{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* ---- homepage center stage: centered hero, sample phones + cards across the full width ---- */
+.lp{position:relative}
+.lpC-hero{text-align:center;padding:clamp(24px,4vw,56px) 0 clamp(40px,6vw,80px)}
+.lpC-hero .lp-copy{max-width:860px;margin:0 auto}
+.lpC-hero .lp-lede,.lpC-hero .lp-fine{margin-left:auto;margin-right:auto;max-width:640px}
+.lpC-hero .lp-ctas,.lpC-hero .lp-ticks,.lpC-hero .lp-crafts>div{justify-content:center}
+.lpC-stage{position:relative;height:660px;width:100vw;margin:clamp(40px,5vw,64px) 0 0 calc(50% - 50vw);overflow:hidden}
+.lpC-stage::before{content:"";position:absolute;left:50%;top:120px;width:min(1500px,140vw);height:900px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,var(--hero),transparent),radial-gradient(60% 40% at 50% 40%,#b8442c18,transparent)}
+.lpC-center{position:absolute;left:50%;top:20px;width:290px;height:600px;transform:translateX(-50%);z-index:3}
+.lpC-center .lp-phone{transform:none}
+.lpC-mini{position:absolute;top:90px;width:250px;height:510px;border-radius:40px;background:#0b0b0c;padding:9px;box-shadow:0 40px 80px -36px #2a160d99;z-index:2}
+.lpC-mini.l{left:calc(50% - 400px);transform:rotate(-7deg)}.lpC-mini.r{left:calc(50% + 150px);transform:rotate(7deg)}
+.lpC-scr{position:relative;height:100%;border-radius:32px;overflow:hidden;background:var(--bg);text-align:left;font-size:12px}
+.lpC-scr>img{width:100%;height:150px;object-fit:cover;display:block}
+.lpC-body{padding:0 14px;display:flex;flex-direction:column}
+.lpC-body>b{font:var(--headW) 20px/1.1 var(--head);margin-top:6px}.lpC-body>span{font-size:11px;color:var(--mut);margin-bottom:6px}
+.lpC-av{width:52px;height:52px;border-radius:50%;margin-top:-26px;border:3px solid var(--bg);background:linear-gradient(140deg,var(--gold),var(--acc));display:grid;place-items:center;color:#fff;font:400 18px var(--head)}
+.lpC-svc{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+.lpC-svc span{display:grid}.lpC-svc b{font-size:12px}.lpC-svc i{font-style:normal;font-size:10.5px;color:var(--mut)}.lpC-svc em{font-style:normal;font-weight:600}
+.lpC-cta{position:absolute;left:12px;right:12px;bottom:12px;background:var(--ink);color:var(--bg);border-radius:999px;padding:11px;text-align:center;font-weight:600}
+.lpC-stage .lp-float{text-align:left;z-index:4}
+.lpC-c1{left:calc(50% + 190px);top:330px;width:240px}
+.lpC-c2{left:calc(50% + 430px);top:70px}
+.lpC-c3{left:calc(50% - 650px);top:300px;width:230px}
+.lpC-c4{left:calc(50% - 580px);top:60px;width:220px}
+.lpC-c5{left:calc(50% + 470px);top:430px;width:220px}
+.lpC-c6{left:calc(50% - 470px);top:500px;width:210px}
+.lpC-samp{position:absolute;left:0;right:0;bottom:10px;margin:0;font-size:12px;color:var(--mut);z-index:4}
+@media (max-width:1500px){.lpC-c5{left:calc(50% + 360px);top:600px}}
+@media (max-width:1100px){.lpC-c2,.lpC-c4,.lpC-c5,.lpC-c6{display:none}.lpC-c3{left:calc(50% - 420px)}}
+@media (max-width:700px){
+  .lpC-stage{height:560px}
+  .lpC-center{transform:translateX(-50%) scale(.82);transform-origin:top center}
+  .lpC-mini{width:200px;height:420px;top:110px}
+  .lpC-mini.l{left:calc(50% - 230px)}.lpC-mini.r{left:calc(50% + 30px)}
+  .lpC-c1{left:auto;right:8px;top:330px;width:200px}.lpC-c3{left:8px;top:40px;width:190px}
+}
+.lpC-center{text-align:left}
+.lpC-av{text-transform:uppercase}
+.lpC-stage{height:720px}.lpC-samp{bottom:14px}
+@media (max-width:700px){.lpC-stage{height:600px}.lpC-c3{top:auto;bottom:70px;left:8px}.lpC-c1{top:20px;right:8px}}
+@media (max-width:700px){.lpC-stage .lp-float{font-size:12.5px;padding:10px 13px;border-radius:14px}.lpC-c1{width:180px;top:30px}.lpC-c3{width:165px;bottom:84px;left:6px}}
