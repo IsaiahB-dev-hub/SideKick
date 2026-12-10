@@ -122,6 +122,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <p className="sm" style={{ margin: 0 }}><b>Want us to set it up for you?</b> {SETUP_SERVICE.why}</p>
                 <SetupIncludes />
                 <SubmitButton pending="Opening checkout…" className="btn ghost sm mt8">Get setup · ${SETUP_SERVICE.price} one-time</SubmitButton>
+                <p className="sm mut" style={{ margin: "6px 0 0" }}>Plus sales tax if it applies where you are. You&rsquo;ll see the total at checkout.</p>
                 {!subscribed && !open && <p className="sm mut" style={{ margin: "6px 0 0" }}>You can get set up now, before plans open, so you&rsquo;re ready on day one. Your booking page goes live once your plan starts.</p>}
               </form>
             )}
