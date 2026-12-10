@@ -7,6 +7,7 @@ import { businessLine } from "@/lib/legal";
 import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
 import { LIGHT_VIEWPORT } from "@/lib/theme";
 import { DEMO_PAGES, demoPhotoSrc } from "@/lib/demo-pages";
+import { FilmStrip, SideRails, HeroMosaic, MiniPhone, StageCards } from "@/components/HomeLooks";
 
 export const viewport = LIGHT_VIEWPORT;
 
@@ -51,9 +52,12 @@ function HeroPhone() {
   );
 }
 
-export default function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ look?: string }> }) {
+  const raw = (await searchParams).look;
+  const look = raw === "a" || raw === "b" || raw === "c" ? raw : "";
   return (
-    <div className="lp">
+    <div className={`lp${look ? " v-" + look : ""}`}>
+      {look === "a" && <><div className="lpA-wash" aria-hidden="true" /><SideRails /></>}
       <div className="lp-wrap">
         <header className="lp-nav">
           <Logo />
@@ -66,6 +70,42 @@ export default function Home() {
           <Link href="/signup" className="btn">Get started</Link>
         </header>
 
+{look === "c" ? (
+        <section className="lpC-hero">
+          <div className="lp-copy">
+            <p className="lp-eyebrow">Booking for appointment-based businesses</p>
+            <h1>Stay booked. <em>Get paid.</em></h1>
+            <p className="lp-lede">
+              A booking page that shows off your work, deposits that protect your time, and a calendar that runs itself. One flat monthly price. We never take a percentage from you or your clients.
+            </p>
+            <div className="lp-ctas">
+              <Link href="/signup" className="btn">Get started free</Link>
+              <a href="#pricing" className="btn ghost">See pricing</a>
+            </div>
+            <div className="lp-crafts">
+              <span>See a sample page for your craft</span>
+              <div>
+                {DEMO_PAGES.map((d) => <Link key={d.slug} href={`/demo/${d.slug}`}>{d.label}</Link>)}
+              </div>
+            </div>
+            <ul className="lp-ticks">
+              <li>No commission</li>
+              <li>No booking fees</li>
+              <li>Paid to your own Stripe</li>
+            </ul>
+            <p className="lp-fine">
+              Card deposits and no-show fees run through your own Stripe account, so Stripe&rsquo;s standard card processing fees apply. Those go to Stripe, not us.
+            </p>
+          </div>
+          <div className="lpC-stage">
+            <MiniPhone slug="barber" cls="l" />
+            <div className="lpC-center"><HeroPhone /></div>
+            <MiniPhone slug="nails" cls="r" />
+            <StageCards />
+            <p className="lpC-samp">Sample pages and notifications. Made-up businesses, example prices, stock photos.</p>
+          </div>
+        </section>
+        ) : (
         <section className="lp-hero">
           <div className="lp-copy">
             <p className="lp-eyebrow">Booking for appointment-based businesses</p>
@@ -93,6 +133,7 @@ export default function Home() {
             </p>
           </div>
           <div className="lp-visual">
+            {look === "b" && <HeroMosaic />}
             <div className="lp-art" aria-hidden="true"><i className="lp-arch" /><i className="lp-orb" /></div>
             <HeroPhone />
             <div className="lp-float lp-f1" aria-hidden="true">
@@ -104,15 +145,17 @@ export default function Home() {
               <span className="lp-k">Your cut to us</span>
               <b className="lp-num">0%</b>
             </div>
-            <p className="lp-samp">Sample booking page</p>
+            <p className="lp-samp">{look === "b" ? "Sample booking page · stock photos" : "Sample booking page"}</p>
           </div>
         </section>
+        )}
 
         <section className="lp-try" id="samples" aria-labelledby="try-h">
           <div className="lp-try-h">
             <h2 id="try-h">See <em>your</em> booking page.</h2>
             <p>Tap your craft to open a sample page, built with the same design your clients would see.</p>
           </div>
+          {look === "a" ? <FilmStrip /> : (
           <div className="lp-try-row">
             {DEMO_PAGES.map((d) => (
               <Link key={d.slug} href={`/demo/${d.slug}`} className="lp-tc">
@@ -122,6 +165,7 @@ export default function Home() {
               </Link>
             ))}
           </div>
+          )}
           <p className="lp-try-fine">Sample pages use made-up businesses, example prices and stock photos.</p>
         </section>
 
