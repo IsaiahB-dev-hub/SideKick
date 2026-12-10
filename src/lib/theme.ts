@@ -11,14 +11,14 @@ export const LIGHT_PATHS = ["/", "/terms", "/privacy", "/privacy/request", "/log
 
 export function isLightPath(path: string): boolean {
   const p = path.length > 1 ? path.replace(/\/+$/, "") : path;
-  return LIGHT_PATHS.includes(p);
+  return LIGHT_PATHS.includes(p) || p.startsWith("/demo/");
 }
 
 /** Browser bar color for the always-light public pages. */
 export const LIGHT_VIEWPORT: Viewport = { themeColor: "#f7f3ee" };
 
 // Runs before first paint so the page never flashes the wrong colors.
-export const THEME_SCRIPT = `try{var p=location.pathname.replace(/\\/+$/,"")||"/";if(${JSON.stringify(LIGHT_PATHS)}.indexOf(p)>-1)document.documentElement.dataset.theme="light";else{var t=localStorage.getItem("${THEME_KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}}catch(e){}`;
+export const THEME_SCRIPT = `try{var p=location.pathname.replace(/\\/+$/,"")||"/";if(${JSON.stringify(LIGHT_PATHS)}.indexOf(p)>-1||p.indexOf("/demo/")===0)document.documentElement.dataset.theme="light";else{var t=localStorage.getItem("${THEME_KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}}catch(e){}`;
 
 /** Applies the right theme for a page after moving between pages without a full reload. */
 export function applyTheme(path: string) {

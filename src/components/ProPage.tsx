@@ -23,6 +23,8 @@ export type ProPageProps = {
   today: string;
   /** The service the client picked before stepping back from the times step (and the day they were looking at). */
   picked?: { service: string; day?: string };
+  /** Turns a stored photo path into an image address. Sample pages pass their own (licensed stock photos). */
+  photoSrc?: (path: string) => string;
 };
 
 const Ico = {
@@ -69,11 +71,12 @@ function parts(p: ProPageProps) {
   const svcHref = (s: Service) => `${p.base}?service=${s.id}${p.picked?.service === s.id && p.picked.day ? `&day=${p.picked.day}` : ""}${p.trail}`;
   const isPicked = (s: Service) => p.picked?.service === s.id;
   const backHref = `/${b.handle}${p.trail.replace(/^&/, "?")}`;
-  return { b, staff, services, photos, solo, title, sub, pro, avatar, cover, thumb, first, slots, nextText, bookingSoon, where, policies, socials, svcHref, isPicked, backHref };
+  const src = p.photoSrc ?? photoUrl;
+  return { src, b, staff, services, photos, solo, title, sub, pro, avatar, cover, thumb, first, slots, nextText, bookingSoon, where, policies, socials, svcHref, isPicked, backHref };
 }
 
-function Avatar({ path, name, className }: { path: string | null | undefined; name: string; className: string }) {
-  return path ? <img className={className} src={photoUrl(path)} alt={name} /> : <div className={`${className} bp-mono`} aria-hidden="true">{initials(name)}</div>;
+function Avatar({ path, name, className, src = photoUrl }: { path: string | null | undefined; name: string; className: string; src?: (p: string) => string }) {
+  return path ? <img className={className} src={src(path)} alt={name} /> : <div className={`${className} bp-mono`} aria-hidden="true">{initials(name)}</div>;
 }
 
 function Foot({ pro }: { pro: string }) {
@@ -100,8 +103,8 @@ function Policies({ items, notes }: { items: { title: string; text: string }[]; 
   );
 }
 
-function WorkTile({ ph, href, name }: { ph: Photo; href: string | null; name: string }) {
-  const img = <img src={photoUrl(ph.path)} alt={ph.caption || `Work by ${name}`} loading="lazy" />;
+function WorkTile({ ph, href, name, src = photoUrl }: { ph: Photo; href: string | null; name: string; src?: (p: string) => string }) {
+  const img = <img src={src(ph.path)} alt={ph.caption || `Work by ${name}`} loading="lazy" />;
   return href ? (
     <Link href={href} className="bp-ph" aria-label={`Book this look${ph.caption ? `: ${ph.caption}` : ""}`}>{img}{ph.caption && <span className="bp-tag">{ph.caption}</span>}</Link>
   ) : (
@@ -124,11 +127,11 @@ function Signature(p: ProPageProps) {
   return (
     <div className="bp-sig">
       <div className="bp-cover">
-        {x.cover ? <img src={photoUrl(x.cover)} alt={`Work by ${x.title}`} /> : <div className="bp-cover-blank" aria-hidden="true" />}
+        {x.cover ? <img src={x.src(x.cover)} alt={`Work by ${x.title}`} /> : <div className="bp-cover-blank" aria-hidden="true" />}
         {!x.solo && <Link className="bp-chip" href={x.backHref}>‹ Everyone</Link>}
       </div>
       <div className="bp-id">
-        <Avatar path={x.avatar} name={x.staff.name} className="bp-av" />
+        <Avatar path={x.avatar} name={x.staff.name} className="bp-av" src={x.src} />
         <h1>{x.title}</h1>
         {x.sub && <p className="bp-with">{x.sub}</p>}
         {st.tagline && <p className="bp-tl">{st.tagline}</p>}
@@ -168,7 +171,7 @@ function Signature(p: ProPageProps) {
               const t = x.thumb(s);
               return (
                 <Link key={s.id} className={`bp-svc${x.isPicked(s) ? " picked" : ""}`} href={x.svcHref(s)}>
-                  {t && <img className="bp-th" src={photoUrl(t)} alt="" loading="lazy" />}
+                  {t && <img className="bp-th" src={x.src(t)} alt="" loading="lazy" />}
                   <span className="bp-t">
                     <b>{s.name}{x.isPicked(s) && <span className="bp-pick">Your pick</span>}</b>
                     {s.description && <span className="bp-d">{s.description}</span>}
@@ -186,7 +189,7 @@ function Signature(p: ProPageProps) {
           <h2>The work</h2>
           {x.photos.some((ph) => ph.service_id) && <p className="bp-mut sm">Tap a photo to book that look.</p>}
           <div className="bp-grid">
-            {x.photos.map((ph) => <WorkTile key={ph.id} ph={ph} href={look(ph)} name={x.staff.name} />)}
+            {x.photos.map((ph) => <WorkTile key={ph.id} ph={ph} href={look(ph)} name={x.staff.name} src={x.src} />)}
           </div>
         </section>
       )}
@@ -242,7 +245,7 @@ function Lookbook(p: ProPageProps) {
     <div className="bp-lb">
       <div className="bp-hero">
         {slides.length ? (
-          <div className="bp-slides">{slides.map((s, i) => <img key={s} src={photoUrl(s)} alt={`Work by ${x.title}, photo ${i + 1} of ${slides.length}`} loading={i ? "lazy" : "eager"} />)}</div>
+          <div className="bp-slides">{slides.map((s, i) => <img key={s} src={x.src(s)} alt={`Work by ${x.title}, photo ${i + 1} of ${slides.length}`} loading={i ? "lazy" : "eager"} />)}</div>
         ) : (
           <div className="bp-cover-blank" aria-hidden="true" />
         )}
@@ -266,7 +269,7 @@ function Lookbook(p: ProPageProps) {
         <div className="bp-rail">
           {feat.map((s) => (
             <Link key={s.id} className={`bp-sc${x.isPicked(s) ? " picked" : ""}`} href={x.svcHref(s)}>
-              <img src={photoUrl(x.thumb(s)!)} alt="" loading="lazy" />
+              <img src={x.src(x.thumb(s)!)} alt="" loading="lazy" />
               <b>{s.name}{x.isPicked(s) && <span className="bp-pick">Your pick</span>}</b>
               <span><small>{fmtDuration(s.duration_min)}</small><em>{money(s.price_cents)}</em></span>
             </Link>
@@ -292,12 +295,12 @@ function Lookbook(p: ProPageProps) {
       {x.photos.length > 0 && (
         <>
           <div className="bp-sh" id="work"><h2>The work</h2><span>{x.photos.length} photo{x.photos.length === 1 ? "" : "s"}</span></div>
-          <div className="bp-mas">{x.photos.map((ph) => <WorkTile key={ph.id} ph={ph} href={look(ph)} name={x.staff.name} />)}</div>
+          <div className="bp-mas">{x.photos.map((ph) => <WorkTile key={ph.id} ph={ph} href={look(ph)} name={x.staff.name} src={x.src} />)}</div>
         </>
       )}
       <div className="bp-meet" id="about">
         <div className="bp-row">
-          <Avatar path={x.avatar} name={x.staff.name} className="bp-av sm" />
+          <Avatar path={x.avatar} name={x.staff.name} className="bp-av sm" src={x.src} />
           <div><h3>Meet {x.pro}</h3>{x.where && <span className="bp-mut sm">{x.where}</span>}</div>
         </div>
         {st.bio && <p>{st.bio}</p>}

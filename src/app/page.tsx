@@ -6,10 +6,10 @@ import { LegalLinks } from "@/components/LegalLinks";
 import { businessLine } from "@/lib/legal";
 import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
 import { LIGHT_VIEWPORT } from "@/lib/theme";
+import { DEMO_PAGES, demoPhotoSrc } from "@/lib/demo-pages";
 
 export const viewport = LIGHT_VIEWPORT;
 
-const MADE_FOR = ["Barbers", "Stylists", "Braiders", "Nail techs", "Lash & brow", "Estheticians", "Tattoo artists", "Massage"];
 
 const FEATURES = [
   {
@@ -77,6 +77,12 @@ export default function Home() {
               <Link href="/signup" className="btn">Get started free</Link>
               <a href="#pricing" className="btn ghost">See pricing</a>
             </div>
+            <div className="lp-crafts">
+              <span>See a sample page for your craft</span>
+              <div>
+                {DEMO_PAGES.map((d) => <Link key={d.slug} href={`/demo/${d.slug}`}>{d.label}</Link>)}
+              </div>
+            </div>
             <ul className="lp-ticks">
               <li>No commission</li>
               <li>No booking fees</li>
@@ -102,9 +108,22 @@ export default function Home() {
           </div>
         </section>
 
-        <ul className="lp-made" aria-label="Made for">
-          {MADE_FOR.map((m) => <li key={m}>{m}</li>)}
-        </ul>
+        <section className="lp-try" id="samples" aria-labelledby="try-h">
+          <div className="lp-try-h">
+            <h2 id="try-h">See <em>your</em> booking page.</h2>
+            <p>Tap your craft to open a sample page, built with the same design your clients would see.</p>
+          </div>
+          <div className="lp-try-row">
+            {DEMO_PAGES.map((d) => (
+              <Link key={d.slug} href={`/demo/${d.slug}`} className="lp-tc">
+                {/* eslint-disable-next-line @next/next/no-img-element -- licensed stock photo served by Unsplash */}
+                <img src={demoPhotoSrc(d.photos[0].id, 480)} alt="" loading="lazy" />
+                <span><b>{d.label}</b><i>See sample page →</i></span>
+              </Link>
+            ))}
+          </div>
+          <p className="lp-try-fine">Sample pages use made-up businesses, example prices and stock photos.</p>
+        </section>
 
         <CraftScene />
 
