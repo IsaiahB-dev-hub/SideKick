@@ -96,6 +96,8 @@ To open plans early or push the date back:
 
 Delete `PLANS_OPEN_AT` (and redeploy) to go back to Dec 14.
 
+Plans were opened early on Dec 12, 2026 with `PLANS_OPEN_AT=now`.
+
 ## Your owner dashboard
 
 `your-address/admin` shows how SideKick is doing: signups, paying members by plan, monthly revenue, cancellations, bookings and deposits across every shop, and a list of every shop. Only you can open it.
