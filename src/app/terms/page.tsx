@@ -4,6 +4,9 @@ import { ContactLines, LegalPage } from "@/components/LegalPage";
 import { LEGAL, companyName } from "@/lib/legal";
 import { SETUP_SERVICE } from "@/lib/setup-service";
 import { dayLabel, FOUNDER_DEADLINE, FOUNDER_DISCOUNT_PCT, FOUNDER_GRACE_DAYS, FOUNDER_PLAN_NAMES, FOUNDING_SPOTS } from "@/lib/founders";
+import { LIGHT_VIEWPORT } from "@/lib/theme";
+
+export const viewport = LIGHT_VIEWPORT;
 
 export const metadata: Metadata = { title: "Terms of Service" };
 
@@ -34,7 +37,7 @@ export default function Terms() {
 
       <h2>3. Plans and billing for Pros</h2>
       <ul>
-        <li>Paid plans are billed in advance, monthly or yearly, through Stripe. Prices are shown on our pricing page at the time you subscribe. Shop plans include a set number of chairs (or stations) and charge for each extra one.</li>
+        <li>Paid plans are billed in advance, monthly or yearly, through Stripe. Prices are shown on our pricing page at the time you subscribe and don&rsquo;t include sales tax. Where tax applies, it&rsquo;s worked out from your billing address and added at checkout and on each renewal, so please keep that address accurate. Shop plans include a set number of chairs (or stations) and charge for each extra one.</li>
         <li>Your plan renews automatically at the end of each billing period until you cancel. You can cancel any time in Settings, under your plan. You keep access until the end of the period you already paid for, and you won&rsquo;t be charged again.</li>
         <li>Except where the law requires otherwise (or where the done-for-you setup terms below say so), payments are non-refundable and we don&rsquo;t give credits for partial periods. If you think you were charged by mistake, contact us and we&rsquo;ll look into it.</li>
         <li>If a payment fails, Stripe may retry it. If it still isn&rsquo;t paid, your booking page may be turned off until the plan is paid again.</li>
@@ -143,8 +146,8 @@ export default function Terms() {
 
       <h2>11. Ending your account</h2>
       <p>
-        You can stop using SideKick and cancel any time, and you can ask us to delete your account through Help &amp; support in
-        the app. We may suspend or close an account that breaks these terms, doesn&rsquo;t pay, or creates risk for others, and
+        You can stop using SideKick and cancel any time, and you can ask us to delete your account from Settings (&ldquo;Delete my
+        account or data&rdquo;), with our <Link href="/privacy/request">privacy request form</Link>, or through Help &amp; support in the app. We may suspend or close an account that breaks these terms, doesn&rsquo;t pay, or creates risk for others, and
         we&rsquo;ll tell you when we reasonably can. Sections that by their nature should survive (like payment owed, your
         responsibility for your clients&rsquo; information, disclaimers and limits of liability) survive after an account ends.
       </p>

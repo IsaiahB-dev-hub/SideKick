@@ -100,9 +100,9 @@ export function PlanPicker({
         {extra > 0 && <span className="mut"> (includes {extra} extra chair{extra === 1 ? "" : "s"})</span>}
         {setup && offerSetup && !closedLabel && !setupIncluded(plan) && <span> + <b>${SETUP_SERVICE.price}</b> setup, one time</span>}
         {promoAllowed(plan) ? (
-          <span className="mut"> before any promo code. You&rsquo;ll see the final price on the next page.</span>
+          <span className="mut"> before any promo code, plus sales tax where it applies. You&rsquo;ll see the final price on the next page.</span>
         ) : (
-          <span className="mut">. You&rsquo;ll see the final price on the next page.</span>
+          <span className="mut">, plus sales tax where it applies. You&rsquo;ll see the final price on the next page.</span>
         )}
       </p>
       <button className="btn block" disabled={!!closedLabel}>{closedLabel ? `Plans open ${closedLabel}` : "Continue to payment"}</button>

@@ -246,7 +246,7 @@ export default async function AdminPage() {
             </div>
             <p className="mut sm">
               {source === "stripe"
-                ? "Plan numbers come straight from Stripe, at list price before any promo codes. Yearly plans count as a twelfth each month."
+                ? "Plan numbers come straight from Stripe, after ongoing promo codes like the founding discount. Yearly plans count as a twelfth each month. One-time charges like Done-for-you setup aren't counted."
                 : "Stripe isn't connected here, so plan numbers come from each shop's current plan. Cancellation history needs Stripe."}
             </p>
           </section>

@@ -13,10 +13,15 @@ export const LEGAL = {
   instagram: "sidekickbooking",
   state: "Arizona",
   county: "Maricopa County",
-  updated: "December 8, 2026",
+  updated: "December 9, 2026",
 };
 
 /** "SideKick Booking LLC, an Arizona limited liability company", or just "SideKick" if there's no legal name. */
 export function companyName() {
   return LEGAL.legalName ? `${LEGAL.legalName}, an ${LEGAL.state} limited liability company` : LEGAL.brand;
+}
+
+/** "SideKick Booking LLC · Arizona, USA" plus the mailing address once there is one. For footers. */
+export function businessLine() {
+  return [LEGAL.legalName || LEGAL.brand, LEGAL.mailingAddress || `${LEGAL.state}, USA`].join(" · ");
 }

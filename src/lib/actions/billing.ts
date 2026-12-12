@@ -9,7 +9,7 @@ import { plansClosedMessage, plansOpen, plansOpenLabel } from "@/lib/launch";
 import { cleanPromoCode, NO_PROMO_MESSAGE, promoAllowed } from "@/lib/promo";
 import { SETUP_SERVICE, setupIncluded } from "@/lib/setup-service";
 import { setupOrderFor } from "@/lib/setup-orders";
-import { connectAccountFor, ensurePrice, ensureSetupPrice, stripeReason, isStripeConfigured, onboardingLink, portalConfiguration, stripe, type Period } from "@/lib/stripe";
+import { checkoutTaxOptions, connectAccountFor, ensurePrice, ensureSetupPrice, stripeReason, isStripeConfigured, onboardingLink, portalConfiguration, stripe, type Period } from "@/lib/stripe";
 
 const NOT_READY = "Billing isn't switched on yet. Add your Stripe keys first (SETUP.md, Stripe section).";
 
@@ -77,6 +77,8 @@ export async function subscribeAction(form: FormData) {
       mode: "subscription",
       ...(customer ? { customer } : { customer_email: user.email ?? undefined }),
       line_items: items,
+      // Sales tax on top of the plan price, by the pro's billing address (only once Stripe Tax is on).
+      ...(await checkoutTaxOptions(!!customer)),
       ...(promotion ? { discounts: [{ promotion_code: promotion }] } : promosOk ? { allow_promotion_codes: true } : {}),
       subscription_data: { metadata: { business_id: b.id, plan: plan.id, ...(promotion ? { promo_code: promo! } : {}) } },
       metadata: { kind: "subscription", business_id: b.id, user_id: user.id, plan: plan.id, ...(withSetup ? { setup: "1" } : {}) },
@@ -111,6 +113,7 @@ export async function buySetupAction() {
       mode: "payment",
       ...(customer ? { customer } : { customer_email: user.email ?? undefined, customer_creation: "always" as const }),
       line_items: [{ price: await ensureSetupPrice(), quantity: 1 }],
+      ...(await checkoutTaxOptions(!!customer)),
       payment_intent_data: { description: `${SETUP_SERVICE.name} for ${b.business_name}`, metadata: { business_id: b.id, sidekick_service: "setup" } },
       metadata: { kind: "setup", setup: "1", business_id: b.id, user_id: user.id, plan: b.plan },
       success_url: `${siteUrl()}/app/settings?setup=success&session_id={CHECKOUT_SESSION_ID}#setup`,

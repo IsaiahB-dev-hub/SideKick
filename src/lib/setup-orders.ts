@@ -43,8 +43,12 @@ export async function recordSetupOrder(session: Stripe.Checkout.Session) {
     const db = createAdminClient();
     const businessId = session.metadata!.business_id;
     const { data: b } = await db.from("businesses").select("business_name, handle, plan, owner_id").eq("id", businessId).maybeSingle();
-    // A setup bought on its own is the whole amount; bought with a plan, it's the setup line (list price).
-    const amount = session.mode === "payment" ? session.amount_total ?? SETUP_SERVICE.price * 100 : SETUP_SERVICE.price * 100;
+    // A setup bought on its own is the whole amount (less any sales tax, which isn't SideKick's money);
+    // bought with a plan, it's the setup line (list price).
+    const amount =
+      session.mode === "payment" && session.amount_total != null
+        ? session.amount_total - (session.total_details?.amount_tax ?? 0)
+        : SETUP_SERVICE.price * 100;
     const row = {
       business_id: businessId,
       user_id: session.metadata?.user_id || b?.owner_id || null,

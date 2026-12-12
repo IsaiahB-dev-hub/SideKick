@@ -297,7 +297,7 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
               <div className="cc-kpi">
                 <span className="cc-k">MRR</span>
                 <b className="mint">{money(plans.mrrCents)}</b>
-                <span className="cc-d">{plans.payingCount} paying · +{newPaidRange}</span>
+                <span className="cc-d">{money(plans.mrrCents * 12)} a year · {plans.payingCount} paying · +{newPaidRange}</span>
               </div>
               <div className="cc-kpi">
                 <span className="cc-k">Profit</span>
@@ -399,6 +399,7 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
               <div className="kv"><span>Set to cancel</span><b>{source === "stripe" ? plans.cancelling : "–"}</b></div>
               <div className="kv"><span>Failed payments</span><b>{plans.pastDue}</b></div>
             </div>
+            <p className="cc-note">The yearly number is MRR × 12: what today&rsquo;s plans bring in over a year if nobody joins or leaves. {source === "stripe" ? "Founding discounts are taken off." : "Promo codes show once Stripe answers."} One-time Done-for-you setup isn&rsquo;t counted.</p>
 
             <div id="spend" />
             <Label right={costsReady ? `${money(spend)} / month` : undefined}>Spend</Label>

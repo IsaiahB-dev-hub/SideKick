@@ -60,6 +60,7 @@ export function Pricing({ openAt = 0, openLabel = "" }: { openAt?: number; openL
           );
         })}
       </div>
+      <p className="mut sm mt8">Prices are in US dollars, plus any sales tax that applies where you are. You&rsquo;ll see the exact tax at checkout before you pay.</p>
       <p className="mut sm mt8">Text reminders are coming soon and aren&rsquo;t part of any plan you pay for today. When they launch, if you need more texts than your plan includes, extra texts will cost a small fee, and you&rsquo;ll always see it before you&rsquo;re charged.</p>
 
       <div className="card mt16" id="setup">

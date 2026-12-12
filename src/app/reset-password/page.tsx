@@ -4,6 +4,9 @@ import { AuthForm } from "@/components/AuthForm";
 import { Logo } from "@/components/Logo";
 import { setNewPassword } from "@/lib/actions/auth";
 import { getSession } from "@/lib/data";
+import { LIGHT_VIEWPORT } from "@/lib/theme";
+
+export const viewport = LIGHT_VIEWPORT;
 
 export const metadata: Metadata = { title: "Set a new password" };
 

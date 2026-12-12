@@ -174,6 +174,45 @@ function amountFor(plan: PlanId | "extra_chair", period: Period) {
 /** Stripe tax code: Software as a service, business use. */
 const SAAS_TAX_CODE = "txcd_10103001";
 
+let taxCache: { on: boolean; at: number } | null = null;
+/**
+ * True once Stripe Tax is switched on in the Stripe Dashboard (head office address saved, status "active").
+ * Until then SideKick's own checkouts run without tax, exactly as before, so nothing breaks while it's being set up.
+ * Only for SideKick's own sales (plans, extra chairs, setup); client deposits to pros never get tax added here.
+ */
+export async function stripeTaxOn(): Promise<boolean> {
+  if (taxCache && Date.now() - taxCache.at < 5 * 60_000) return taxCache.on;
+  let on = false;
+  try {
+    on = (await stripe().tax.settings.retrieve()).status === "active";
+  } catch (e) {
+    console.error("stripe tax settings check failed", e);
+  }
+  taxCache = { on, at: Date.now() };
+  return on;
+}
+
+/** Checkout options that add sales tax on top of the price, worked out from the buyer's billing address. */
+export async function checkoutTaxOptions(hasCustomer: boolean) {
+  if (!(await stripeTaxOn())) return {};
+  return {
+    automatic_tax: { enabled: true },
+    billing_address_collection: "required" as const,
+    // An existing customer's address is saved from what they type, so renewals are taxed the same way.
+    ...(hasCustomer ? { customer_update: { address: "auto" as const, name: "auto" as const } } : {}),
+  };
+}
+
+/** Prices made before tax was set up have no tax behavior yet; Stripe lets us set it once. Tax is added on top. */
+async function makeTaxExclusive(price: Stripe.Price) {
+  if (price.tax_behavior && price.tax_behavior !== "unspecified") return;
+  try {
+    await stripe().prices.update(price.id, { tax_behavior: "exclusive" });
+  } catch (e) {
+    console.error("price tax behavior update failed", price.id, e);
+  }
+}
+
 export async function ensurePrice(plan: PlanId | "extra_chair", period: Period) {
   const key = lookupKey(plan, period);
   const amount = amountFor(plan, period);
@@ -185,7 +224,10 @@ export async function ensurePrice(plan: PlanId | "extra_chair", period: Period) 
     const p = existing.product as Stripe.Product;
     if (typeof p === "object" && !p.tax_code) await s.products.update(p.id, { tax_code: SAAS_TAX_CODE });
   }
-  if (existing && existing.unit_amount === amount) return existing.id;
+  if (existing && existing.unit_amount === amount) {
+    await makeTaxExclusive(existing);
+    return existing.id;
+  }
   // Price changed in plans.ts (or first run): make a new price and move the lookup key to it.
   const product = existing
     ? (typeof existing.product === "string" ? existing.product : existing.product.id)
@@ -195,6 +237,7 @@ export async function ensurePrice(plan: PlanId | "extra_chair", period: Period) 
     currency: "usd",
     unit_amount: amount,
     recurring: { interval: period === "monthly" ? "month" : "year" },
+    tax_behavior: "exclusive",
     lookup_key: key,
     transfer_lookup_key: true,
     metadata: { sidekick_plan: plan, period },
@@ -207,12 +250,21 @@ export async function portalConfiguration() {
   const s = stripe();
   const list = await s.billingPortal.configurations.list({ active: true, limit: 20 });
   const ours = list.data.find((c) => c.metadata?.app === "sidekick");
-  if (ours) return ours.id;
+  if (ours) {
+    // Older settings didn't let pros fix their billing address, which sales tax is based on.
+    if (!ours.features.customer_update?.enabled) {
+      await s.billingPortal.configurations
+        .update(ours.id, { features: { customer_update: { enabled: true, allowed_updates: ["address", "name", "email"] } } })
+        .catch((e) => console.error("portal config update failed", e));
+    }
+    return ours.id;
+  }
   const c = await s.billingPortal.configurations.create({
     business_profile: { headline: "Manage your SideKick plan" },
     features: {
       invoice_history: { enabled: true },
       payment_method_update: { enabled: true },
+      customer_update: { enabled: true, allowed_updates: ["address", "name", "email"] },
       subscription_cancel: { enabled: true, mode: "at_period_end" },
     },
     metadata: { app: "sidekick" },
@@ -290,7 +342,10 @@ export async function ensureSetupPrice() {
   const s = stripe();
   const found = await s.prices.list({ lookup_keys: [key], active: true, limit: 1 });
   const existing = found.data[0];
-  if (existing && existing.unit_amount === amount && !existing.recurring) return existing.id;
+  if (existing && existing.unit_amount === amount && !existing.recurring) {
+    await makeTaxExclusive(existing);
+    return existing.id;
+  }
   const product = existing
     ? typeof existing.product === "string"
       ? existing.product
@@ -300,6 +355,7 @@ export async function ensureSetupPrice() {
     product,
     currency: "usd",
     unit_amount: amount,
+    tax_behavior: "exclusive",
     lookup_key: key,
     transfer_lookup_key: true,
     metadata: { sidekick_service: "setup" },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countSince, isAdminEmail, monthlyCents, planMonthlyCents, summarizePlans, weeklyCounts, type PlanSub } from "./admin-stats";
+import { countSince, discountedMonthlyCents, isAdminEmail, monthlyCents, planMonthlyCents, summarizePlans, weeklyCounts, type PlanSub } from "./admin-stats";
 
 const DAY = 86400e3;
 const NOW = Date.UTC(2026, 11, 5, 20);
@@ -76,5 +76,14 @@ describe("weeklyCounts and countSince", () => {
     const w = weeklyCounts([NOW - DAY, NOW - 2 * DAY, NOW - 8 * DAY, NOW - 100 * DAY], NOW, 8);
     expect(w.map((x) => x.count)).toEqual([0, 0, 0, 0, 0, 0, 1, 2]);
     expect(countSince([NOW - DAY, NOW - 8 * DAY], NOW, 7)).toBe(1);
+  });
+});
+
+describe("discountedMonthlyCents", () => {
+  it("takes off ongoing promo codes and ignores one-time or expired ones", () => {
+    expect(discountedMonthlyCents(4400, [{ percentOff: 20, amountOffCents: null, duration: "forever", end: null }], 1, NOW)).toBe(3520);
+    expect(discountedMonthlyCents(4400, [{ percentOff: 50, amountOffCents: null, duration: "once", end: null }], 1, NOW)).toBe(4400);
+    expect(discountedMonthlyCents(4400, [{ percentOff: 50, amountOffCents: null, duration: "repeating", end: NOW - DAY }], 1, NOW)).toBe(4400);
+    expect(discountedMonthlyCents(3667, [{ percentOff: null, amountOffCents: 1200, duration: "forever", end: null }], 12, NOW)).toBe(3567);
   });
 });

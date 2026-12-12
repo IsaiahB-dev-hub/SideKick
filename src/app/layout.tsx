@@ -5,6 +5,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import { siteUrl } from "@/lib/env";
 import { Suspense } from "react";
 import { NavMemory } from "@/components/NavMemory";
+import { ThemeSync } from "@/components/ThemeSync";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 // Big Shoulders stays for the /admin command center only. The app and site use the two serif headline fonts below.
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         {children}
         <Suspense fallback={null}><NavMemory /></Suspense>
+        <ThemeSync />
       </body>
     </html>
   );

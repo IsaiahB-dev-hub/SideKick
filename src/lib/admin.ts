@@ -5,7 +5,7 @@ import { getSession } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isStripeConfigured, stripe } from "@/lib/stripe";
 import type { Cost, MoneyMove } from "@/lib/command-center";
-import { isAdminUser, monthlyCents, planMonthlyCents, type PlanSub } from "@/lib/admin-stats";
+import { discountedMonthlyCents, isAdminUser, monthlyCents, planMonthlyCents, type PlanDiscount, type PlanSub } from "@/lib/admin-stats";
 import type { PlanId } from "@/lib/plans";
 
 /** Only emails listed in ADMIN_EMAILS may open the owner dashboard. Everyone else sees "not found". */
@@ -87,7 +87,7 @@ async function loadPlanSubs(businesses: AdminBusiness[]) {
     try {
       const subs: PlanSub[] = [];
       const ids = new Set(businesses.map((b) => b.id));
-      for await (const s of stripe().subscriptions.list({ status: "all", limit: 100 })) {
+      for await (const s of stripe().subscriptions.list({ status: "all", limit: 100, expand: ["data.discounts.source.coupon"] })) {
         const businessId = s.metadata?.business_id;
         if (!businessId || !ids.has(businessId)) continue; // not a SideKick plan (or a deleted test shop)
         subs.push(fromStripe(s, businessId));
@@ -111,8 +111,13 @@ function fromStripe(s: Stripe.Subscription, businessId: string): PlanSub {
     businessId,
     plan,
     status: s.status,
-    monthlyCents: monthlyCents(
-      items.map((i) => ({ unitAmount: i.price.unit_amount, quantity: i.quantity ?? 1, interval: i.price.recurring?.interval ?? null, intervalCount: i.price.recurring?.interval_count })),
+    monthlyCents: discountedMonthlyCents(
+      monthlyCents(
+        items.map((i) => ({ unitAmount: i.price.unit_amount, quantity: i.quantity ?? 1, interval: i.price.recurring?.interval ?? null, intervalCount: i.price.recurring?.interval_count })),
+      ),
+      planDiscounts(s),
+      base?.price.recurring?.interval === "year" ? 12 * (base.price.recurring.interval_count ?? 1) : (base?.price.recurring?.interval_count ?? 1),
+      Date.now(),
     ),
     created: s.created * 1000,
     trialStart: ms(s.trial_start),
@@ -120,6 +125,18 @@ function fromStripe(s: Stripe.Subscription, businessId: string): PlanSub {
     endedAt: ms(s.ended_at),
     cancelling: Boolean(s.cancel_at_period_end || s.cancel_at),
   };
+}
+
+/** Promo codes on a subscription (founding discount and the like). Codes Stripe didn't expand are skipped. */
+function planDiscounts(s: Stripe.Subscription): PlanDiscount[] {
+  const out: PlanDiscount[] = [];
+  for (const d of s.discounts ?? []) {
+    if (typeof d === "string") continue;
+    const c = d.source?.coupon;
+    if (!c || typeof c === "string") continue;
+    out.push({ percentOff: c.percent_off, amountOffCents: c.amount_off, duration: c.duration, end: d.end ? d.end * 1000 : null });
+  }
+  return out;
 }
 
 /** Without Stripe, use what the database knows: each shop's current plan and status (no history). */

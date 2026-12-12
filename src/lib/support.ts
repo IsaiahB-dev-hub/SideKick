@@ -16,6 +16,7 @@ export const SUPPORT_TOPICS = [
   { id: "problem", label: "Something isn't working" },
   { id: "billing", label: "My plan or billing" },
   { id: "idea", label: "An idea for SideKick" },
+  { id: "privacy", label: "Privacy: see, fix or delete my data" },
   { id: "other", label: "Something else" },
 ] as const;
 

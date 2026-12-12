@@ -3,10 +3,14 @@ import { Logo } from "@/components/Logo";
 import { Pricing } from "@/components/Pricing";
 import { CraftScene } from "@/components/CraftScene";
 import { LegalLinks } from "@/components/LegalLinks";
-import { LEGAL } from "@/lib/legal";
+import { businessLine } from "@/lib/legal";
 import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
+import { LIGHT_VIEWPORT } from "@/lib/theme";
+import { DEMO_PAGES, demoPhotoSrc } from "@/lib/demo-pages";
+import { MiniPhone, StageCards } from "@/components/HeroStage";
 
-const MADE_FOR = ["Barbers", "Stylists", "Braiders", "Nail techs", "Lash & brow", "Estheticians", "Tattoo artists", "Massage"];
+export const viewport = LIGHT_VIEWPORT;
+
 
 const FEATURES = [
   {
@@ -15,7 +19,7 @@ const FEATURES = [
     art: [["sidekickbooking.com/yourname", "Your link"], ["Photos, services and policies", "Yours"]],
   },
   {
-    t: "Deposits that stop no-shows",
+    t: "Deposits that cut down no-shows",
     d: "Take a deposit at booking or charge a no-show in one tap. The money goes to your own Stripe account, never through SideKick.",
     art: [["Deposit at booking", "+$15.00"], ["No-show fee", "+$40.00"], ["Pay at the shop", "Your choice"]],
   },
@@ -63,7 +67,7 @@ export default function Home() {
           <Link href="/signup" className="btn">Get started</Link>
         </header>
 
-        <section className="lp-hero">
+        <section className="lpC-hero">
           <div className="lp-copy">
             <p className="lp-eyebrow">Booking for appointment-based businesses</p>
             <h1>Stay booked. <em>Get paid.</em></h1>
@@ -74,6 +78,12 @@ export default function Home() {
               <Link href="/signup" className="btn">Get started free</Link>
               <a href="#pricing" className="btn ghost">See pricing</a>
             </div>
+            <div className="lp-crafts">
+              <span>See a sample page for your craft</span>
+              <div>
+                {DEMO_PAGES.map((d) => <Link key={d.slug} href={`/demo/${d.slug}`}>{d.label}</Link>)}
+              </div>
+            </div>
             <ul className="lp-ticks">
               <li>No commission</li>
               <li>No booking fees</li>
@@ -83,25 +93,31 @@ export default function Home() {
               Card deposits and no-show fees run through your own Stripe account, so Stripe&rsquo;s standard card processing fees apply. Those go to Stripe, not us.
             </p>
           </div>
-          <div className="lp-visual">
-            <div className="lp-art" aria-hidden="true"><i className="lp-arch" /><i className="lp-orb" /></div>
-            <HeroPhone />
-            <div className="lp-float lp-f1" aria-hidden="true">
-              <span className="lp-k">New booking</span>
-              <b>Signature cut · Sat 11:00</b>
-              <span className="pill a">$15 deposit paid</span>
-            </div>
-            <div className="lp-float lp-f2" aria-hidden="true">
-              <span className="lp-k">Your cut to us</span>
-              <b className="lp-num">0%</b>
-            </div>
-            <p className="lp-samp">Sample booking page</p>
+          <div className="lpC-stage">
+            <MiniPhone slug="barber" cls="l" />
+            <div className="lpC-center"><HeroPhone /></div>
+            <MiniPhone slug="nails" cls="r" />
+            <StageCards />
+            <p className="lpC-samp">Sample pages and notifications. Made-up businesses, example prices, stock photos.</p>
           </div>
         </section>
 
-        <ul className="lp-made" aria-label="Made for">
-          {MADE_FOR.map((m) => <li key={m}>{m}</li>)}
-        </ul>
+        <section className="lp-try" id="samples" aria-labelledby="try-h">
+          <div className="lp-try-h">
+            <h2 id="try-h">See <em>your</em> booking page.</h2>
+            <p>Tap your craft to open a sample page, built with the same design your clients would see.</p>
+          </div>
+          <div className="lp-try-row">
+            {DEMO_PAGES.map((d) => (
+              <Link key={d.slug} href={`/demo/${d.slug}`} className="lp-tc">
+                {/* eslint-disable-next-line @next/next/no-img-element -- licensed stock photo served by Unsplash */}
+                <img src={demoPhotoSrc(d.photos[0].id, 480)} alt="" loading="lazy" />
+                <span><b>{d.label}</b><i>See sample page →</i></span>
+              </Link>
+            ))}
+          </div>
+          <p className="lp-try-fine">Sample pages use made-up businesses, example prices and stock photos.</p>
+        </section>
 
         <CraftScene />
 
@@ -144,7 +160,7 @@ export default function Home() {
         </section>
 
         <footer className="lp-foot">
-          <span>© {new Date().getFullYear()} {LEGAL.legalName}</span>
+          <span>© {new Date().getFullYear()} {businessLine()}</span>
           <LegalLinks className="mut sm" />
         </footer>
       </div>

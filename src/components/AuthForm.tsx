@@ -9,6 +9,7 @@ export function AuthForm({
   next,
   newPassword,
   fields = "both",
+  agree,
 }: {
   action: (s: FormState, f: FormData) => Promise<FormState>;
   submit: string;
@@ -16,6 +17,8 @@ export function AuthForm({
   newPassword?: boolean;
   /** Which boxes to show: email and password, or just one of them. */
   fields?: "both" | "email" | "password";
+  /** Sign-up only: a required "I'm 18+ and agree" box, shown above the button. */
+  agree?: React.ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   if (state?.message) return <p className="good">{state.message}</p>;
@@ -30,6 +33,12 @@ export function AuthForm({
         <label className="f" htmlFor="password">{fields === "password" ? "New password" : "Password"}</label>
         <input id="password" name="password" type="password" autoComplete={newPassword ? "new-password" : "current-password"} minLength={newPassword ? 8 : undefined} required />
       </>}
+      {agree && (
+        <label className="chk sm mt16">
+          <input type="checkbox" name="agree" value="1" required />
+          <span>{agree}</span>
+        </label>
+      )}
       {state?.error && <p className="err" role="alert">{state.error}</p>}
       <button className="btn block mt16" disabled={pending}>{pending ? "One sec…" : submit}</button>
     </form>
