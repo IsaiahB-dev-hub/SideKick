@@ -43,10 +43,12 @@ export default async function ManageBooking({ params, searchParams }: { params: 
   const hrs = hoursUntil(appt.starts_at);
   const live = appt.status === "booked" && hrs > 0;
   const free = hrs >= b.cancel_window_hours;
+  // Online moves only while this pro still takes online bookings. Cancelling always works.
+  const movable = r.canMove && free;
   const self = `/b/${token}`;
 
   // Picking a new time
-  if (live && free && sp.pick) {
+  if (live && movable && sp.pick) {
     const dur = Math.round((Date.parse(appt.ends_at) - Date.parse(appt.starts_at)) / 60e3);
     const av = await availability(pb, dur, { excludeId: appt.id });
     const day = isDay(sp.day) && av.days.includes(sp.day) ? sp.day : av.days.find((d) => av.slots[d].length) ?? av.today;
@@ -141,14 +143,16 @@ export default async function ManageBooking({ params, searchParams }: { params: 
             <div className="card mt16">
               <p className="sm" style={{ margin: 0 }}>
                 {free
-                  ? `Free to change until ${b.cancel_window_hours} hours before your appointment.`
+                  ? movable
+                    ? `Free to change until ${b.cancel_window_hours} hours before your appointment.`
+                    : `Free to cancel until ${b.cancel_window_hours} hours before your appointment. To move it, ${b.phone ? `text ${b.phone}` : "contact the shop"}.`
                   : `You're inside the ${b.cancel_window_hours}-hour window. To move it, ${b.phone ? `text ${b.phone}` : "contact them"}.`}
                 {appt.deposit_status === "paid" && (free ? " Cancel before then and your deposit comes back." : " If you cancel now, the deposit is kept.")}
               </p>
             </div>
             <div className="acts">
               <a className="btn block" href={`${self}/calendar`}>Add to calendar</a>
-              {free && <Link className="btn ghost block" href={`${self}?pick=1`}>Reschedule</Link>}
+              {movable && <Link className="btn ghost block" href={`${self}?pick=1`}>Reschedule</Link>}
               <form action={cancelAction}>
                 <input type="hidden" name="token" value={token} />
                 <button className="btn warn block">Cancel booking</button>
@@ -162,7 +166,7 @@ export default async function ManageBooking({ params, searchParams }: { params: 
           </>
         )}
         <div className="acts">
-          <Link className="btn ghost block" href={bookingPath(pb)}>{appt.status === "cancelled" ? "Book again" : `Back to ${b.business_name}`}</Link>
+          <Link className="btn ghost block" href={r.canMove ? bookingPath(pb) : `/${b.handle}`}>{appt.status === "cancelled" ? "Book again" : `Back to ${b.business_name}`}</Link>
         </div>
       </main>
     </div>

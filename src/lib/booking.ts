@@ -152,7 +152,7 @@ async function slotIsOpen(pb: PublicBusiness, durationMin: number, day: string, 
   const tz = pb.business.timezone;
   const now = new Date();
   const today = zonedParts(now, tz).day;
-  if (day < today || day > addDays(today, BOOKING_DAYS)) return false;
+  if (day < today || day >= addDays(today, BOOKING_DAYS)) return false;
   const busy = await loadBusy(db, pb.staff.id, zonedToUtc(day, 0, tz).getTime(), zonedToUtc(addDays(day, 1), 0, tz).getTime(), excludeId);
   return openSlots(dayInput(pb.business, pb.hours, durationMin, day, busy, now)).includes(minutes);
 }
@@ -315,12 +315,20 @@ export async function loadByToken(token: string) {
   const { data: appt } = await db.from("appointments").select("*, clients(name, phone, email)").eq("manage_token", token).maybeSingle();
   if (!appt) return null;
   const [{ data: business }, { data: staff }] = await Promise.all([
-    db.from("businesses").select("handle").eq("id", appt.business_id).single(),
-    db.from("staff").select("slug").eq("id", appt.staff_id).single(),
+    db.from("businesses").select("*").eq("id", appt.business_id).maybeSingle(),
+    db.from("staff").select("*").eq("id", appt.staff_id).maybeSingle(),
   ]);
-  const pb = business && staff ? await loadPublicBusiness(business.handle, staff.slug, db) : null;
-  if (!pb) return null;
-  return { appt, pb };
+  if (!business || !staff) return null;
+  const pb = await loadPublicBusiness(business.handle, staff.slug, db);
+  if (pb) return { appt, pb, canMove: true };
+  // The pro can't be booked online right now (taken off the team, the shop's plan ended, no
+  // services left). The client's link must still work: they can see and cancel, not move it.
+  const [shop, { data: hours }] = await Promise.all([
+    loadPublicShop(business.handle, db),
+    db.from("working_hours").select("weekday, open_min, close_min").eq("staff_id", staff.id),
+  ]);
+  const fallback: PublicBusiness = { business: business as Business, staff: staff as Staff, team: shop?.team ?? [], services: [], hours: hoursMap(hours ?? []) };
+  return { appt, pb: fallback, canMove: false };
 }
 
 /** Hours until the appointment starts. */
@@ -355,6 +363,7 @@ export async function rescheduleByToken(token: string, day: string, minutes: num
   const r = await loadByToken(token);
   if (!r || r.appt.status !== "booked") return { ok: false, error: "This booking can't be changed anymore." };
   const { appt, pb } = r;
+  if (!r.canMove) return { ok: false, error: "This booking can't be moved online. Contact the shop to change it." };
   if (hoursUntil(appt.starts_at) < pb.business.cancel_window_hours)
     return { ok: false, error: `It's inside the ${pb.business.cancel_window_hours}-hour window, so contact the shop to move it.` };
   const dur = Math.round((Date.parse(appt.ends_at) - Date.parse(appt.starts_at)) / 60e3);
@@ -362,6 +371,8 @@ export async function rescheduleByToken(token: string, day: string, minutes: num
   const startsAt = zonedToUtc(day, minutes, pb.business.timezone);
   const endsAt = new Date(startsAt.getTime() + dur * 60e3);
   const db = createAdminClient();
+  // An unfinished checkout that ran out still blocks the time in the database until it's let go.
+  await db.rpc("release_expired_holds", { bid: pb.business.id });
   const { error } = await db
     .from("appointments")
     .update({
@@ -369,7 +380,8 @@ export async function rescheduleByToken(token: string, day: string, minutes: num
       ends_at: endsAt.toISOString(),
       blocked_until: new Date(endsAt.getTime() + pb.business.buffer_minutes * 60e3).toISOString(),
     })
-    .eq("id", appt.id);
+    .eq("id", appt.id)
+    .eq("status", "booked");
   if (error) return { ok: false, error: error.code === "23P01" ? TAKEN : "Couldn't move it. Try again." };
   await notifyBooking(appt.id, "moved");
   return { ok: true };

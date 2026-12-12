@@ -47,8 +47,11 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
   const { business: b, services, staff } = pb;
   if (!canTakeBookings(b)) return <BookingPaused b={b} />;
   const payee = payeeFor(b, staff);
-  // Only promise deposits once the pro can actually take card payments.
-  const policy = policyText(canTakePayments(payee) ? b : { ...b, deposit_value: 0 });
+  // Only promise deposits once the pro can actually take card payments, and only promise
+  // no-show fees when a card is actually collected (a deposit or a saved card).
+  const canPay = canTakePayments(payee);
+  const policyFrom = !canPay ? { ...b, deposit_value: 0, no_show_pct: 0 } : !b.deposit_value && !b.card_on_file ? { ...b, no_show_pct: 0 } : b;
+  const policy = policyText(policyFrom);
   // Pay-at-the-shop services: no deposit and no card, so no fee to promise either.
   const servicePolicy = policyText({ ...b, deposit_value: 0, no_show_pct: 0 });
   const pro = firstName(staff.name);
@@ -68,7 +71,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           st={st}
           base={base}
           trail={trail}
-          policyFrom={canTakePayments(payee) ? b : { ...b, deposit_value: 0 }}
+          policyFrom={policyFrom}
           payNote={(s) => {
             const plan = paymentPlan(b, s, payee);
             return plan.depositCents ? ` · ${money(plan.depositCents)} deposit` : s.pay_option === "shop" ? " · Pay at the shop" : "";

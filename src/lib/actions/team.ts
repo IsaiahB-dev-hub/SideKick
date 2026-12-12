@@ -54,10 +54,18 @@ export async function inviteAction(form: FormData) {
 
   // Start them with the owner's menu and hours. They can change their own after joining.
   const [{ data: svcs }, { data: hrs }] = await Promise.all([
-    db.from("services").select("name, price_cents, duration_min, rebook_weeks, sort").eq("staff_id", me.id).eq("active", true),
+    // Every column (pay at the shop, category, description...), not just name and price.
+    db.from("services").select("*").eq("staff_id", me.id).eq("active", true),
     db.from("working_hours").select("weekday, open_min, close_min").eq("staff_id", me.id),
   ]);
-  if (svcs?.length) await db.from("services").insert(svcs.map((s) => ({ ...s, business_id: b.id, staff_id: st.id })));
+  if (svcs?.length) {
+    const rows = svcs.map((s) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { id, created_at, updated_at, ...copy } = s as Record<string, unknown>;
+      return { ...copy, business_id: b.id, staff_id: st.id };
+    });
+    await db.from("services").insert(rows);
+  }
   if (hrs?.length) await db.from("working_hours").insert(hrs.map((h) => ({ ...h, business_id: b.id, staff_id: st.id })));
 
   let note = "";
@@ -110,6 +118,18 @@ export async function removeAction(form: FormData) {
   const { business: b, st, team } = await teamMember(form);
   if (st.role === "owner") back({ err: "The shop owner can't be removed." });
   const db = createAdminClient();
+  // Their calendar disappears once they're off the team, so upcoming clients would be forgotten.
+  const { count: upcoming } = await db
+    .from("appointments")
+    .select("id", { count: "exact", head: true })
+    .eq("staff_id", st.id)
+    .in("status", ["pending", "booked"])
+    .gt("starts_at", new Date().toISOString());
+  if (upcoming && form.get("ok_upcoming") !== "1")
+    back({
+      err: `${st.name} still has ${upcoming} upcoming booking${upcoming === 1 ? "" : "s"}. Cancel or move ${upcoming === 1 ? "it" : "them"} on the calendar first, or tick the box to remove them anyway (those clients can still cancel from their link).`,
+      remove: st.id,
+    });
   await db.from("staff").update({ active: false, invite_token: null }).eq("id", st.id);
   let note = `${st.name} is off the team. Their past bookings stay in your records.`;
   try {
