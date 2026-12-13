@@ -3,18 +3,30 @@ import { PLANS, shopMonthly, type PlanId } from "./plans";
 
 const DAY = 86400e3;
 
+/**
+ * The admin emails from ADMIN_EMAILS (or ADMIN_EMAIL, in case the name was typed singular).
+ * Forgiving about how they were pasted: commas, semicolons, spaces or new lines between them,
+ * any case, and stray quotes, <angle brackets> or "mailto:" around them.
+ */
+export function adminEmailList(list: string | undefined = process.env.ADMIN_EMAILS ?? process.env.ADMIN_EMAIL) {
+  if (!list) return [];
+  return list
+    .split(/[\s,;]+/)
+    .map((e) => e.trim().replace(/^mailto:/i, "").replace(/^["'<`]+|["'>`]+$/g, "").replace(/^mailto:/i, "").toLowerCase())
+    .filter((e) => e.includes("@"));
+}
+
 /** True when the email is in ADMIN_EMAILS (comma or space separated, any case). */
 export function isAdminEmail(email: string | null | undefined, list: string | undefined) {
-  if (!email || !list) return false;
-  const allowed = list.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean);
-  return allowed.includes(email.trim().toLowerCase());
+  if (!email) return false;
+  return adminEmailList(list).includes(email.trim().toLowerCase());
 }
 
 /**
  * True for a signed-in SideKick admin: their email is in ADMIN_EMAILS and they've confirmed it.
  * The confirmed check means nobody can get in just by typing an admin's email at sign-up.
  */
-export function isAdminUser(user: { email?: string | null; email_confirmed_at?: string | null } | null | undefined, list = process.env.ADMIN_EMAILS) {
+export function isAdminUser(user: { email?: string | null; email_confirmed_at?: string | null } | null | undefined, list = process.env.ADMIN_EMAILS ?? process.env.ADMIN_EMAIL) {
   return !!user?.email_confirmed_at && isAdminEmail(user.email, list);
 }
 
