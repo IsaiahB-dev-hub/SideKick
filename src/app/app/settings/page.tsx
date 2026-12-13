@@ -148,8 +148,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <span className="t"><b>Delete my account or data</b><span>Close your account, or get a copy of your data</span></span>
           <span className="chev" aria-hidden="true">›</span>
         </Link>
+        {admin && (
+          <Link href="/admin">
+            <span className="t"><b>Owner dashboard</b><span>SideKick command center (admins only)</span></span>
+            <span className="chev" aria-hidden="true">›</span>
+          </Link>
+        )}
         <form action={signOut}>
-          <button><span className="t"><b className="warnT">Sign out</b></span></button>
+          <button><span className="t"><b className="warnT">Sign out</b>{user.email && <span>Signed in as {user.email}</span>}</span></button>
         </form>
       </div>
       <div style={{ height: 24 }} />

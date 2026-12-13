@@ -18,6 +18,12 @@ describe("isAdminEmail", () => {
     expect(isAdminEmail("a@b.com", "")).toBe(false);
     expect(isAdminEmail("", ",,")).toBe(false);
   });
+  it("forgives quotes, brackets, mailto and new lines from pasting", () => {
+    expect(isAdminEmail("owner@mail.com", '"owner@mail.com"')).toBe(true);
+    expect(isAdminEmail("owner@mail.com", "'a@b.com'\n<Owner@Mail.com>")).toBe(true);
+    expect(isAdminEmail("owner@mail.com", "mailto:owner@mail.com;")).toBe(true);
+    expect(isAdminEmail("owner@mail.com", "owner")).toBe(false);
+  });
 });
 
 describe("monthlyCents", () => {
