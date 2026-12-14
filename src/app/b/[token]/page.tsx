@@ -10,6 +10,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { isEmailConfigured } from "@/lib/email";
 import { money } from "@/lib/money";
 import { firstName } from "@/lib/text";
+import { canReview, savedList, type PickedProduct } from "@/lib/extras";
 import { fmtDay, fmtTime, isDay, weekdayOf, zonedParts } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Your booking", robots: { index: false } };
@@ -131,6 +132,9 @@ export default async function ManageBooking({ params, searchParams }: { params: 
           <b style={appt.status === "cancelled" ? { textDecoration: "line-through" } : undefined}>{when}</b>
         </p>
         <p className="mut sm">{b.business_name}{b.city ? `, ${b.city}` : ""} · {money(appt.price_cents)}</p>
+        {savedList<PickedProduct>(appt.products).length > 0 && (
+          <p className="sm">Picking up at your visit: {savedList<PickedProduct>(appt.products).map((p) => `${p.name} (${money(p.price_cents)})`).join(", ")}. Pay in person.</p>
+        )}
         {abandoned && <p className="mut">You left the payment page, so this time wasn&rsquo;t booked. You can pick a time again.</p>}
         {appt.deposit_status === "paid" && <p className="good">{money(appt.deposit_cents)} deposit paid. It comes off your total.</p>}
         {appt.status === "booked" && appt.deposit_status === "none" && !appt.card_saved && <p className="good">Nothing to pay now. Pay {money(appt.price_cents)} at the shop.</p>}
@@ -164,6 +168,13 @@ export default async function ManageBooking({ params, searchParams }: { params: 
                 : <>Save this page. It&rsquo;s your link to change or cancel.</>}
             </p>
           </>
+        )}
+        {canReview(appt) && pb.staff.show_reviews !== false && (
+          <div className="card mt16">
+            <b>How was your visit?</b>
+            <p className="sm mut" style={{ margin: "4px 0 10px" }}>Leave {pro} an honest review. It takes a minute.</p>
+            <Link className="btn sm" href={`${self}/review`}>Leave a review</Link>
+          </div>
         )}
         <div className="acts">
           <Link className="btn ghost block" href={r.canMove ? bookingPath(pb) : `/${b.handle}`}>{appt.status === "cancelled" ? "Book again" : `Back to ${b.business_name}`}</Link>

@@ -8,7 +8,8 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { removeCoverAction } from "@/lib/actions/photos";
 import { saveLookAction } from "@/lib/actions/look";
 import { photoUrl } from "@/lib/photos";
-import { ACCENTS, LAYOUTS, THEMES, pageStyle } from "@/lib/page-style";
+import { SITE_FONT_VARS } from "@/lib/site-fonts";
+import { ACCENTS, LAYOUTS, SITE_BUTTONS, SITE_FONTS, SITE_SECTIONS, THEMES, pageStyle } from "@/lib/page-style";
 import type { Service } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Booking page look" };
@@ -25,7 +26,7 @@ export default async function LookPage({ searchParams }: { searchParams: Promise
   const ready = "page_layout" in me;
 
   return (
-    <div className="pad">
+    <div className={`pad ${SITE_FONT_VARS}`}>
       <BackLink href="/app/setup" label="Setup" smart />
       <h1>Booking page look</h1>
       <p className="mut sm">Make {link} feel like yours. Clients see this before they book.</p>
@@ -56,6 +57,35 @@ export default async function LookPage({ searchParams }: { searchParams: Promise
               <span className="sm mut">{l.sub}</span>
             </label>
           ))}
+        </div>
+
+        <h3 className="grp">Website layout</h3>
+        <div className="card">
+          <p className="sm mut" style={{ marginTop: 0 }}>These only change the Website layout. Your cover photo is the full-screen home photo.</p>
+          <label className="f" htmlFor="lkSN">Name on your site</label>
+          <input id="lkSN" name="site_name" maxLength={30} defaultValue={st.site.name} placeholder={b.business_name} />
+          <label className="f" htmlFor="lkSS">Line under the Book button</label>
+          <input id="lkSS" name="site_sub" maxLength={40} defaultValue={st.site.sub} placeholder={`Barber · ${b.city || "Your city"}`} />
+          <p className="f">Lettering</p>
+          <div className="lk-row">
+            {SITE_FONTS.map((f) => (
+              <label key={f.value} className="lk-pill"><input type="radio" name="site_font" value={f.value} defaultChecked={st.site.font === f.value} /><span className={`lk-font ${f.value}`}>{f.label}</span></label>
+            ))}
+          </div>
+          <p className="f">Book buttons</p>
+          <div className="lk-row">
+            {SITE_BUTTONS.map((f) => (
+              <label key={f.value} className="lk-pill"><input type="radio" name="site_button" value={f.value} defaultChecked={st.site.button === f.value} /><span>{f.label}</span></label>
+            ))}
+          </div>
+          <p className="f">Menu sections</p>
+          <div className="lk-secs">
+            <label className="chk sm"><input type="checkbox" checked disabled /><span>Services (always on)</span></label>
+            {SITE_SECTIONS.map((x) => (
+              <label key={x.key} className="chk sm"><input type="checkbox" name={`show_${x.key}`} value="1" defaultChecked={!st.site.hidden.includes(x.key)} /><span>{x.label}</span></label>
+            ))}
+          </div>
+          <p className="sm mut" style={{ margin: "6px 0 0" }}>A section only shows once it has something in it, like photos for Portfolio or products for Shop.</p>
         </div>
 
         <h3 className="grp">Colors</h3>
@@ -93,6 +123,8 @@ export default async function LookPage({ searchParams }: { searchParams: Promise
         <div className="card">
           <label className="f" htmlFor="lkI" style={{ marginTop: 0 }}>Instagram</label>
           <input id="lkI" name="instagram" defaultValue={st.instagram ? `@${st.instagram}` : ""} placeholder="@yourname" autoCapitalize="none" />
+          <label className="f" htmlFor="lkF">Facebook</label>
+          <input id="lkF" name="facebook" defaultValue={st.facebook} placeholder="facebook.com/yourpage" autoCapitalize="none" />
           <label className="f" htmlFor="lkK">TikTok</label>
           <input id="lkK" name="tiktok" defaultValue={st.tiktok ? `@${st.tiktok}` : ""} placeholder="@yourname" autoCapitalize="none" />
           <label className="f" htmlFor="lkW">Website</label>

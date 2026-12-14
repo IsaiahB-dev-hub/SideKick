@@ -16,7 +16,7 @@ async function shrink(file: File, max: number): Promise<Blob> {
   return await new Promise<Blob>((res) => canvas.toBlob((b) => res(b ?? file), "image/jpeg", 0.85));
 }
 
-export function PhotoUpload({ kind, label }: { kind: "avatar" | "gallery" | "cover"; label: string }) {
+export function PhotoUpload({ kind, label, target }: { kind: "avatar" | "gallery" | "cover" | "product"; label: string; target?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [busy, setBusy] = useState("");
@@ -28,9 +28,10 @@ export function PhotoUpload({ kind, label }: { kind: "avatar" | "gallery" | "cov
     for (let i = 0; i < list.length; i++) {
       setBusy(list.length > 1 ? `Uploading ${i + 1} of ${list.length}…` : "Uploading…");
       try {
-        const blob = await shrink(list[i], kind === "avatar" ? 600 : kind === "cover" ? 2000 : 1600);
+        const blob = await shrink(list[i], kind === "avatar" || kind === "product" ? 800 : kind === "cover" ? 2000 : 1600);
         const form = new FormData();
         form.set("kind", kind);
+        if (target) form.set("target", target);
         form.set("file", blob, "photo.jpg");
         const r = await uploadPhotoAction(form);
         if (r.error) { setError(r.error); break; }
@@ -46,7 +47,7 @@ export function PhotoUpload({ kind, label }: { kind: "avatar" | "gallery" | "cov
 
   return (
     <div>
-      <input ref={input} type="file" accept="image/*" multiple={kind === "gallery"} hidden onChange={(e) => onPick(e.target.files)} data-testid={`upload-${kind}`} />
+      <input ref={input} type="file" accept="image/*" multiple={kind === "gallery"} hidden onChange={(e) => onPick(e.target.files)} data-testid={`upload-${kind}${target ? `-${target}` : ""}`} />
       <button type="button" className="btn sm" disabled={!!busy} onClick={() => input.current?.click()}>{busy || label}</button>
       {error && <p className="err" role="alert">{error}</p>}
     </div>

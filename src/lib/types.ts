@@ -49,7 +49,7 @@ export type Staff = {
   commission_pct: number;
   created_at: string;
   /** Booking page look (optional until the booking page SQL update is run). See lib/page-style.ts. */
-  page_layout?: "signature" | "lookbook";
+  page_layout?: "signature" | "lookbook" | "website";
   page_theme?: "auto" | "light" | "dark";
   page_accent?: string;
   cover_path?: string | null;
@@ -59,6 +59,15 @@ export type Staff = {
   instagram?: string;
   tiktok?: string;
   website?: string;
+  /** Website layout settings (page extras update). See lib/page-style.ts. */
+  site_name?: string;
+  site_sub?: string;
+  site_font?: "thin" | "serif" | "bold";
+  site_button?: "outline" | "solid" | "pill";
+  site_hidden?: string[];
+  facebook?: string;
+  /** Show the reviews section on the booking page (page extras update). */
+  show_reviews?: boolean;
   good_to_know?: string;
 };
 
@@ -136,6 +145,9 @@ export type Appointment = {
   stripe_account_id: string | null;
   /** ManyChat contact id when the booking came from a DM link. */
   manychat_subscriber_id?: string | null;
+  /** Add-ons and products picked when booking (see lib/extras.ts). Missing before the page extras update. */
+  addons?: unknown;
+  products?: unknown;
 };
 
 export type DayHours = { open: number; close: number } | null;

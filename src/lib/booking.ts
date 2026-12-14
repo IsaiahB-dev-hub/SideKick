@@ -14,13 +14,26 @@ import { after } from "next/server";
 import { tagBookedInManyChat } from "@/lib/manychat-server";
 import { bookableTeamSize, canTakeBookings } from "@/lib/access";
 import { notifyBooking } from "@/lib/notify";
+import { pickAddons, pickProducts, withAddons, type Addon, type Product, type Review } from "@/lib/extras";
 
 /** How far ahead clients can book, and how soon. */
 export const BOOKING_DAYS = 21;
 export const LEAD_MINUTES = 30;
 
 /** One barber's booking page: their shop, their services, hours and photos. */
-export type PublicBusiness = { business: Business; staff: Staff; team: Staff[]; services: Service[]; hours: HoursMap; photos?: Photo[] };
+export type PublicBusiness = {
+  business: Business;
+  staff: Staff;
+  team: Staff[];
+  services: Service[];
+  hours: HoursMap;
+  photos?: Photo[];
+  /** Page extras. Optional: empty until the page extras SQL update is run. */
+  addons?: Addon[];
+  products?: Product[];
+  /** Reviews shown on the page (newest first): not hidden, and only if the pro shows reviews. */
+  reviews?: Review[];
+};
 
 /** A shop and the barbers clients can book with (active, with at least one service). Owner first. */
 export async function loadPublicShop(handle: string, db: SupabaseClient = createAdminClient()) {
@@ -48,13 +61,30 @@ export async function loadPublicBusiness(handle: string, slug?: string | null, d
   if (!shop) return null;
   const staff = slug ? shop.team.find((t) => t.slug === slug.toLowerCase()) : shop.team.find((t) => t.role === "owner");
   if (!staff) return null;
-  const [{ data: services }, { data: hours }, { data: photos }] = await Promise.all([
+  const showReviews = staff.show_reviews !== false;
+  const [{ data: services }, { data: hours }, { data: photos }, { data: addons }, { data: products }, { data: reviews }] = await Promise.all([
     db.from("services").select("*").eq("staff_id", staff.id).eq("active", true).order("sort"),
     db.from("working_hours").select("weekday, open_min, close_min").eq("staff_id", staff.id),
     // Photos are optional: if the photos update isn't installed yet this just comes back empty.
     db.from("photos").select("*").eq("staff_id", staff.id).order("sort").order("created_at", { ascending: false }).limit(MAX_PHOTOS),
+    // Extras are optional too: before the page extras update these come back empty.
+    db.from("addons").select("*").eq("staff_id", staff.id).eq("active", true).order("sort").order("created_at"),
+    db.from("products").select("*").eq("staff_id", staff.id).eq("active", true).order("sort").order("created_at"),
+    showReviews
+      ? db.from("reviews").select("*").eq("staff_id", staff.id).is("hidden_at", null).order("created_at", { ascending: false }).limit(100)
+      : Promise.resolve({ data: [] }),
   ]);
-  return { business: shop.business, staff, team: shop.team, services: (services ?? []) as Service[], hours: hoursMap(hours ?? []), photos: (photos ?? []) as Photo[] };
+  return {
+    business: shop.business,
+    staff,
+    team: shop.team,
+    services: (services ?? []) as Service[],
+    hours: hoursMap(hours ?? []),
+    photos: (photos ?? []) as Photo[],
+    addons: (addons ?? []) as Addon[],
+    products: (products ?? []) as Product[],
+    reviews: (reviews ?? []) as Review[],
+  };
 }
 
 /** Where a barber's booking page lives: the shop link for a solo owner, otherwise /shop/barber. */
@@ -176,12 +206,19 @@ export async function bookOnline(input: {
   manychatId?: string | null;
   /** The client ticked the optional "text me about this appointment" box. */
   smsOptIn?: boolean;
+  /** Add-ons picked for the service, and products to pick up at the visit. */
+  addonIds?: string[];
+  productIds?: string[];
 }): Promise<BookResult> {
   const pb = await loadPublicBusiness(input.handle, input.slug);
   if (!pb) return { ok: false, error: "This booking page doesn't exist anymore." };
   if (!canTakeBookings(pb.business)) return { ok: false, error: "This shop isn't taking online bookings yet." };
-  const svc = pb.services.find((s) => s.id === input.serviceId);
-  if (!svc) return { ok: false, error: "That service isn't offered anymore." };
+  const base = pb.services.find((s) => s.id === input.serviceId);
+  if (!base) return { ok: false, error: "That service isn't offered anymore." };
+  // Add-ons add time and price; the booking and any deposit use the total.
+  const addons = pickAddons(pb.addons, base.id, input.addonIds ?? []);
+  const products = pickProducts(pb.products, input.productIds ?? []);
+  const svc = withAddons(base, addons);
   if (!(await slotIsOpen(pb, svc.duration_min, input.day, input.minutes))) return { ok: false, error: TAKEN, taken: true };
 
   const db = createAdminClient();
@@ -222,6 +259,9 @@ export async function bookOnline(input: {
       source: input.source ?? "online",
       client_note: input.note.slice(0, 500),
       ...(input.manychatId ? { manychat_subscriber_id: input.manychatId } : {}),
+      // Only sent when picked, so booking keeps working before the page extras SQL update.
+      ...(addons.length ? { addons } : {}),
+      ...(products.length ? { products } : {}),
     })
     .select("id, manage_token")
     .single();

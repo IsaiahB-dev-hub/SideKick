@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { bookOnline, cancelByToken, rescheduleByToken } from "@/lib/booking";
 import { isDay } from "@/lib/time";
+import { parseIds } from "@/lib/extras";
 
 function str(f: FormData, k: string, max = 200) {
   return String(f.get(k) ?? "").trim().slice(0, max);
@@ -24,8 +25,11 @@ export async function bookAction(form: FormData) {
   const source = src === "ig" ? "instagram" : src === "fb" ? "facebook" : "online";
   const mc = str(form, "mc", 30);
   const manychatId = source !== "online" && /^\d{1,30}$/.test(mc) ? mc : null;
+  const addonIds = parseIds(str(form, "add", 400));
+  const productIds = parseIds(form.getAll("product").map(String));
   function back(err: string, step?: "time"): never {
     const p = new URLSearchParams({ service: serviceId, day });
+    if (addonIds.length) p.set("add", addonIds.join(","));
     if (step !== "time") p.set("time", String(minutes));
     p.set("err", err);
     for (const k of ["name", "phone", "email", "note"] as const) if (str(form, k)) p.set(k, str(form, k));
@@ -41,7 +45,7 @@ export async function bookAction(form: FormData) {
   if (email && !/^\S+@\S+\.\S+$/.test(email)) back("That email doesn't look right.");
 
   const smsOptIn = form.get("sms_ok") === "1";
-  const r = await bookOnline({ handle, slug: slug || null, serviceId, day, minutes, name, phone, email, note, source, manychatId, smsOptIn });
+  const r = await bookOnline({ handle, slug: slug || null, serviceId, day, minutes, name, phone, email, note, source, manychatId, smsOptIn, addonIds, productIds });
   if (!r.ok) back(r.error, r.taken ? "time" : undefined);
   else redirect(r.checkoutUrl ?? `/b/${r.token}?new=1`);
 }

@@ -37,6 +37,7 @@ export default function Privacy() {
         <li>Name, mobile number, and email if given.</li>
         <li>Appointment details: the service, date, time, the note you leave for your Pro, and booking history with that Pro.</li>
         <li>Payment status for deposits or saved cards. Card details go directly to Stripe.</li>
+        <li>Add-ons and products you pick when booking, and any review you choose to leave after a visit.</li>
       </ul>
       <p>
         <b>Added by Pros about their Clients:</b> client names, phone numbers, emails and notes that a Pro types in or imports from a
@@ -54,6 +55,7 @@ export default function Privacy() {
         <li>To run the Service: show booking pages, make and change appointments, prevent double booking, and send booking emails.</li>
         <li>To process subscriptions, deposits and no-show fees through Stripe.</li>
         <li>To answer support messages, keep the Service secure, prevent fraud and abuse, and fix problems.</li>
+        <li>After a visit is marked done, to email the Client one request to review it (only if they left an email).</li>
         <li>To send Pros account emails, such as sign-in links, plan and billing notices, and founding member codes.</li>
         <li>To improve SideKick using overall usage patterns.</li>
         <li>To follow the law and enforce our terms.</li>
@@ -64,6 +66,7 @@ export default function Privacy() {
       <p>We don&rsquo;t sell or rent personal information, and we don&rsquo;t share it for other companies&rsquo; advertising. We share it only:</p>
       <ul>
         <li><b>With the Pro you book.</b> When you book, your details and appointment go to that Pro (and, in a shop, the shop owner) so they can serve you.</li>
+        <li><b>Reviews are public.</b> If you review a visit, your rating, words, first name and last initial, the service and the month show on that Pro&rsquo;s booking page, and the Pro can reply. To have a review removed, contact us.</li>
         <li>
           <b>With service providers</b> who run parts of SideKick for us under contract, and who may use the data only to provide their services to us:
           <ul>

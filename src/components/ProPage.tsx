@@ -8,6 +8,9 @@ import { money } from "@/lib/money";
 import { firstName, initials } from "@/lib/text";
 import { addDays, fmtDay, fmtDuration, fmtTime } from "@/lib/time";
 import { groupServices, hoursRows, policyItems, websiteLabel, type PageStyle } from "@/lib/page-style";
+import { SiteMenu } from "@/components/SiteMenu";
+import { SITE_FONT_VARS } from "@/lib/site-fonts";
+import { REVIEWS_SHOWN, reviewStats, stars, type Product, type Review } from "@/lib/extras";
 
 /** What the page needs beyond the booking data: the look, links, and real next openings. */
 export type ProPageProps = {
@@ -36,6 +39,7 @@ const Ico = {
   card: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18" /></svg>,
   cal: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>,
   clock: <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>,
+  fb: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z" /></svg>,
   info: <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8v.01" /></svg>,
 };
 
@@ -72,7 +76,10 @@ function parts(p: ProPageProps) {
   const isPicked = (s: Service) => p.picked?.service === s.id;
   const backHref = `/${b.handle}${p.trail.replace(/^&/, "?")}`;
   const src = p.photoSrc ?? photoUrl;
-  return { src, b, staff, services, photos, solo, title, sub, pro, avatar, cover, thumb, first, slots, nextText, bookingSoon, where, policies, socials, svcHref, isPicked, backHref };
+  const products = pb.products ?? [];
+  const reviews = pb.reviews ?? [];
+  const rs = reviewStats(reviews);
+  return { src, b, staff, services, photos, solo, title, sub, pro, avatar, cover, thumb, first, slots, nextText, bookingSoon, where, policies, socials, svcHref, isPicked, backHref, products, reviews, rs };
 }
 
 function Avatar({ path, name, className, src = photoUrl }: { path: string | null | undefined; name: string; className: string; src?: (p: string) => string }) {
@@ -112,8 +119,61 @@ function WorkTile({ ph, href, name, src = photoUrl }: { ph: Photo; href: string 
   );
 }
 
+/** Things the pro sells. Clients add them when they book and pay at the visit. */
+function Shelf({ products, pro, src }: { products: Product[]; pro: string; src: (p: string) => string }) {
+  return (
+    <>
+      <div className="bp-shelf">
+        {products.map((pr) => (
+          <div key={pr.id} className="bp-prod">
+            {pr.photo_path ? <img src={src(pr.photo_path)} alt={pr.name} loading="lazy" /> : <div className="bp-prod-blank" aria-hidden="true">{initials(pr.name)}</div>}
+            <b>{pr.name}</b>
+            {pr.description && <span className="bp-d">{pr.description}</span>}
+            <em>{money(pr.price_cents)}</em>
+          </div>
+        ))}
+      </div>
+      <p className="bp-mut sm" style={{ margin: "8px 0 0" }}>Add any of these when you book and {pro} will have it ready. You pay at your visit.</p>
+    </>
+  );
+}
+
+const monthYear = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+
+function ReviewCard({ r, pro }: { r: Review; pro: string }) {
+  return (
+    <div className="bp-rev">
+      <div className="bp-stars" aria-label={`${r.rating} out of 5 stars`}>{stars(r.rating)}</div>
+      {r.body && <p>{r.body}</p>}
+      <span className="bp-mut sm">{r.author || "Client"} · Verified visit{r.service_name ? ` · ${r.service_name}` : ""} · {monthYear(r.visited_at ?? r.created_at)}</span>
+      {r.reply && <div className="bp-reply"><b>{pro} replied</b>{r.reply}</div>}
+    </div>
+  );
+}
+
+/** Reviews from clients who booked and showed up. All of them, newest first (none are picked or hidden for being negative). */
+function Reviews({ reviews, rs, pro }: { reviews: Review[]; rs: { count: number; avg: number }; pro: string }) {
+  const first = reviews.slice(0, REVIEWS_SHOWN);
+  const more = reviews.slice(REVIEWS_SHOWN);
+  return (
+    <>
+      <div className="bp-score">
+        <strong>{rs.avg.toFixed(1)}</strong>
+        <div><div className="bp-stars" aria-hidden="true">{stars(rs.avg)}</div><span className="bp-mut sm">{rs.count} review{rs.count === 1 ? "" : "s"}, all from booked clients</span></div>
+      </div>
+      {first.map((r) => <ReviewCard key={r.id} r={r} pro={pro} />)}
+      {more.length > 0 && (
+        <details className="bp-more">
+          <summary>Show all {reviews.length} reviews</summary>
+          {more.map((r) => <ReviewCard key={r.id} r={r} pro={pro} />)}
+        </details>
+      )}
+    </>
+  );
+}
+
 export function ProPage(p: ProPageProps) {
-  return p.st.layout === "lookbook" ? <Lookbook {...p} /> : <Signature {...p} />;
+  return p.st.layout === "website" ? <Website {...p} /> : p.st.layout === "lookbook" ? <Lookbook {...p} /> : <Signature {...p} />;
 }
 
 /* ---------- Signature: cover + profile, service menu first ---------- */
@@ -138,6 +198,7 @@ function Signature(p: ProPageProps) {
         <div className="bp-meta">
           {x.where && <span>{Ico.pin}{x.where}</span>}
           {x.bookingSoon && <span className="bp-open"><i />Booking this week</span>}
+          {x.rs.count > 0 && <a className="bp-rate" href="#reviews">★ {x.rs.avg.toFixed(1)} ({x.rs.count})</a>}
         </div>
         <div className="bp-acts">
           <a className="bp-btn" href="#services">Book now</a>
@@ -158,6 +219,8 @@ function Signature(p: ProPageProps) {
       <nav className="bp-tabs" aria-label="Sections">
         <a href="#services">Services</a>
         {x.photos.length > 0 && <a href="#work">Work</a>}
+        {x.products.length > 0 && <a href="#shop">Shop</a>}
+        {x.rs.count > 0 && <a href="#reviews">Reviews</a>}
         <a href="#about">About</a>
         <a href="#policies">Policies</a>
       </nav>
@@ -191,6 +254,18 @@ function Signature(p: ProPageProps) {
           <div className="bp-grid">
             {x.photos.map((ph) => <WorkTile key={ph.id} ph={ph} href={look(ph)} name={x.staff.name} src={x.src} />)}
           </div>
+        </section>
+      )}
+      {x.products.length > 0 && (
+        <section className="bp-sec" id="shop">
+          <h2>Shop</h2>
+          <Shelf products={x.products} pro={x.pro} src={x.src} />
+        </section>
+      )}
+      {x.rs.count > 0 && (
+        <section className="bp-sec" id="reviews">
+          <h2>Reviews</h2>
+          <Reviews reviews={x.reviews} rs={x.rs} pro={x.pro} />
         </section>
       )}
       <section className="bp-sec" id="about">
@@ -259,6 +334,7 @@ function Lookbook(p: ProPageProps) {
           <div className="bp-hline">
             {x.sub && <span>{x.sub}</span>}
             {x.nextText && <span>Next: {x.nextText}</span>}
+            {x.rs.count > 0 && <a href="#reviews">★ {x.rs.avg.toFixed(1)} ({x.rs.count})</a>}
           </div>
           {slides.length > 1 && <div className="bp-dots" aria-hidden="true">{slides.map((s, i) => <i key={s} className={i ? "" : "on"} />)}</div>}
         </div>
@@ -298,6 +374,12 @@ function Lookbook(p: ProPageProps) {
           <div className="bp-mas">{x.photos.map((ph) => <WorkTile key={ph.id} ph={ph} href={look(ph)} name={x.staff.name} src={x.src} />)}</div>
         </>
       )}
+      {x.products.length > 0 && (
+        <>
+          <div className="bp-sh" id="shop"><h2>Shop</h2><span>{x.products.length} item{x.products.length === 1 ? "" : "s"}</span></div>
+          <div className="bp-pad"><Shelf products={x.products} pro={x.pro} src={x.src} /></div>
+        </>
+      )}
       <div className="bp-meet" id="about">
         <div className="bp-row">
           <Avatar path={x.avatar} name={x.staff.name} className="bp-av sm" src={x.src} />
@@ -308,6 +390,12 @@ function Lookbook(p: ProPageProps) {
           <div className="bp-soc">{x.socials.map((s) => <a key={s.k} href={s.href} target="_blank" rel="noreferrer">{Ico[s.k]}{s.label}</a>)}</div>
         )}
       </div>
+      {x.rs.count > 0 && (
+        <>
+          <div className="bp-sh" id="reviews"><h2>Reviews</h2></div>
+          <div className="bp-pad"><Reviews reviews={x.reviews} rs={x.rs} pro={x.pro} /></div>
+        </>
+      )}
       <div className="bp-sh" id="policies"><h2>Before you book</h2></div>
       <div className="bp-pad"><Policies items={x.policies} notes={st.goodToKnow} /></div>
       <div className="bp-sh"><h2>Find {x.pro}</h2></div>
@@ -324,6 +412,117 @@ function Lookbook(p: ProPageProps) {
       </div>
       <Foot pro={x.pro} />
       <a className="bp-fab" href="#services">Book with {x.pro} →</a>
+    </div>
+  );
+}
+
+/* ---------- Website: a small site with a full-screen home photo and a menu ---------- */
+function Website(p: ProPageProps) {
+  const x = parts(p);
+  const { st } = p;
+  const site = st.site;
+  const name = site.name || x.title;
+  const sub = site.sub || [st.tagline.split(/[·|,]/)[0]?.trim(), x.b.city].filter(Boolean).join(" · ");
+  const show = (k: (typeof site.hidden)[number]) => !site.hidden.includes(k);
+  const look = (ph: Photo) => {
+    const s = x.services.find((s) => s.id === ph.service_id);
+    return s ? x.svcHref(s) : null;
+  };
+  const about = show("about") && (!!st.bio || !!x.avatar || x.socials.length > 0);
+  const items = [
+    about && { id: "about", label: "About" },
+    { id: "services", label: "Services" },
+    show("portfolio") && x.photos.length > 0 && { id: "portfolio", label: "Portfolio" },
+    show("shop") && x.products.length > 0 && { id: "shop", label: "Shop" },
+    show("reviews") && x.rs.count > 0 && { id: "reviews", label: "Reviews" },
+    show("contact") && { id: "contact", label: "Contact" },
+  ].filter(Boolean) as { id: string; label: string }[];
+  const has = (id: string) => items.some((i) => i.id === id);
+  const socials = [
+    st.instagram && { k: "ig", href: `https://instagram.com/${st.instagram}`, label: "Instagram", icon: Ico.ig },
+    st.facebook && { k: "fb", href: `https://www.facebook.com/${st.facebook}`, label: "Facebook", icon: Ico.fb },
+    st.tiktok && { k: "tt", href: `https://www.tiktok.com/@${st.tiktok}`, label: "TikTok", icon: Ico.tt },
+    st.website && { k: "web", href: st.website, label: websiteLabel(st.website), icon: Ico.web },
+  ].filter(Boolean) as { k: string; href: string; label: string; icon: React.ReactNode }[];
+  return (
+    <div className={`ws ws-f-${site.font} ws-b-${site.button} ${SITE_FONT_VARS}`} id="top">
+      <SiteMenu name={name} items={items} socials={socials} back={x.solo ? undefined : x.backHref} />
+      <section className="ws-home">
+        {x.cover ? <img src={x.src(x.cover)} alt={`Work by ${x.title}`} /> : <div className="bp-cover-blank" aria-hidden="true" />}
+        <div className="ws-mid">
+          <a className="ws-book" href="#services">Book now</a>
+          {x.nextText && <span className="ws-next">Next opening {x.nextText}</span>}
+        </div>
+        {sub && <p className="ws-sub">{sub}</p>}
+      </section>
+
+      {has("about") && (
+        <section className="ws-sec" id="about">
+          <h2>About</h2>
+          {x.avatar && <img className="ws-av" src={x.src(x.avatar)} alt={x.staff.name} />}
+          {st.bio && <p className="ws-p">{st.bio}</p>}
+          {x.where && <p className="ws-mut">{x.where}</p>}
+          {socials.length > 0 && (
+            <div className="ws-soc">{socials.map((s) => <a key={s.k} href={s.href} target="_blank" rel="noreferrer" aria-label={s.label}>{s.icon}</a>)}</div>
+          )}
+        </section>
+      )}
+
+      <section className="ws-sec" id="services">
+        <h2>Services</h2>
+        {x.services.length === 0 && <p className="ws-mut">No services listed yet.</p>}
+        {groupServices(x.services).map((g) => (
+          <div key={g.name || "_"}>
+            {g.name && <div className="ws-cat">{g.name}</div>}
+            {g.items.map((s) => (
+              <Link key={s.id} className={`ws-svc${x.isPicked(s) ? " picked" : ""}`} href={x.svcHref(s)}>
+                <span>
+                  <b>{s.name}</b>
+                  {s.description && <small>{s.description}</small>}
+                  <small>{fmtDuration(s.duration_min)} · {money(s.price_cents)}{p.payNote(s)}</small>
+                </span>
+                <i>{x.isPicked(s) ? "Your pick" : "Book"}</i>
+              </Link>
+            ))}
+          </div>
+        ))}
+        <div className="ws-pol"><Policies items={x.policies} notes={st.goodToKnow} /></div>
+      </section>
+
+      {has("portfolio") && (
+        <section className="ws-sec" id="portfolio">
+          <h2>Portfolio</h2>
+          {x.photos.some((ph) => ph.service_id) && <p className="ws-mut ws-c">Tap a photo to book that look.</p>}
+          <div className="ws-grid">{x.photos.map((ph) => <WorkTile key={ph.id} ph={ph} href={look(ph)} name={x.staff.name} src={x.src} />)}</div>
+        </section>
+      )}
+
+      {has("shop") && (
+        <section className="ws-sec" id="shop">
+          <h2>Shop</h2>
+          <Shelf products={x.products} pro={x.pro} src={x.src} />
+        </section>
+      )}
+
+      {has("reviews") && (
+        <section className="ws-sec" id="reviews">
+          <h2>Reviews</h2>
+          <Reviews reviews={x.reviews} rs={x.rs} pro={x.pro} />
+        </section>
+      )}
+
+      {has("contact") && (
+        <section className="ws-sec" id="contact">
+          <h2>Contact</h2>
+          <div className="ws-hrs">
+            {hoursRows(p.pb.hours).map((r) => <p key={r.day}><span>{r.day}</span><span className={r.text === "Closed" ? "ws-mut" : ""}>{r.text}</span></p>)}
+          </div>
+          <p className="ws-p ws-c">{x.where || "Location shared when you book"}</p>
+          {x.b.phone && <p className="ws-p ws-c">Call or text <a href={`tel:${x.b.phone}`}>{x.b.phone}</a></p>}
+          <div className="ws-c"><a className="ws-book dark" href="#services">Book now</a></div>
+        </section>
+      )}
+      <Foot pro={x.pro} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { savedList, type PickedProduct } from "@/lib/extras";
 import type { Metadata } from "next";
 import { loadTeam, requireBusiness } from "@/lib/data";
 import { money } from "@/lib/money";
@@ -237,6 +238,9 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
             <span>Booked</span><b>{sel.a.source === "pro" ? "By you" : sel.a.source === "online" ? "Online" : sel.a.source === "instagram" ? "From an Instagram DM" : "From a Facebook DM"}</b>
           </div>
           {sel.a.client_note && <div className="note">{sel.a.client_note}</div>}
+          {savedList<PickedProduct>(sel.a.products).length > 0 && (
+            <div className="note">Have ready (client pays at the visit): {savedList<PickedProduct>(sel.a.products).map((p) => `${p.name} ${money(p.price_cents)}`).join(", ")}</div>
+          )}
           {sp.err && <p className="err" role="alert">{sp.err}</p>}
           {sp.msg && <p className="good" role="status">{sp.msg}</p>}
           {sel.a.status === "pending" ? (

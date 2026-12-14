@@ -113,6 +113,9 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <Row href="/app/setup/services" title="Services" sub={servicesSummary(services)} />
         <Row href="/app/setup/hours" title="Hours" sub={`${hoursSummary(hours)}${b.buffer_minutes ? ` · ${b.buffer_minutes} min between clients` : ""}`} />
         <Row href="/app/setup/look" title="Booking page look" sub="Layout, colors, cover photo, bio and links" />
+        <Row href="/app/setup/addons" title="Add-ons" sub="Extras clients can add when they book" />
+        <Row href="/app/setup/products" title="Products" sub="Show what you sell on your page" />
+        <Row href="/app/reviews" title="Reviews" sub="Reviews from clients who came in, and your replies" />
         <Row href="/app/photos" title="Photos" sub={`${avatar ? "Profile photo" : "No profile photo"} and ${photos} picture${photos === 1 ? "" : "s"} of your work`} />
         {isOwner && <Row href="/app/team" title="Team" sub={team.length > 1 ? `${team.length} people` : "Just you. Tap to invite your team."} />}
       </div>

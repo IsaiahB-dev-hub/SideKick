@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { availability, bookingPath, nextOpenings, type PublicBusiness } from "@/lib/booking";
 import { payeeFor, paymentPlan } from "@/lib/payments";
 import { bookAction } from "@/lib/actions/book";
@@ -14,6 +15,8 @@ import { canTakeBookings } from "@/lib/access";
 import { BookingPaused } from "@/components/BookingPaused";
 import { BackLink } from "@/components/BackLink";
 import { KeepDetails } from "@/components/KeepDetails";
+import { AddonPicker } from "@/components/AddonPicker";
+import { addTrail, addonsFor, parseIds, pickAddons, withAddons } from "@/lib/extras";
 
 /** Back button plus "Step 2 of 3" over the booking steps. */
 function StepBar({ href, step, label }: { href: string; step: number; label: string }) {
@@ -31,6 +34,8 @@ export type BookingSearch = {
   src?: string; mc?: string;
   /** Set by the back buttons so the last pick stays marked: the service (on the pro page) and the time (on the times step). */
   last?: string; was?: string;
+  /** Add-ons picked for the service: "id,id" in links, or repeated by the add-on form. */
+  add?: string | string[];
 };
 
 /** Keeps DM tracking (and the client's name from the DM) on every link through the booking steps. */
@@ -84,8 +89,13 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
     );
   }
 
+  // Add-ons make the appointment longer and cost more, so the times use the total.
+  const offered = addonsFor(pb.addons, svc.id);
+  const picked = pickAddons(pb.addons, svc.id, parseIds(sp.add));
+  const total = withAddons(svc, picked);
+  const at = addTrail(picked.map((a) => a.id));
   const time = sp.time !== undefined ? Number(sp.time) : NaN;
-  const av = await availability(pb, svc.duration_min);
+  const av = await availability(pb, total.duration_min);
   const day = isDay(sp.day) && av.days.includes(sp.day) ? sp.day : av.days.find((d) => av.slots[d].length) ?? av.today;
   const slotOpen = Number.isInteger(time) && (av.slots[day] ?? []).includes(time);
 
@@ -97,16 +107,24 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
         <main className="pad">
           <StepBar href={`${base}?last=${svc.id}&day=${day}${trail}#services`} step={2} label="Time" />
           <h1>Pick a time</h1>
-          <p className="mut">{svc.name} · {fmtDuration(svc.duration_min)} · {money(svc.price_cents)}</p>
+          <p className="mut">{total.name} · {fmtDuration(total.duration_min)} · {money(total.price_cents)}</p>
           {sp.err && <p className="err" role="alert">{sp.err}</p>}
+          {offered.length > 0 && (
+            <AddonPicker
+              action={base}
+              items={offered}
+              picked={picked.map((a) => a.id)}
+              keep={Object.fromEntries(new URLSearchParams(`service=${svc.id}&day=${day}${trail}`))}
+            />
+          )}
           <SlotPicker
             days={av.days}
             slots={av.slots}
             selected={day}
             closedDays={closed}
             picked={sp.was !== undefined && /^\d{1,4}$/.test(sp.was) ? Number(sp.was) : undefined}
-            dayHref={(d) => `${base}?service=${svc.id}&day=${d}${trail}`}
-            slotHref={(t) => `${base}?service=${svc.id}&day=${day}&time=${t}${trail}`}
+            dayHref={(d) => `${base}?service=${svc.id}&day=${d}${at}${trail}`}
+            slotHref={(t) => `${base}?service=${svc.id}&day=${day}&time=${t}${at}${trail}`}
           />
           <p className="mut sm mt24">These are live from {pro}&rsquo;s calendar.</p>
         </main>
@@ -115,15 +133,16 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
   }
 
   // Step 3: details and confirm
-  const pay = paymentPlan(b, svc, payee);
+  const pay = paymentPlan(b, total, payee);
   const dep = pay.depositCents;
+  const products = pb.products ?? [];
   const atShop = svc.pay_option === "shop";
   return (
     <div {...wrap}><div className="app">
       <main className="pad">
-        <StepBar href={`${base}?service=${svc.id}&day=${day}&was=${time}${trail}`} step={3} label="Details" />
+        <StepBar href={`${base}?service=${svc.id}&day=${day}&was=${time}${at}${trail}`} step={3} label="Details" />
         <h1>Your details</h1>
-        <p className="mut">{svc.name} · {fmtDay(day, { weekday: "long", month: "short", day: "numeric" })} at {fmtTime(time)}</p>
+        <p className="mut">{total.name} · {fmtDay(day, { weekday: "long", month: "short", day: "numeric" })} at {fmtTime(time)}</p>
         {sp.err && <p className="err" role="alert">{sp.err}</p>}
         <form id="bookForm" action={bookAction}>
           <KeepDetails formId="bookForm" />
@@ -132,6 +151,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           <input type="hidden" name="service" value={svc.id} />
           <input type="hidden" name="day" value={day} />
           <input type="hidden" name="time" value={time} />
+          {picked.length > 0 && <input type="hidden" name="add" value={picked.map((a) => a.id).join(",")} />}
           {(sp.src === "ig" || sp.src === "fb") && <input type="hidden" name="src" value={sp.src} />}
           {sp.mc && /^\d{1,30}$/.test(sp.mc) && <input type="hidden" name="mc" value={sp.mc} />}
           <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
@@ -146,11 +166,25 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           <input id="bE" name="email" type="email" autoComplete="email" defaultValue={sp.email} placeholder="For your confirmation" />
           <label className="f" htmlFor="bT">Anything {pro} should know? (optional)</label>
           <textarea id="bT" name="note" maxLength={500} defaultValue={sp.note} placeholder="Same as last time, bring a photo, etc." />
+          {products.length > 0 && (
+            <div className="card mt16 xts">
+              <b>Pick up at your visit (optional)</b>
+              {products.slice(0, 12).map((p) => (
+                <label key={p.id} className="xt">
+                  <input type="checkbox" name="product" value={p.id} />
+                  <span>{p.name}</span>
+                  <em>{money(p.price_cents)}</em>
+                </label>
+              ))}
+              <p className="sm mut" style={{ margin: "6px 0 0" }}>{pro} will have it ready. You pay for products at your visit, plus tax where it applies. Nothing is charged now.</p>
+            </div>
+          )}
           <div className="card mt16">
             <div className="ledger">
               <span>{svc.name}</span><b>{money(svc.price_cents)}</b>
-              {dep > 0 && (<><span>Deposit today</span><b>{money(dep)}</b><span className="mut">Due at your appointment</span><b className="mut">{money(svc.price_cents - dep)} + tip</b></>)}
-              {!pay.mode && (<><span>Due today</span><b>$0</b><span className="mut">Pay at the shop</span><b className="mut">{money(svc.price_cents)} + tip</b></>)}
+              {picked.map((a) => (<Fragment key={a.id}><span>+ {a.name}</span><b>{money(a.price_cents)}</b></Fragment>))}
+              {dep > 0 && (<><span>Deposit today</span><b>{money(dep)}</b><span className="mut">Due at your appointment</span><b className="mut">{money(total.price_cents - dep)} + tip</b></>)}
+              {!pay.mode && (<><span>Due today</span><b>$0</b><span className="mut">Pay at the shop</span><b className="mut">{money(total.price_cents)} + tip</b></>)}
               <span>Booking fee</span><b>$0</b>
             </div>
           </div>

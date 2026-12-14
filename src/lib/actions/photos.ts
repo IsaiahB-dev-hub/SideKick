@@ -44,7 +44,7 @@ export async function uploadPhotoAction(form: FormData): Promise<PhotoResult> {
   const { business: b, me } = await requireBusiness();
   const file = form.get("file");
   const k = form.get("kind");
-  const kind = k === "avatar" ? "avatar" : k === "cover" ? "cover" : "gallery";
+  const kind = k === "avatar" ? "avatar" : k === "cover" ? "cover" : k === "product" ? "product" : "gallery";
   if (!(file instanceof Blob) || file.size === 0) return { error: "Pick a photo first." };
   const ext = TYPES[file.type];
   if (!ext) return { error: "Use a JPG, PNG or WebP photo." };
@@ -60,7 +60,18 @@ export async function uploadPhotoAction(form: FormData): Promise<PhotoResult> {
   const { error: upErr } = await db.storage.from(PHOTO_BUCKET).upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
   if (upErr) return { error: friendly(upErr.message) };
 
-  if (kind === "cover") {
+  if (kind === "product") {
+    // A product's picture: replaces the old one.
+    const target = String(form.get("target") ?? "");
+    const { data: prod } = await db.from("products").select("id, photo_path").eq("id", target).eq("staff_id", me.id).maybeSingle();
+    const { error } = prod ? await db.from("products").update({ photo_path: path }).eq("id", prod.id) : { error: { message: "That product is gone." } };
+    if (error) {
+      await db.storage.from(PHOTO_BUCKET).remove([path]);
+      return { error: friendly(error.message) };
+    }
+    if (prod?.photo_path) await db.storage.from(PHOTO_BUCKET).remove([prod.photo_path]);
+    revalidatePath("/app/setup/products");
+  } else if (kind === "cover") {
     const { error } = await db.from("staff").update({ cover_path: path }).eq("id", me.id);
     if (error) {
       await db.storage.from(PHOTO_BUCKET).remove([path]);

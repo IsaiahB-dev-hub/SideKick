@@ -47,3 +47,15 @@ describe("pay at the shop emails", () => {
     expect(proEmail("booked", "m@x.test", shop).text).toContain("client pays at the shop");
   });
 });
+
+describe("review request email", () => {
+  it("asks for an honest review with no reward and escapes names", async () => {
+    const { reviewRequestEmail } = await import("./email");
+    const e = reviewRequestEmail("c@example.com", { client: "Marcus Thompson", pro: "Dre <b>", shop: "Northside", service: "Skin fade", reviewUrl: "https://x.test/b/abc/review" });
+    expect(e.subject).toBe("How was your visit with Dre <b>?");
+    expect(e.text).toContain("honest review");
+    expect(e.text).toContain("https://x.test/b/abc/review");
+    expect(e.html).not.toContain("<b>?");
+    expect(e.text).not.toMatch(/discount|free|reward/i);
+  });
+});

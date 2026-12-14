@@ -3,13 +3,37 @@ import type { Business, HoursMap, Service, Staff } from "./types";
 import { DAY_SHORT, fmtShortTime } from "./time";
 
 /** How a pro's public booking page looks. Stored on their staff row; every field has a safe default. */
-export type PageLayout = "signature" | "lookbook";
+export type PageLayout = "signature" | "lookbook" | "website";
 export type PageTheme = "auto" | "light" | "dark";
 
 export const LAYOUTS: { value: PageLayout; label: string; sub: string }[] = [
   { value: "signature", label: "Signature", sub: "Cover photo, profile photo and a clean service menu. Works with or without lots of photos." },
   { value: "lookbook", label: "Lookbook", sub: "Your photos take over the top of the page. Best when you have strong pictures of your work." },
+  { value: "website", label: "Website", sub: "Like your own website: a full-screen photo, your name, a Book button and a menu for About, Services, Portfolio and more." },
 ];
+
+/** Website layout: how the name and headings are lettered, and how the Book buttons look. */
+export type SiteFont = "thin" | "serif" | "bold";
+export type SiteButton = "outline" | "solid" | "pill";
+export const SITE_FONTS: { value: SiteFont; label: string }[] = [
+  { value: "thin", label: "Thin capitals" },
+  { value: "serif", label: "Classic serif" },
+  { value: "bold", label: "Bold block" },
+];
+export const SITE_BUTTONS: { value: SiteButton; label: string }[] = [
+  { value: "outline", label: "Outline" },
+  { value: "solid", label: "Solid" },
+  { value: "pill", label: "Rounded" },
+];
+/** Website menu sections a pro can hide (Services always shows: it's how clients book). */
+export const SITE_SECTIONS = [
+  { key: "about", label: "About" },
+  { key: "portfolio", label: "Portfolio" },
+  { key: "shop", label: "Shop" },
+  { key: "reviews", label: "Reviews" },
+  { key: "contact", label: "Contact" },
+] as const;
+export type SiteSection = (typeof SITE_SECTIONS)[number]["key"];
 
 export const THEMES: { value: PageTheme; label: string }[] = [
   { value: "auto", label: "Match the client's phone" },
@@ -40,12 +64,15 @@ export type PageStyle = {
   tiktok: string;
   website: string;
   goodToKnow: string[];
+  facebook: string;
+  /** Website layout settings. */
+  site: { name: string; sub: string; font: SiteFont; button: SiteButton; hidden: SiteSection[] };
 };
 
 /** Reads a staff row (older databases may not have the columns yet). */
 export function pageStyle(s: Partial<Staff>): PageStyle {
   return {
-    layout: s.page_layout === "lookbook" ? "lookbook" : "signature",
+    layout: s.page_layout === "lookbook" || s.page_layout === "website" ? s.page_layout : "signature",
     theme: s.page_theme === "light" || s.page_theme === "dark" ? s.page_theme : "auto",
     accent: ACCENTS.find((a) => a.key === s.page_accent) ?? ACCENTS[0],
     coverPath: s.cover_path ?? null,
@@ -56,6 +83,14 @@ export function pageStyle(s: Partial<Staff>): PageStyle {
     tiktok: s.tiktok ?? "",
     website: s.website ?? "",
     goodToKnow: (s.good_to_know ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 6),
+    facebook: s.facebook ?? "",
+    site: {
+      name: s.site_name ?? "",
+      sub: s.site_sub ?? "",
+      font: s.site_font === "serif" || s.site_font === "bold" ? s.site_font : "thin",
+      button: s.site_button === "solid" || s.site_button === "pill" ? s.site_button : "outline",
+      hidden: (s.site_hidden ?? []).filter((k): k is SiteSection => SITE_SECTIONS.some((x) => x.key === k)),
+    },
   };
 }
 
@@ -75,6 +110,16 @@ export function cleanSocial(v: string) {
     .replace(/^@/, "")
     .replace(/[/?#].*$/, "");
   return /^[A-Za-z0-9._]{1,30}$/.test(s) ? s : "";
+}
+
+/** A Facebook page link or name → the page name (letters, numbers, dots, dashes). Empty when it isn't valid. */
+export function cleanFacebook(v: string) {
+  const s = v
+    .trim()
+    .replace(/^https?:\/\/(www\.|m\.)?(facebook|fb)\.com\//i, "")
+    .replace(/^@/, "")
+    .replace(/[/?#].*$/, "");
+  return /^[A-Za-z0-9.\-]{2,60}$/.test(s) && !/^(profile\.php|pages|groups|share)$/i.test(s) ? s : "";
 }
 
 /** Only plain web links, so a booking page never links to anything odd. Adds https:// when missing. */

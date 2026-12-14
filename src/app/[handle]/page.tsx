@@ -12,6 +12,7 @@ import { firstName, initials } from "@/lib/text";
 import { photoUrl } from "@/lib/photos";
 import { canTakeBookings } from "@/lib/access";
 import { BookingPaused } from "@/components/BookingPaused";
+import { pageStyle } from "@/lib/page-style";
 
 type Params = { handle: string };
 
@@ -22,7 +23,16 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!shop) return { title: "Not found" };
   const b = shop.business;
   const who = shop.team.length > 1 ? `${shop.team.length} pros` : b.pro_name;
-  return { title: `Book with ${b.business_name}`, description: `Book online with ${who}${b.city ? " in " + b.city : ""}.` };
+  const description = `Book online with ${who}${b.city ? " in " + b.city : ""}.`;
+  // Website layout: the tab reads like a real site, e.g. "Dre Cuts | Barber in Phoenix, AZ".
+  const owner = shop.team.length <= 1 ? shop.team[0] : undefined;
+  if (owner?.page_layout === "website") {
+    const st = pageStyle(owner);
+    const craft = st.tagline.split(/[·|,]/)[0]?.trim();
+    const where = craft && b.city ? `${craft} in ${b.city}` : craft || b.city;
+    return { title: { absolute: `${st.site.name || b.business_name}${where ? ` | ${where}` : ""}` }, description };
+  }
+  return { title: `Book with ${b.business_name}`, description };
 }
 
 export default async function ShopPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<BookingSearch> }) {
