@@ -1082,3 +1082,10 @@ details.setup-more .feat{margin:4px 0 0}
 .lpC-stage{height:720px}.lpC-samp{bottom:14px}
 @media (max-width:700px){.lpC-stage{height:600px}.lpC-c3{top:auto;bottom:70px;left:8px}.lpC-c1{top:20px;right:8px}}
 @media (max-width:700px){.lpC-stage .lp-float{font-size:12.5px;padding:10px 13px;border-radius:14px}.lpC-c1{width:180px;top:30px}.lpC-c3{width:165px;bottom:84px;left:6px}}
+
+/* /admin/details header: keep the buttons from running into the logo on phones */
+.admin-top .btn{white-space:nowrap;flex-shrink:0}
+.admin-top .logo{flex-shrink:0}
+.admin-top .admin-narrow{display:none}
+@media (max-width:560px){.admin-top .admin-ig{display:none}}
+@media (max-width:400px){.admin-top .admin-wide{display:none}.admin-top .admin-narrow{display:inline}}

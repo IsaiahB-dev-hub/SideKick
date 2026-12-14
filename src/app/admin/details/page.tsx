@@ -186,12 +186,11 @@ export default async function AdminPage() {
 
   return (
     <div className="admin">
-      <header className="top">
+      <header className="top admin-top">
         <Logo href="/app" />
         <span className="sp" />
-        <Link className="btn ghost sm" href="/admin">← Command center</Link>
-        <a className="btn ghost sm" href={SUPPORT_INSTAGRAM_URL} target="_blank" rel="noreferrer">@{SUPPORT_INSTAGRAM}</a>
-        <span className="mut sm">Only you can see this page</span>
+        <Link className="btn ghost sm" href="/admin">← <span className="admin-wide">Command center</span><span className="admin-narrow">Back</span></Link>
+        <a className="btn ghost sm admin-ig" href={SUPPORT_INSTAGRAM_URL} target="_blank" rel="noreferrer">@{SUPPORT_INSTAGRAM}</a>
       </header>
       <main className="pad">
         <div className="row">
@@ -199,7 +198,7 @@ export default async function AdminPage() {
           {source === "stripe" && testMode && <span className="pill">Stripe test mode</span>}
         </div>
         <p className="mut sm" style={{ margin: "6px 0 0" }}>
-          Updated {new Date(now).toLocaleString("en-US", { timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Refresh the page for the latest numbers.
+          Updated {new Date(now).toLocaleString("en-US", { timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Refresh the page for the latest numbers. Only you can see this page.
         </p>
         {stripeError && <div className="card mt8 sm">Stripe didn&rsquo;t answer ({stripeError}), so plan numbers below come from the database.</div>}
 
