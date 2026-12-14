@@ -1,6 +1,8 @@
 import type { PublicBusiness } from "./booking";
 import type { Business, Service, Staff } from "./types";
 import type { Photo } from "./photos";
+import type { Addon, Product, Review } from "./extras";
+import type { SiteButton, SiteFont } from "./page-style";
 
 /**
  * Sample booking pages, one per craft, for the homepage "see your page" buttons.
@@ -18,7 +20,9 @@ export type DemoPage = {
   business: string;
   pro: string;
   city: string;
-  layout: "signature" | "lookbook";
+  layout: "signature" | "lookbook" | "website";
+  /** Website layout look (only used when layout is "website"). */
+  site?: { font: SiteFont; button: SiteButton; sub?: string };
   accent: string;
   tagline: string;
   bio: string;
@@ -49,7 +53,8 @@ export const DEMO_PAGES: DemoPage[] = [
     business: "Dre Cuts",
     pro: "Dre",
     city: "Phoenix, AZ",
-    layout: "signature",
+    layout: "website",
+    site: { font: "bold", button: "outline" },
     accent: "brand",
     tagline: "Barber · Fades, tapers and beard work",
     bio: "Sharp, clean cuts with a quick consult every time. You walk out looking right and knowing how to keep it that way between visits.",
@@ -156,7 +161,8 @@ export const DEMO_PAGES: DemoPage[] = [
     business: "Nails by Rae",
     pro: "Rae",
     city: "Tempe, AZ",
-    layout: "signature",
+    layout: "website",
+    site: { font: "serif", button: "pill" },
     accent: "rose",
     tagline: "Nail tech · Gel-X, structured gel and hand-painted art",
     bio: "Clean, long-lasting sets. Every appointment starts with proper prep so your nails hold up for 3 to 4 weeks.",
@@ -329,6 +335,152 @@ export const DEMO_PAGES: DemoPage[] = [
   },
 ];
 
+/**
+ * Sample add-ons, products and reviews for each sample page. Reviews here are written for the
+ * sample pages and are always shown labeled "Sample review" (never as real client reviews).
+ */
+export type DemoExtras = {
+  addons: { name: string; price: number; min: number; /** Service indexes; empty = every service. */ for?: number[] }[];
+  products: { name: string; price: number; desc?: string }[];
+  reviews: { stars: number; body: string; author: string; svc: number; daysAgo: number; reply?: string }[];
+};
+
+export const DEMO_EXTRAS: Record<string, DemoExtras> = {
+  barber: {
+    addons: [
+      { name: "Hot towel + face massage", price: 1000, min: 10 },
+      { name: "Eyebrow cleanup", price: 500, min: 5 },
+      { name: "Hair design / part", price: 1000, min: 10, for: [0, 1, 2, 3] },
+    ],
+    products: [
+      { name: "Matte clay", price: 2200, desc: "Medium hold, no shine" },
+      { name: "Beard oil", price: 1800, desc: "Light, unscented" },
+      { name: "Boar bristle brush", price: 1500, desc: "For waves and beard" },
+    ],
+    reviews: [
+      { stars: 5, body: "Cleanest fade I've had in a while. Took his time on the lineup and showed me how to style it at home.", author: "Marcus T.", svc: 1, daysAgo: 6, reply: "Appreciate you, Marcus. See you in two weeks." },
+      { stars: 5, body: "Booked my son's first real cut here. Patient with him and fast. We're coming back.", author: "Lena R.", svc: 3, daysAgo: 19 },
+      { stars: 4, body: "Great cut and beard work. Ran about 10 minutes behind, but worth it.", author: "Chris O.", svc: 4, daysAgo: 33, reply: "Thanks for waiting, Chris. Working on keeping the schedule tighter." },
+    ],
+  },
+  stylist: {
+    addons: [
+      { name: "Deep conditioning treatment", price: 2500, min: 15 },
+      { name: "Bond builder", price: 3000, min: 10, for: [3, 5] },
+      { name: "Curl or flat-iron finish", price: 1500, min: 15, for: [0, 1, 2] },
+    ],
+    products: [
+      { name: "Color-safe shampoo", price: 2800, desc: "Sulfate-free, 10 oz" },
+      { name: "Heat protect spray", price: 2400 },
+      { name: "Gloss mask", price: 3200, desc: "Weekly shine treatment" },
+    ],
+    reviews: [
+      { stars: 5, body: "Jordan really listened. My color grows out soft and I don't have to come in every five weeks anymore.", author: "Priya S.", svc: 3, daysAgo: 9 },
+      { stars: 5, body: "Best blowout I've had. Lasted four days.", author: "Dana W.", svc: 2, daysAgo: 21, reply: "Four days is a record! Thank you, Dana." },
+      { stars: 5, body: "Fixed a bad cut from somewhere else and explained what to ask for next time.", author: "Alex M.", svc: 0, daysAgo: 40 },
+    ],
+  },
+  braider: {
+    addons: [
+      { name: "Extra length (waist)", price: 4000, min: 45, for: [0, 1] },
+      { name: "Beads or cuffs", price: 1500, min: 15 },
+      { name: "Wash + blow-dry before", price: 2500, min: 30 },
+    ],
+    products: [
+      { name: "Scalp oil", price: 1600, desc: "Light, for between washes" },
+      { name: "Satin bonnet", price: 1200 },
+      { name: "Braid mousse", price: 1400, desc: "Tames frizz, adds shine" },
+    ],
+    reviews: [
+      { stars: 5, body: "Parts were so neat and the tension was light. No headache at all after a long sit.", author: "Kiara J.", svc: 0, daysAgo: 12, reply: "Thank you, Kiara! Enjoy them." },
+      { stars: 5, body: "Retwist came out clean and she was right on time.", author: "Jamal B.", svc: 4, daysAgo: 26 },
+      { stars: 4, body: "Love the boho knotless. It took a little longer than planned, but so worth it.", author: "Tasha L.", svc: 1, daysAgo: 45 },
+    ],
+  },
+  nails: {
+    addons: [
+      { name: "Soak-off removal", price: 1500, min: 20 },
+      { name: "Extra length (long to XL)", price: 1000, min: 10, for: [0, 1] },
+      { name: "Nail repair (per nail)", price: 500, min: 5 },
+    ],
+    products: [
+      { name: "Cuticle oil pen", price: 1200, desc: "Keeps your set lasting longer" },
+      { name: "Glass nail file", price: 1000 },
+      { name: "Hand cream", price: 1600, desc: "Fast-absorbing, travel size" },
+    ],
+    reviews: [
+      { stars: 5, body: "My Gel-X lasted almost four weeks with zero lifting. Rae's prep is no joke.", author: "Bri K.", svc: 0, daysAgo: 5, reply: "Love hearing that! See you for your fill." },
+      { stars: 5, body: "The hand-painted art was exactly my inspo pic. So detailed.", author: "Monica D.", svc: 3, daysAgo: 17 },
+      { stars: 5, body: "First time trying structured gel on my own nails. They finally grew past my fingertips.", author: "Jess P.", svc: 2, daysAgo: 38 },
+    ],
+  },
+  "lash-brow": {
+    addons: [
+      { name: "Lash bath + cleanse", price: 1000, min: 10, for: [0, 1, 2, 3] },
+      { name: "Color lashes (brown or accents)", price: 1500, min: 10, for: [0, 1, 2] },
+      { name: "Brow lamination upgrade", price: 3000, min: 20, for: [4] },
+    ],
+    products: [
+      { name: "Lash shampoo", price: 1800, desc: "Oil-free foam cleanser" },
+      { name: "Spoolie set", price: 600 },
+      { name: "Brow gel", price: 1600, desc: "Clear, flexible hold" },
+    ],
+    reviews: [
+      { stars: 5, body: "Hybrids look so natural. People keep asking if they're my real lashes.", author: "Nia F.", svc: 1, daysAgo: 8 },
+      { stars: 5, body: "Fell asleep during my fill. That's how gentle Sky is.", author: "Rachel G.", svc: 3, daysAgo: 24, reply: "Best compliment! Thank you, Rachel." },
+      { stars: 4, body: "Brows came out great. I'd go a shade lighter on the tint next time.", author: "Omar H.", svc: 4, daysAgo: 52, reply: "Noted for next time, Omar. Easy fix." },
+    ],
+  },
+  esthetician: {
+    addons: [
+      { name: "LED light therapy", price: 2500, min: 15, for: [0, 1, 2] },
+      { name: "Hydrating jelly mask", price: 1500, min: 10 },
+      { name: "Lip treatment", price: 1000, min: 5 },
+    ],
+    products: [
+      { name: "Gentle gel cleanser", price: 3000, desc: "For daily use" },
+      { name: "Mineral sunscreen SPF 30", price: 3600 },
+      { name: "Barrier cream", price: 4200, desc: "Rich, fragrance-free" },
+    ],
+    reviews: [
+      { stars: 5, body: "Quinn explained every step and built a simple routine I can actually stick to.", author: "Sofia V.", svc: 0, daysAgo: 11 },
+      { stars: 5, body: "Deep-cleanse facial was thorough but never rushed. My skin felt calm after.", author: "Derek A.", svc: 2, daysAgo: 29, reply: "Thank you, Derek. See you next month." },
+      { stars: 5, body: "Great first visit. No hard sell on products, just honest advice.", author: "Hannah C.", svc: 1, daysAgo: 47 },
+    ],
+  },
+  tattoo: {
+    addons: [
+      { name: "Color upgrade", price: 5000, min: 30, for: [0, 1, 3] },
+      { name: "Second placement mockup", price: 0, min: 15, for: [0, 1, 3] },
+    ],
+    products: [
+      { name: "Aftercare balm", price: 1500, desc: "Unscented, for healing" },
+      { name: "Second-skin bandage", price: 1200, desc: "Pack of 3" },
+    ],
+    reviews: [
+      { stars: 5, body: "Fine line work is crisp and healed perfectly. Rowan made the design better than my idea.", author: "Elena P.", svc: 0, daysAgo: 14 },
+      { stars: 5, body: "Long session but Rowan checked in with me the whole time. Super clean studio.", author: "Victor N.", svc: 2, daysAgo: 36, reply: "You sat like a champ, Victor. Send a healed pic!" },
+      { stars: 5, body: "Picked a flash piece on a whim. No regrets.", author: "Sam K.", svc: 3, daysAgo: 58 },
+    ],
+  },
+  massage: {
+    addons: [
+      { name: "Aromatherapy", price: 1000, min: 0 },
+      { name: "Extra 15 minutes", price: 2500, min: 15, for: [0, 1, 2, 3, 5] },
+      { name: "Scalp + foot focus", price: 1500, min: 10 },
+    ],
+    products: [
+      { name: "Muscle rub", price: 1800, desc: "Menthol and arnica" },
+      { name: "Massage ball", price: 1200, desc: "For tight spots between visits" },
+    ],
+    reviews: [
+      { stars: 5, body: "Avery found the knot in my shoulder I've had for months. Felt like a new person.", author: "Greg L.", svc: 0, daysAgo: 7 },
+      { stars: 5, body: "Sports massage before my race was exactly what I needed. Great pressure.", author: "Aisha M.", svc: 1, daysAgo: 22, reply: "Good luck on the next one, Aisha!" },
+      { stars: 4, body: "Very relaxing hot stone session. Room was a little warm for me, but I'd book again.", author: "Tom E.", svc: 2, daysAgo: 44, reply: "Thanks, Tom. I'll keep the room cooler next time." },
+    ],
+  },
+};
+
 export const demoPage = (slug: string) => DEMO_PAGES.find((d) => d.slug === slug) ?? null;
 
 /** Image address for a sample photo id, sized for phones. */
@@ -397,6 +549,13 @@ export function demoBusiness(d: DemoPage): PublicBusiness {
     tiktok: "",
     website: "",
     good_to_know: d.goodToKnow.join("\n"),
+    site_name: "",
+    site_sub: d.site?.sub ?? "",
+    site_font: d.site?.font ?? "thin",
+    site_button: d.site?.button ?? "outline",
+    site_hidden: [],
+    facebook: "",
+    show_reviews: true,
   };
   const services: Service[] = d.services.map((s, i) => ({
     id: `${id}-s${i}`,
@@ -422,7 +581,47 @@ export function demoBusiness(d: DemoPage): PublicBusiness {
     sort: i,
   }));
   const hours = Object.fromEntries(Object.entries(d.hours).map(([k, v]) => [k, v ? { open: v[0], close: v[1] } : null])) as PublicBusiness["hours"];
-  return { business, staff, team: [staff], services, hours, photos };
+  const ex = DEMO_EXTRAS[d.slug];
+  const own = { business_id: id, staff_id: staff.id, active: true };
+  const addons: Addon[] = (ex?.addons ?? []).map((a, i) => ({
+    ...own,
+    id: `${id}-a${i}`,
+    name: a.name,
+    price_cents: a.price,
+    extra_min: a.min,
+    service_ids: (a.for ?? []).map((n) => services[n]?.id).filter((x): x is string => !!x),
+    sort: i,
+  }));
+  const products: Product[] = (ex?.products ?? []).map((pr, i) => ({
+    ...own,
+    id: `${id}-pr${i}`,
+    name: pr.name,
+    price_cents: pr.price,
+    description: pr.desc ?? "",
+    photo_path: null,
+    sort: i,
+  }));
+  const day = 86_400_000;
+  const reviews: Review[] = (ex?.reviews ?? []).map((r, i) => {
+    const at = new Date(Date.now() - r.daysAgo * day).toISOString();
+    return {
+      id: `${id}-r${i}`,
+      business_id: id,
+      staff_id: staff.id,
+      appointment_id: `${id}-r${i}`,
+      rating: r.stars,
+      body: r.body,
+      author: r.author,
+      service_name: services[r.svc]?.name ?? "",
+      visited_at: at,
+      created_at: at,
+      reply: r.reply ?? "",
+      reply_at: r.reply ? at : null,
+      hidden_reason: null,
+      hidden_at: null,
+    };
+  });
+  return { business, staff, team: [staff], services, hours, photos, addons, products, reviews };
 }
 
 /** Deposit shown on a sample service, worked out the same way as on a real page. */

@@ -5,6 +5,7 @@ import { ProPage } from "@/components/ProPage";
 import { DemoTrades } from "@/components/DemoTrades";
 import { DEMO_PAGES, demoBusiness, demoDepositCents, demoPage, demoPhotoSrc } from "@/lib/demo-pages";
 import { pageStyle, pageWrap } from "@/lib/page-style";
+import { addonsFor } from "@/lib/extras";
 import { money } from "@/lib/money";
 import { addDays, fmtDuration, fmtTime, isDay, zonedParts } from "@/lib/time";
 import { LIGHT_VIEWPORT } from "@/lib/theme";
@@ -45,9 +46,10 @@ export default async function DemoPage({ params, searchParams }: { params: Promi
   const tapped = pb.services.find((s) => s.id === sp.service);
   const time = Number(sp.time);
   const dep = tapped ? demoDepositCents(d, tapped) : 0;
+  const extras = tapped ? addonsFor(pb.addons, tapped.id) : [];
 
   return (
-    <div className="smp pt-light">
+    <div className={`smp pt-light${st.layout === "website" ? " site" : ""}`}>
       <header className="dm-top">
         <Link href="/#samples" className="dm-back" aria-label="Back to SideKick">‹ SideKick</Link>
         <span className="dm-flag">Sample page</span>
@@ -71,6 +73,7 @@ export default async function DemoPage({ params, searchParams }: { params: Promi
           soon={soon}
           today={now.day}
           photoSrc={(id) => demoPhotoSrc(id)}
+          sample
         />
         <p className="dm-credit">
           Sample page. Photos are free stock photos from Unsplash, not this business&rsquo;s work. <Link href="/demo/credits">Photo credits</Link>
@@ -86,8 +89,19 @@ export default async function DemoPage({ params, searchParams }: { params: Promi
               {fmtDuration(tapped.duration_min)} · {money(tapped.price_cents)}
               {isDay(sp.day) && Number.isInteger(time) ? ` · ${fmtTime(time)}` : ""}
             </p>
+            {extras.length > 0 && (
+              <div className="dm-adds">
+                <b>Extras they can add</b>
+                {extras.map((a) => (
+                  <span key={a.id}>
+                    {a.name}
+                    <em>{a.price_cents ? `+${money(a.price_cents)}` : "Free"}{a.extra_min ? ` · +${fmtDuration(a.extra_min)}` : ""}</em>
+                  </span>
+                ))}
+              </div>
+            )}
             <ol className="dm-steps">
-              <li>Your client picks a time from your real calendar.</li>
+              <li>Your client picks a time from your real calendar{extras.length ? " and ticks any extras" : ""}.</li>
               <li>{dep ? `They pay the ${money(dep)} deposit to your own Stripe account.` : "Nothing to pay up front. They pay you at the appointment."}</li>
               <li>You both get a confirmation. No calls, no back-and-forth.</li>
             </ol>
