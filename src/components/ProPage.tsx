@@ -28,6 +28,8 @@ export type ProPageProps = {
   picked?: { service: string; day?: string };
   /** Turns a stored photo path into an image address. Sample pages pass their own (licensed stock photos). */
   photoSrc?: (path: string) => string;
+  /** Sample pages: reviews are made-up examples, so they're labeled "Sample review", never "Verified visit". */
+  sample?: boolean;
 };
 
 const Ico = {
@@ -140,32 +142,33 @@ function Shelf({ products, pro, src }: { products: Product[]; pro: string; src: 
 
 const monthYear = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
-function ReviewCard({ r, pro }: { r: Review; pro: string }) {
+function ReviewCard({ r, pro, sample }: { r: Review; pro: string; sample?: boolean }) {
   return (
     <div className="bp-rev">
       <div className="bp-stars" aria-label={`${r.rating} out of 5 stars`}>{stars(r.rating)}</div>
       {r.body && <p>{r.body}</p>}
-      <span className="bp-mut sm">{r.author || "Client"} · Verified visit{r.service_name ? ` · ${r.service_name}` : ""} · {monthYear(r.visited_at ?? r.created_at)}</span>
+      <span className="bp-mut sm">{r.author || "Client"} · {sample ? "Sample review" : "Verified visit"}{r.service_name ? ` · ${r.service_name}` : ""} · {monthYear(r.visited_at ?? r.created_at)}</span>
       {r.reply && <div className="bp-reply"><b>{pro} replied</b>{r.reply}</div>}
     </div>
   );
 }
 
 /** Reviews from clients who booked and showed up. All of them, newest first (none are picked or hidden for being negative). */
-function Reviews({ reviews, rs, pro }: { reviews: Review[]; rs: { count: number; avg: number }; pro: string }) {
+function Reviews({ reviews, rs, pro, sample }: { reviews: Review[]; rs: { count: number; avg: number }; pro: string; sample?: boolean }) {
   const first = reviews.slice(0, REVIEWS_SHOWN);
   const more = reviews.slice(REVIEWS_SHOWN);
   return (
     <>
       <div className="bp-score">
         <strong>{rs.avg.toFixed(1)}</strong>
-        <div><div className="bp-stars" aria-hidden="true">{stars(rs.avg)}</div><span className="bp-mut sm">{rs.count} review{rs.count === 1 ? "" : "s"}, all from booked clients</span></div>
+        <div><div className="bp-stars" aria-hidden="true">{stars(rs.avg)}</div><span className="bp-mut sm">{sample ? `${rs.count} sample review${rs.count === 1 ? "" : "s"}` : `${rs.count} review${rs.count === 1 ? "" : "s"}, all from booked clients`}</span></div>
       </div>
-      {first.map((r) => <ReviewCard key={r.id} r={r} pro={pro} />)}
+      {sample && <p className="bp-sample">Sample reviews, written for this example page. On a real page, only clients who booked and showed up can leave a review.</p>}
+      {first.map((r) => <ReviewCard key={r.id} r={r} pro={pro} sample={sample} />)}
       {more.length > 0 && (
         <details className="bp-more">
           <summary>Show all {reviews.length} reviews</summary>
-          {more.map((r) => <ReviewCard key={r.id} r={r} pro={pro} />)}
+          {more.map((r) => <ReviewCard key={r.id} r={r} pro={pro} sample={sample} />)}
         </details>
       )}
     </>
@@ -265,7 +268,7 @@ function Signature(p: ProPageProps) {
       {x.rs.count > 0 && (
         <section className="bp-sec" id="reviews">
           <h2>Reviews</h2>
-          <Reviews reviews={x.reviews} rs={x.rs} pro={x.pro} />
+          <Reviews reviews={x.reviews} rs={x.rs} pro={x.pro} sample={p.sample} />
         </section>
       )}
       <section className="bp-sec" id="about">
@@ -393,7 +396,7 @@ function Lookbook(p: ProPageProps) {
       {x.rs.count > 0 && (
         <>
           <div className="bp-sh" id="reviews"><h2>Reviews</h2></div>
-          <div className="bp-pad"><Reviews reviews={x.reviews} rs={x.rs} pro={x.pro} /></div>
+          <div className="bp-pad"><Reviews reviews={x.reviews} rs={x.rs} pro={x.pro} sample={p.sample} /></div>
         </>
       )}
       <div className="bp-sh" id="policies"><h2>Before you book</h2></div>
@@ -507,7 +510,7 @@ function Website(p: ProPageProps) {
       {has("reviews") && (
         <section className="ws-sec" id="reviews">
           <h2>Reviews</h2>
-          <Reviews reviews={x.reviews} rs={x.rs} pro={x.pro} />
+          <Reviews reviews={x.reviews} rs={x.rs} pro={x.pro} sample={p.sample} />
         </section>
       )}
 
