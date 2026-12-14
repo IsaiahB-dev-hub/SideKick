@@ -11,6 +11,7 @@ import { photoUrl } from "@/lib/photos";
 import { initials } from "@/lib/text";
 import { showSetupOffer } from "@/lib/setup-orders";
 import { depositSummary, hoursSummary, servicesSummary } from "@/lib/setup-summary";
+import { currentPreset, pageChecklist, pageStyle } from "@/lib/page-style";
 
 export const metadata: Metadata = { title: "Setup" };
 
@@ -48,12 +49,21 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       console.error("stripe status refresh failed", e);
     }
   }
-  const [{ services, hours }, team, { count: photoCount }, setupOffer] = await Promise.all([
+  const head = { count: "exact" as const, head: true };
+  const [{ services, hours }, team, { count: photoCount }, setupOffer, { count: addonCount }, { count: productCount }, { count: reviewCount }] = await Promise.all([
     loadServicesAndHours(supabase, me.id),
     isOwner ? loadTeam(supabase, b.id) : Promise.resolve([]),
-    supabase.from("photos").select("id", { count: "exact", head: true }).eq("staff_id", me.id),
+    supabase.from("photos").select("id", head).eq("staff_id", me.id),
     showSetupOffer(b, isOwner),
+    supabase.from("addons").select("id", head).eq("staff_id", me.id),
+    supabase.from("products").select("id", head).eq("staff_id", me.id),
+    supabase.from("reviews").select("id", head).eq("staff_id", me.id).is("hidden_at", null),
   ]);
+  const st = pageStyle(me);
+  const todo = pageChecklist(st, photoCount ?? 0, services);
+  const done = todo.filter((t) => t.done).length;
+  const style = currentPreset(st);
+  const n = (c: number | null, one: string, none: string) => (c ? `${c} ${one}${c === 1 ? "" : "s"}` : none);
   const link = `${siteUrl()}${myLinkPath(b, me)}`;
   const avatar = me.avatar_path ?? (isOwner ? b.avatar_path : null);
   const photos = photoCount ?? 0;
@@ -112,12 +122,21 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <div className="menu">
         <Row href="/app/setup/services" title="Services" sub={servicesSummary(services)} />
         <Row href="/app/setup/hours" title="Hours" sub={`${hoursSummary(hours)}${b.buffer_minutes ? ` · ${b.buffer_minutes} min between clients` : ""}`} />
-        <Row href="/app/setup/look" title="Booking page look" sub="Layout, colors, cover photo, bio and links" />
-        <Row href="/app/setup/addons" title="Add-ons" sub="Extras clients can add when they book" />
-        <Row href="/app/setup/products" title="Products" sub="Show what you sell on your page" />
-        <Row href="/app/reviews" title="Reviews" sub="Reviews from clients who came in, and your replies" />
-        <Row href="/app/photos" title="Photos" sub={`${avatar ? "Profile photo" : "No profile photo"} and ${photos} picture${photos === 1 ? "" : "s"} of your work`} />
         {isOwner && <Row href="/app/team" title="Team" sub={team.length > 1 ? `${team.length} people` : "Just you. Tap to invite your team."} />}
+      </div>
+
+      <h3 className="grp">Your booking page</h3>
+      <div className="menu">
+        <Row
+          href="/app/setup/look"
+          title="Look and about you"
+          sub={`${style ? `${style.label} style` : "Custom style"} · ${done === todo.length ? "All set" : `${done} of ${todo.length} done`}`}
+          pill={done < todo.length ? <span className="pill d">Finish</span> : undefined}
+        />
+        <Row href="/app/photos" title="Photos" sub={`${avatar ? "Profile photo" : "No profile photo"} and ${photos} picture${photos === 1 ? "" : "s"} of your work`} />
+        <Row href="/app/setup/addons" title="Add-ons" sub={n(addonCount, "add-on", "Extras clients can tick when they book")} />
+        <Row href="/app/setup/products" title="Products" sub={n(productCount, "product", "Show what you sell")} />
+        <Row href="/app/reviews" title="Reviews" sub={n(reviewCount, "review", "From clients who came in")} />
       </div>
       {setupOffer && (
         <p className="sm mut setup-nudge">

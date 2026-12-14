@@ -176,3 +176,44 @@ export function hoursRows(hours: HoursMap) {
     return { weekday: d, day: DAY_SHORT[d], text: h ? `${fmtShortTime(h.open)} – ${fmtShortTime(h.close)}` : "Closed" };
   });
 }
+
+/** One-tap looks for the booking page: a layout, colors and (for Website) lettering and buttons. */
+export type StylePreset = {
+  key: string;
+  label: string;
+  sub: string;
+  layout: PageLayout;
+  theme: PageTheme;
+  accent: string;
+  font: SiteFont;
+  button: SiteButton;
+};
+export const STYLE_PRESETS: StylePreset[] = [
+  { key: "clean", label: "Clean", sub: "Menu first, follows the client's phone", layout: "signature", theme: "auto", accent: "brand", font: "thin", button: "outline" },
+  { key: "gallery", label: "Gallery", sub: "Photos up top, light", layout: "lookbook", theme: "light", accent: "gold", font: "thin", button: "outline" },
+  { key: "midnight", label: "Midnight", sub: "Photos up top, dark", layout: "lookbook", theme: "dark", accent: "ink", font: "thin", button: "outline" },
+  { key: "studio", label: "Studio", sub: "Website, thin capitals", layout: "website", theme: "light", accent: "ink", font: "thin", button: "outline" },
+  { key: "bold", label: "Bold", sub: "Website, dark and loud", layout: "website", theme: "dark", accent: "brand", font: "bold", button: "solid" },
+  { key: "classic", label: "Classic", sub: "Website, serif and rounded", layout: "website", theme: "light", accent: "sage", font: "serif", button: "pill" },
+];
+
+/** The preset that matches a pro's current look, if any. */
+export function currentPreset(st: Pick<PageStyle, "layout" | "theme" | "accent" | "site">): StylePreset | null {
+  return STYLE_PRESETS.find((p) =>
+    p.layout === st.layout && p.theme === st.theme && p.accent === st.accent.key &&
+    (p.layout !== "website" || (p.font === st.site.font && p.button === st.site.button)),
+  ) ?? null;
+}
+
+/** What's left to make a booking page look finished. Each item links to where it's fixed. */
+export function pageChecklist(st: Pick<PageStyle, "coverPath" | "tagline" | "bio" | "instagram" | "tiktok" | "facebook" | "website">, photos: number, services: Pick<Service, "description">[]) {
+  const described = services.filter((s) => (s.description ?? "").trim()).length;
+  return [
+    { key: "cover", label: "Cover photo", done: !!st.coverPath, href: "#cover" },
+    { key: "tagline", label: "One line about what you do", done: !!st.tagline.trim(), href: "#about" },
+    { key: "bio", label: "A short bio", done: !!st.bio.trim(), href: "#about" },
+    { key: "photos", label: "3 or more work photos", done: photos >= 3, href: "/app/photos" },
+    { key: "links", label: "Instagram or another link", done: !!(st.instagram || st.tiktok || st.facebook || st.website), href: "#links" },
+    { key: "menu", label: "Descriptions on your services", done: services.length > 0 && described * 2 >= services.length, href: "#menu" },
+  ];
+}

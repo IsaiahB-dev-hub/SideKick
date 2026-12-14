@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/BackLink";
 import { PhotoUpload } from "@/components/PhotoUpload";
+import { QuickAdd } from "@/components/QuickAdd";
+import { proCraft, suggestProducts } from "@/lib/suggest";
 import { SubmitButton } from "@/components/SubmitButton";
 import { myLinkPath, requireBusiness } from "@/lib/data";
 import { deleteProductAction, moveExtraAction, saveProductAction } from "@/lib/actions/extras";
@@ -33,8 +35,12 @@ function Fields({ p }: { p?: Product }) {
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { supabase, business: b, me } = await requireBusiness();
   const { saved, added, err } = await searchParams;
-  const { data, error } = await supabase.from("products").select("*").eq("staff_id", me.id).order("sort").order("created_at");
+  const [{ data, error }, { data: svc }] = await Promise.all([
+    supabase.from("products").select("*").eq("staff_id", me.id).order("sort").order("created_at"),
+    supabase.from("services").select("name").eq("staff_id", me.id).eq("active", true),
+  ]);
   const products = (data ?? []) as Product[];
+  const ideas = products.length < MAX_PRODUCTS ? suggestProducts(proCraft(me.tagline ?? "", (svc ?? []).map((s) => String(s.name))), products.map((p) => p.name)) : [];
 
   return (
     <div className="pad">
@@ -73,7 +79,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
       {products.length < MAX_PRODUCTS && !error && (
         <>
-          <h3 className="grp">New product</h3>
+          <QuickAdd items={ideas} action={saveProductAction} kind="product" />
+          <h3 className="grp">{ideas.length ? "Or add your own" : "New product"}</h3>
           <form action={saveProductAction} className="card">
             <Fields />
             <SubmitButton pending="Adding…" className="btn block mt16">Add it</SubmitButton>
