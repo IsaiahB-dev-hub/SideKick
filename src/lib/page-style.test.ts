@@ -75,3 +75,21 @@ describe("hoursRows", () => {
     expect(rows[6]).toMatchObject({ day: "Sun", text: "Closed" });
   });
 });
+
+describe("website layout settings", () => {
+  it("reads the layout and site settings with safe defaults", async () => {
+    const { pageStyle } = await import("./page-style");
+    const st = pageStyle({ page_layout: "website", site_font: "serif", site_button: "pill", site_hidden: ["shop", "nope"], site_name: "Dre Cuts" });
+    expect(st.layout).toBe("website");
+    expect(st.site).toEqual({ name: "Dre Cuts", sub: "", font: "serif", button: "pill", hidden: ["shop"] });
+    expect(pageStyle({}).site).toEqual({ name: "", sub: "", font: "thin", button: "outline", hidden: [] });
+    expect(pageStyle({ page_layout: "weird" as never }).layout).toBe("signature");
+  });
+  it("cleans Facebook links", async () => {
+    const { cleanFacebook } = await import("./page-style");
+    expect(cleanFacebook("https://www.facebook.com/dre.cuts/?ref=x")).toBe("dre.cuts");
+    expect(cleanFacebook("@dre-cuts")).toBe("dre-cuts");
+    expect(cleanFacebook("https://facebook.com/profile.php?id=1")).toBe("");
+    expect(cleanFacebook("javascript:alert(1)")).toBe("");
+  });
+});

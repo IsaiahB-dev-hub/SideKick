@@ -861,7 +861,7 @@ input,select,textarea{border-radius:12px}
 @media (prefers-reduced-motion:no-preference){html:has(.bp){scroll-behavior:smooth}}
 /* booking page look settings */
 .lk-cover{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px}
-.lk-lay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lk-lay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .lk-opt{display:grid;gap:4px;background:var(--s1);border:1.5px solid var(--line);border-radius:16px;padding:12px;cursor:pointer}
 .lk-opt:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 3px var(--acc2)}
 .lk-opt input,.lk-pill input,.lk-sw input{position:absolute;opacity:0;pointer-events:none}
@@ -1127,3 +1127,79 @@ details.setup-more .feat{margin:4px 0 0}
 .rv-row5 label{font-size:40px;line-height:1;color:var(--s3);cursor:pointer;padding:2px;min-width:44px;text-align:center}
 .rv-row5 input:checked~label,.rv-row5 label:hover,.rv-row5 label:hover~label{color:var(--acc)}
 .rv-row5 input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+/* ===== booking page: Website layout (.ws) — full-screen home photo, menu, stacked sections ===== */
+.ws{--wsf:var(--ws-thin),"Jost",sans-serif;--wsw:300;--wss:.22em;--wst:uppercase;--wsr:0;background:var(--bg);color:var(--ink);max-width:720px;margin:0 auto;position:relative}
+.ws-f-serif{--wsf:var(--ws-serif),Georgia,serif;--wsw:600;--wss:.03em;--wst:none}
+.ws-f-bold{--wsf:var(--ws-bold),Impact,sans-serif;--wsw:400;--wss:.06em;--wst:uppercase}
+.ws-b-pill{--wsr:999px}
+.ws a{color:inherit}
+.ws-bar{position:fixed;top:0;left:0;right:0;max-width:720px;margin:0 auto;z-index:30;display:flex;align-items:center;justify-content:center;min-height:64px;padding:calc(8px + env(safe-area-inset-top)) 64px 8px;color:#fff;transition:background .25s,color .25s}
+.ws-bar.solid{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
+.ws-burger{position:absolute;left:10px;top:calc(8px + env(safe-area-inset-top));width:48px;height:48px;border:0;background:none;display:grid;place-content:center;gap:6px;color:inherit}
+.ws-burger i{display:block;width:24px;height:1.5px;background:currentColor}
+.ws-name{font:var(--wsw) 19px/1.1 var(--wsf);letter-spacing:var(--wss);text-transform:var(--wst);text-decoration:none;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-f-serif .ws-name{font-size:24px}
+.ws-shade{position:fixed;inset:0;background:#0008;z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+.ws-shade.on{opacity:1;pointer-events:auto}
+.ws-drawer{position:fixed;top:0;bottom:0;left:0;width:min(78vw,340px);z-index:41;background:#17181b;color:#f2ede6;padding:calc(26px + env(safe-area-inset-top)) 28px 28px;display:flex;flex-direction:column;overflow-y:auto;transform:translateX(-102%);transition:transform .3s ease;visibility:hidden}
+.ws-drawer.on{transform:none;visibility:visible}
+.pt-light .ws-drawer{background:#f6f2ec;color:#1b1816}
+@media (prefers-color-scheme:light){.pt-auto .ws-drawer{background:#f6f2ec;color:#1b1816}}
+.ws-x{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;border:0;background:none;color:inherit;font-size:28px;line-height:1}
+.ws-dname{font:var(--wsw) 18px/1.2 var(--wsf);letter-spacing:var(--wss);text-transform:var(--wst);text-align:center;margin:4px 30px 26px}
+.ws-link{display:block;padding:12px 0;font:400 14px var(--ws-thin),"Jost",sans-serif;letter-spacing:.24em;text-transform:uppercase;text-decoration:none;min-height:44px}
+.ws-link.sm{font-size:12px;opacity:.7}
+.ws-soc{display:flex;gap:14px;margin:18px 0 6px;flex-wrap:wrap}
+.ws-soc a{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.ws-soc svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ws-legal{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);margin-top:16px;padding-top:16px;display:grid;gap:4px;font-size:14px}
+.ws-legal a{opacity:.65;text-decoration:none;padding:6px 0}
+.ws-pow{margin-top:auto;padding-top:28px;display:grid;gap:6px;text-decoration:none;opacity:.75;font-size:12px}
+.ws-pow b{display:flex;align-items:center;gap:8px;font:400 14px var(--ws-thin),"Jost",sans-serif;letter-spacing:.22em;text-transform:uppercase}
+.ws-pow img{border-radius:5px}
+.ws-home{position:relative;height:100vh;height:100svh;min-height:480px;overflow:hidden;background:#111;color:#fff}
+.ws-home>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ws-home::after{content:"";position:absolute;inset:0;background:linear-gradient(#0009,#0000 26%,#0000 58%,#000a)}
+.ws-mid{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px}
+.ws-book{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 42px;border:1px solid #fff;color:#fff!important;background:#0000;border-radius:var(--wsr);font:400 13px var(--ws-thin),"Jost",sans-serif;letter-spacing:.32em;text-transform:uppercase;text-decoration:none;transition:background .2s,color .2s}
+.ws-book:hover{background:#fff;color:#111!important}
+.ws-b-solid .ws-book{background:var(--acc);border-color:var(--acc);color:var(--accInk)!important}
+.ws-book.dark{border-color:var(--ink);color:var(--ink)!important}
+.ws-b-solid .ws-book.dark{color:var(--accInk)!important}
+.ws-next{font-size:12.5px;letter-spacing:.08em;opacity:.85;text-shadow:0 1px 8px #0008}
+.ws-sub{position:absolute;left:20px;right:20px;bottom:calc(26px + env(safe-area-inset-bottom));z-index:2;margin:0;text-align:center;font:400 12px var(--ws-thin),"Jost",sans-serif;letter-spacing:.24em;text-transform:uppercase;opacity:.9}
+.ws-sec{padding:72px 22px 20px;scroll-margin-top:52px;border-top:1px solid var(--line)}
+.ws-sec h2{font:var(--wsw) 22px/1.1 var(--wsf)!important;letter-spacing:var(--wss);text-transform:var(--wst);text-align:center;margin:0 0 26px!important}
+.ws-f-serif .ws-sec h2{font-size:32px!important}
+.ws-p{font:300 16px/1.7 var(--ws-thin),"Jost",sans-serif;margin:0 0 12px;white-space:pre-line}
+.ws-f-serif .ws-p{font-family:var(--ws-serif),Georgia,serif;font-size:18px;font-weight:500}
+.ws-mut{color:var(--mut);font-size:14px}
+.ws-c{text-align:center}
+.ws-av{display:block;width:100%;max-height:420px;object-fit:cover;margin:0 0 20px;}
+.ws-cat{font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--mut);margin:22px 0 0}
+.ws-svc{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.ws-svc>span{display:grid;gap:2px}
+.ws-svc b{font:400 17px var(--ws-thin),"Jost",sans-serif;letter-spacing:.03em}
+.ws-svc small{color:var(--mut);font-size:13px}
+.ws-svc i{font-style:normal;flex:none;border:1px solid var(--ink);border-radius:var(--wsr);padding:8px 14px;font:400 11px var(--ws-thin),"Jost",sans-serif;letter-spacing:.22em;text-transform:uppercase}
+.ws-b-solid .ws-svc i{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.ws-svc.picked i{background:var(--ink);color:var(--bg)}
+.ws-pol{margin-top:22px}
+.ws-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0 -22px}
+@media(min-width:560px){.ws-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ws-grid .bp-ph{aspect-ratio:1}
+.ws-hrs{max-width:360px;margin:0 auto 18px}
+.ws-hrs p{display:flex;justify-content:space-between;margin:0;padding:7px 0;font-size:14.5px;border-bottom:1px solid var(--line)}
+.ws .bp-foot{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){.ws-drawer,.ws-shade,.ws-bar{transition:none}}
+.lk-mini.website{position:relative;padding:0;background:linear-gradient(160deg,#3a2d26,#111);display:block}
+.lk-mini.website i{position:absolute;margin:0;background:none}
+.lk-mini.website i:nth-child(1){left:8px;top:9px;width:12px;height:8px;border-block:1.5px solid #fff;border-radius:0}
+.lk-mini.website i:nth-child(2){left:30%;right:30%;top:10px;height:5px;background:#fff9}
+.lk-mini.website i:nth-child(3){left:24%;right:24%;top:42px;height:14px;border:1px solid #fff;border-radius:0}
+.lk-mini.website i:nth-child(4){left:34%;right:34%;bottom:8px;height:3px;background:#fff6}
+.lk-font.thin{font-family:var(--ws-thin),"Jost",sans-serif;letter-spacing:.14em;text-transform:uppercase;font-weight:400}
+.lk-font.serif{font-family:var(--ws-serif),Georgia,serif;font-weight:600;font-size:16px}
+.lk-font.bold{font-family:var(--ws-bold),Impact,sans-serif;text-transform:uppercase}
+.lk-secs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.lk-secs .chk{padding:6px 0}

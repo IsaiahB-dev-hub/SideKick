@@ -7,6 +7,7 @@
 -- Reviews: only a client whose visit was marked done can leave one, once per visit. Pros can
 -- reply, and can hide a review only for a listed reason (spam, abuse, off-topic, private info),
 -- never just because it's negative.
+-- Website layout: see the staff columns below.
 
 create table if not exists public.addons (
   id uuid primary key default gen_random_uuid(),
@@ -58,6 +59,20 @@ create table if not exists public.reviews (
   hidden_at timestamptz
 );
 create index if not exists reviews_staff_idx on public.reviews (staff_id, created_at desc);
+
+-- Website layout: a third page layout that works like a small website (full-screen home photo,
+-- a menu, and About / Services / Portfolio / Shop / Reviews / Contact sections). Pros personalize
+-- the name shown, the line under the Book button, the lettering, the button style and which
+-- sections show. Plus a Facebook link.
+alter table public.staff drop constraint if exists staff_page_layout_check;
+alter table public.staff add constraint staff_page_layout_check check (page_layout in ('signature', 'lookbook', 'website'));
+alter table public.staff
+  add column if not exists site_name text not null default '' check (length(site_name) <= 30),
+  add column if not exists site_sub text not null default '' check (length(site_sub) <= 40),
+  add column if not exists site_font text not null default 'thin' check (site_font in ('thin', 'serif', 'bold')),
+  add column if not exists site_button text not null default 'outline' check (site_button in ('outline', 'solid', 'pill')),
+  add column if not exists site_hidden text[] not null default '{}',
+  add column if not exists facebook text not null default '' check (length(facebook) <= 60);
 
 -- Each pro can turn the reviews section on their page off (all or nothing: no picking and choosing).
 alter table public.staff add column if not exists show_reviews boolean not null default true;
