@@ -8,6 +8,7 @@ import { money } from "@/lib/money";
 import { firstName, initials } from "@/lib/text";
 import { addDays, fmtDay, fmtDuration, fmtTime } from "@/lib/time";
 import { groupServices, hoursRows, policyItems, websiteLabel, type PageStyle } from "@/lib/page-style";
+import { REVIEWS_SHOWN, reviewStats, stars, type Product, type Review } from "@/lib/extras";
 
 /** What the page needs beyond the booking data: the look, links, and real next openings. */
 export type ProPageProps = {
@@ -72,7 +73,10 @@ function parts(p: ProPageProps) {
   const isPicked = (s: Service) => p.picked?.service === s.id;
   const backHref = `/${b.handle}${p.trail.replace(/^&/, "?")}`;
   const src = p.photoSrc ?? photoUrl;
-  return { src, b, staff, services, photos, solo, title, sub, pro, avatar, cover, thumb, first, slots, nextText, bookingSoon, where, policies, socials, svcHref, isPicked, backHref };
+  const products = pb.products ?? [];
+  const reviews = pb.reviews ?? [];
+  const rs = reviewStats(reviews);
+  return { src, b, staff, services, photos, solo, title, sub, pro, avatar, cover, thumb, first, slots, nextText, bookingSoon, where, policies, socials, svcHref, isPicked, backHref, products, reviews, rs };
 }
 
 function Avatar({ path, name, className, src = photoUrl }: { path: string | null | undefined; name: string; className: string; src?: (p: string) => string }) {
@@ -112,6 +116,59 @@ function WorkTile({ ph, href, name, src = photoUrl }: { ph: Photo; href: string 
   );
 }
 
+/** Things the pro sells. Clients add them when they book and pay at the visit. */
+function Shelf({ products, pro, src }: { products: Product[]; pro: string; src: (p: string) => string }) {
+  return (
+    <>
+      <div className="bp-shelf">
+        {products.map((pr) => (
+          <div key={pr.id} className="bp-prod">
+            {pr.photo_path ? <img src={src(pr.photo_path)} alt={pr.name} loading="lazy" /> : <div className="bp-prod-blank" aria-hidden="true">{initials(pr.name)}</div>}
+            <b>{pr.name}</b>
+            {pr.description && <span className="bp-d">{pr.description}</span>}
+            <em>{money(pr.price_cents)}</em>
+          </div>
+        ))}
+      </div>
+      <p className="bp-mut sm" style={{ margin: "8px 0 0" }}>Add any of these when you book and {pro} will have it ready. You pay at your visit.</p>
+    </>
+  );
+}
+
+const monthYear = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+
+function ReviewCard({ r, pro }: { r: Review; pro: string }) {
+  return (
+    <div className="bp-rev">
+      <div className="bp-stars" aria-label={`${r.rating} out of 5 stars`}>{stars(r.rating)}</div>
+      {r.body && <p>{r.body}</p>}
+      <span className="bp-mut sm">{r.author || "Client"} · Verified visit{r.service_name ? ` · ${r.service_name}` : ""} · {monthYear(r.visited_at ?? r.created_at)}</span>
+      {r.reply && <div className="bp-reply"><b>{pro} replied</b>{r.reply}</div>}
+    </div>
+  );
+}
+
+/** Reviews from clients who booked and showed up. All of them, newest first (none are picked or hidden for being negative). */
+function Reviews({ reviews, rs, pro }: { reviews: Review[]; rs: { count: number; avg: number }; pro: string }) {
+  const first = reviews.slice(0, REVIEWS_SHOWN);
+  const more = reviews.slice(REVIEWS_SHOWN);
+  return (
+    <>
+      <div className="bp-score">
+        <strong>{rs.avg.toFixed(1)}</strong>
+        <div><div className="bp-stars" aria-hidden="true">{stars(rs.avg)}</div><span className="bp-mut sm">{rs.count} review{rs.count === 1 ? "" : "s"}, all from booked clients</span></div>
+      </div>
+      {first.map((r) => <ReviewCard key={r.id} r={r} pro={pro} />)}
+      {more.length > 0 && (
+        <details className="bp-more">
+          <summary>Show all {reviews.length} reviews</summary>
+          {more.map((r) => <ReviewCard key={r.id} r={r} pro={pro} />)}
+        </details>
+      )}
+    </>
+  );
+}
+
 export function ProPage(p: ProPageProps) {
   return p.st.layout === "lookbook" ? <Lookbook {...p} /> : <Signature {...p} />;
 }
@@ -138,6 +195,7 @@ function Signature(p: ProPageProps) {
         <div className="bp-meta">
           {x.where && <span>{Ico.pin}{x.where}</span>}
           {x.bookingSoon && <span className="bp-open"><i />Booking this week</span>}
+          {x.rs.count > 0 && <a className="bp-rate" href="#reviews">★ {x.rs.avg.toFixed(1)} ({x.rs.count})</a>}
         </div>
         <div className="bp-acts">
           <a className="bp-btn" href="#services">Book now</a>
@@ -158,6 +216,8 @@ function Signature(p: ProPageProps) {
       <nav className="bp-tabs" aria-label="Sections">
         <a href="#services">Services</a>
         {x.photos.length > 0 && <a href="#work">Work</a>}
+        {x.products.length > 0 && <a href="#shop">Shop</a>}
+        {x.rs.count > 0 && <a href="#reviews">Reviews</a>}
         <a href="#about">About</a>
         <a href="#policies">Policies</a>
       </nav>
@@ -191,6 +251,18 @@ function Signature(p: ProPageProps) {
           <div className="bp-grid">
             {x.photos.map((ph) => <WorkTile key={ph.id} ph={ph} href={look(ph)} name={x.staff.name} src={x.src} />)}
           </div>
+        </section>
+      )}
+      {x.products.length > 0 && (
+        <section className="bp-sec" id="shop">
+          <h2>Shop</h2>
+          <Shelf products={x.products} pro={x.pro} src={x.src} />
+        </section>
+      )}
+      {x.rs.count > 0 && (
+        <section className="bp-sec" id="reviews">
+          <h2>Reviews</h2>
+          <Reviews reviews={x.reviews} rs={x.rs} pro={x.pro} />
         </section>
       )}
       <section className="bp-sec" id="about">
@@ -259,6 +331,7 @@ function Lookbook(p: ProPageProps) {
           <div className="bp-hline">
             {x.sub && <span>{x.sub}</span>}
             {x.nextText && <span>Next: {x.nextText}</span>}
+            {x.rs.count > 0 && <a href="#reviews">★ {x.rs.avg.toFixed(1)} ({x.rs.count})</a>}
           </div>
           {slides.length > 1 && <div className="bp-dots" aria-hidden="true">{slides.map((s, i) => <i key={s} className={i ? "" : "on"} />)}</div>}
         </div>
@@ -298,6 +371,12 @@ function Lookbook(p: ProPageProps) {
           <div className="bp-mas">{x.photos.map((ph) => <WorkTile key={ph.id} ph={ph} href={look(ph)} name={x.staff.name} src={x.src} />)}</div>
         </>
       )}
+      {x.products.length > 0 && (
+        <>
+          <div className="bp-sh" id="shop"><h2>Shop</h2><span>{x.products.length} item{x.products.length === 1 ? "" : "s"}</span></div>
+          <div className="bp-pad"><Shelf products={x.products} pro={x.pro} src={x.src} /></div>
+        </>
+      )}
       <div className="bp-meet" id="about">
         <div className="bp-row">
           <Avatar path={x.avatar} name={x.staff.name} className="bp-av sm" src={x.src} />
@@ -308,6 +387,12 @@ function Lookbook(p: ProPageProps) {
           <div className="bp-soc">{x.socials.map((s) => <a key={s.k} href={s.href} target="_blank" rel="noreferrer">{Ico[s.k]}{s.label}</a>)}</div>
         )}
       </div>
+      {x.rs.count > 0 && (
+        <>
+          <div className="bp-sh" id="reviews"><h2>Reviews</h2></div>
+          <div className="bp-pad"><Reviews reviews={x.reviews} rs={x.rs} pro={x.pro} /></div>
+        </>
+      )}
       <div className="bp-sh" id="policies"><h2>Before you book</h2></div>
       <div className="bp-pad"><Policies items={x.policies} notes={st.goodToKnow} /></div>
       <div className="bp-sh"><h2>Find {x.pro}</h2></div>

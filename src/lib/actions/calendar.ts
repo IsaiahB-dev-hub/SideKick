@@ -1,6 +1,7 @@
 "use server";
 
-import { notifyBooking } from "@/lib/notify";
+import { askForReview, notifyBooking } from "@/lib/notify";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { loadTeam, requireBusiness } from "@/lib/data";
@@ -65,6 +66,8 @@ export async function setStatusAction(form: FormData) {
     }
     // Let the client know you cancelled.
     if (status === "cancelled" && a.status === "booked") await notifyBooking(a.id, "cancelled", { pro: false });
+    // Finished visit: ask the client for a review (after the page responds, so marking done stays fast).
+    if (status === "done" && a.status !== "done") after(() => askForReview(a.id));
     if (status === "no_show" && a.status !== "no_show") {
       if (business.auto_charge_no_show) msg = (await chargeNoShow(a, business)).message;
       else {

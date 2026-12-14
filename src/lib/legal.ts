@@ -13,7 +13,7 @@ export const LEGAL = {
   instagram: "sidekickbooking",
   state: "Arizona",
   county: "Maricopa County",
-  updated: "December 9, 2026",
+  updated: "December 13, 2026",
 };
 
 /** "SideKick Booking LLC, an Arizona limited liability company", or just "SideKick" if there's no legal name. */

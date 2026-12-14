@@ -121,6 +121,20 @@ export default function Terms() {
         permission from anyone shown in photos you upload.
       </p>
       <p>
+        <b>Products and add-ons.</b> When a Pro lists products or add-ons on their booking page, the Pro is the seller. The Pro
+        sets prices, collects payment for products at the visit, and is responsible for any sales tax, product claims and
+        returns. SideKick doesn&rsquo;t sell, ship or take payment for products and takes no cut.
+      </p>
+      <p id="reviews">
+        <b>Reviews.</b> Only a Client whose appointment the Pro marked as done can review it, once per visit. A review must be your
+        own honest experience. Don&rsquo;t post fake, paid-for or misleading reviews, private information about anyone, or
+        hateful, harassing or explicit content. Reviews show with your first name and last initial, the service and the
+        month. Pros may not offer anything in exchange for reviews, and may hide a review only for the reasons listed in the app
+        (spam or fake, hateful or explicit, not about the service, or private info), not because it&rsquo;s negative. We may
+        remove reviews that break these terms or the law. By posting, you let the Pro and SideKick show your review on the
+        Pro&rsquo;s booking page.
+      </p>
+      <p>
         If you send us feedback or ideas, we may use them to improve SideKick without owing you anything for them.
       </p>
 

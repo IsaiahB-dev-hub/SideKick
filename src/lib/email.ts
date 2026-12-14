@@ -20,6 +20,8 @@ export type BookingFacts = {
   calendarUrl: string;
   appUrl: string;
   note?: string;
+  /** Products to have ready at the visit, e.g. "Pomade ($22), Comb ($8)". Paid in person. */
+  products?: string;
 };
 
 export type Email = { to: string; subject: string; text: string; html: string };
@@ -48,6 +50,7 @@ export function clientEmail(kind: EmailKind, to: string, f: BookingFacts): Email
           `${f.service} with ${f.pro} at ${f.shop}`,
           `${f.when}${f.city ? ` · ${f.city}` : ""}`,
           `${f.price}${f.deposit ? ` · ${f.deposit} deposit paid` : f.payAtShop ? " · pay at the shop" : ""}`,
+          ...(f.products ? [`Picking up at your visit: ${f.products} (pay in person)`] : []),
           "Need to change it? Use the link below to reschedule or cancel.",
         ];
   if (f.shopPhone) lines.push(`Questions? Call or text ${f.shopPhone}.`);
@@ -66,8 +69,28 @@ export function proEmail(kind: EmailKind, to: string, f: BookingFacts): Email {
     `${f.price}${f.deposit ? ` · ${f.deposit} deposit paid` : f.payAtShop ? " · client pays at the shop" : ""}`,
     `Client phone: ${f.clientPhone}`,
   ];
+  if (f.products) lines.push(`Have ready: ${f.products} (client pays at the visit)`);
   if (f.note) lines.push(`Note: ${f.note}`);
   return { to, subject: `${verb}: ${f.client}, ${f.when}`, text: text(lines, [`Open your calendar: ${f.appUrl}`]), html: wrap(lines, { href: f.appUrl, label: "Open calendar" }) };
+}
+
+/**
+ * After a visit is marked done: asks the client how it went. Sent for every finished visit, good
+ * or bad, with no reward offered, so reviews stay honest (FTC rules on consumer reviews).
+ */
+export function reviewRequestEmail(to: string, f: { client: string; pro: string; shop: string; service: string; reviewUrl: string }): Email {
+  const first = f.client.split(" ")[0];
+  const lines = [
+    `Thanks for coming in, ${first}.`,
+    `How was your ${f.service} with ${f.pro}? Your honest review helps other clients find ${f.shop}, and it only takes a minute.`,
+    "Your first name and last initial show with your review.",
+  ];
+  return {
+    to,
+    subject: `How was your visit with ${f.pro}?`,
+    text: text(lines, [`Leave a review: ${f.reviewUrl}`]),
+    html: wrap(lines, { href: f.reviewUrl, label: "Leave a review" }),
+  };
 }
 
 export const isEmailConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);

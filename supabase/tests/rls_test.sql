@@ -88,6 +88,46 @@ do $$ begin
 end $$;
 reset role;
 
+-- Page extras: a barber manages only their own add-ons and products, and can read but never
+-- write reviews (replies and hiding go through the server).
+set role service_role;
+insert into reviews (business_id, staff_id, appointment_id, rating, body, author)
+  select a.business_id, a.staff_id, a.id, 2, 'Late start', 'Joe' from appointments a join staff s on s.id = a.staff_id where s.slug = 'ben' limit 1;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+insert into addons (business_id, staff_id, name, price_cents, extra_min) select business_id, id, 'Beard lineup', 1000, 10 from staff where slug = 'ben';
+insert into products (business_id, staff_id, name, price_cents) select business_id, id, 'Pomade', 2200 from staff where slug = 'ben';
+do $$ begin
+  if (select count(*) from reviews) <> 1 then raise exception 'barber should read their reviews'; end if;
+  begin
+    insert into addons (business_id, staff_id, name) select business_id, id, 'Hack' from staff where role = 'owner';
+    raise exception 'barber added an add-on for someone else';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update reviews set rating = 5;
+    raise exception 'browser was allowed to change a review';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from reviews;
+    raise exception 'browser was allowed to delete a review';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into reviews (business_id, staff_id, appointment_id, rating) select business_id, staff_id, id, 5 from appointments limit 1;
+    raise exception 'browser was allowed to write a review';
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'ok: add-ons, products and reviews are guarded';
+end $$;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  if (select count(*) from reviews) + (select count(*) from addons) + (select count(*) from products) <> 0 then raise exception 'page extras leak'; end if;
+end $$;
+reset role;
+
 -- Billing (service role) can change the plan.
 set role service_role;
 update businesses set plan = 'pro';
