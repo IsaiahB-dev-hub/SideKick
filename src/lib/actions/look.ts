@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { myLinkPath, requireBusiness } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ACCENTS, SITE_SECTIONS, cleanFacebook, cleanSocial, cleanWebsite } from "@/lib/page-style";
+import { ACCENTS, SITE_SECTIONS, STYLE_PRESETS, cleanFacebook, cleanSocial, cleanWebsite } from "@/lib/page-style";
 
 const text = (form: FormData, key: string, max: number) => String(form.get(key) ?? "").replace(/\r/g, "").trim().slice(0, max);
 const line = (form: FormData, key: string, max: number) => text(form, key, max).replace(/\s+/g, " ");
@@ -79,4 +79,26 @@ export async function saveLookAction(form: FormData) {
     ? `&err=${encodeURIComponent(siteNote)}`
     : bad.length ? `&err=${encodeURIComponent(`Saved, but that ${bad.join(" and ")} link didn't look right, so it was left off.`)}` : "";
   redirect(`/app/setup/look?saved=1${note}`);
+}
+
+/** One tap: applies a style preset (layout, colors, and the Website lettering and buttons) and saves it. */
+export async function savePresetAction(form: FormData) {
+  const { business: b, me } = await requireBusiness();
+  const p = STYLE_PRESETS.find((x) => x.key === String(form.get("preset") ?? ""));
+  if (!p) redirect("/app/setup/look");
+  const db = createAdminClient();
+  const { error } = await db.from("staff").update({ page_layout: p.layout, page_theme: p.theme, page_accent: p.accent }).eq("id", me.id);
+  if (error) {
+    const msg = p.layout === "website" && /check constraint|page_layout_check/i.test(error.message)
+      ? "The Website styles need a database update. Run the page extras SQL update in Supabase first (supabase-update-18-page-extras.sql)."
+      : `Couldn't save (${error.message.slice(0, 160)}).`;
+    redirect(`/app/setup/look?err=${encodeURIComponent(msg)}`);
+  }
+  // Lettering and buttons only exist after update 18; the style above still applies without them.
+  if (p.layout === "website") await db.from("staff").update({ site_font: p.font, site_button: p.button }).eq("id", me.id);
+  revalidatePath("/app/setup/look");
+  revalidatePath(`/${b.handle}`);
+  revalidatePath(myLinkPath(b, me));
+  revalidatePath(`/${b.handle}/${me.slug}`);
+  redirect(`/app/setup/look?style=${p.key}`);
 }

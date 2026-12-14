@@ -7,6 +7,8 @@ import { deleteAddonAction, moveExtraAction, saveAddonAction } from "@/lib/actio
 import { MAX_ADDONS, type Addon } from "@/lib/extras";
 import { money } from "@/lib/money";
 import type { Service } from "@/lib/types";
+import { QuickAdd } from "@/components/QuickAdd";
+import { proCraft, suggestAddons } from "@/lib/suggest";
 
 export const metadata: Metadata = { title: "Add-ons" };
 
@@ -56,6 +58,7 @@ export default async function AddonsPage({ searchParams }: { searchParams: Promi
   const services = (svc ?? []) as Service[];
   const addons = (rows ?? []) as Addon[];
   const name = (id: string) => services.find((s) => s.id === id)?.name;
+  const ideas = addons.length < MAX_ADDONS ? suggestAddons(proCraft(me.tagline ?? "", services.map((s) => s.name)), addons.map((a) => a.name)) : [];
 
   return (
     <div className="pad">
@@ -96,7 +99,8 @@ export default async function AddonsPage({ searchParams }: { searchParams: Promi
         <p className="mut mt16">Add a service first, then add-ons to go with it. <Link href="/app/setup/services">Services ›</Link></p>
       ) : addons.length < MAX_ADDONS && !error ? (
         <>
-          <h3 className="grp">New add-on</h3>
+          <QuickAdd items={ideas} action={saveAddonAction} kind="addon" />
+          <h3 className="grp">{ideas.length ? "Or make your own" : "New add-on"}</h3>
           <form action={saveAddonAction} className="card">
             <Fields services={services} />
             <SubmitButton pending="Adding…" className="btn block mt16">Add it</SubmitButton>
