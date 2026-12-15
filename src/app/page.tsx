@@ -8,6 +8,7 @@ import { plansOpenAt, plansOpenLabel } from "@/lib/launch";
 import { LIGHT_VIEWPORT } from "@/lib/theme";
 import { DEMO_PAGES, demoPhotoSrc } from "@/lib/demo-pages";
 import { MiniPhone, StageCards } from "@/components/HeroStage";
+import { DmPreview } from "@/components/DmPreview";
 
 export const viewport = LIGHT_VIEWPORT;
 
@@ -60,6 +61,7 @@ export default function Home() {
           <Logo />
           <nav className="lp-links" aria-label="Sections">
             <a href="#features">Features</a>
+            <a href="#dm-booking">DM booking</a>
             <a href="#pricing">Pricing</a>
           </nav>
           <span className="sp" />
@@ -118,6 +120,8 @@ export default function Home() {
           </div>
           <p className="lp-try-fine">Sample pages use made-up businesses, example prices and stock photos.</p>
         </section>
+
+        <DmPreview />
 
         <CraftScene />
 
