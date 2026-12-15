@@ -1256,9 +1256,10 @@ details.setup-more .feat{margin:4px 0 0}
 
 /* ---- homepage: Instagram DM booking preview (DmPreview) ---- */
 .dmp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head stage" "side stage";grid-template-rows:auto 1fr;gap:0 clamp(28px,5vw,72px);align-items:start}
+.dmp{margin-top:clamp(40px,6vw,72px);padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(40px,6vw,80px);border-top:1px solid var(--line)}
 .dmp-head{grid-area:head}.dmp-side{grid-area:side}.dmp-stage{grid-area:stage;align-self:center}
 .dmp h2{font:var(--headW) clamp(36px,4.6vw,58px)/1.03 var(--head);letter-spacing:-.025em;margin:12px 0 16px}
-.dmp-lede{color:var(--mut);font-size:17px;margin:0 0 22px;max-width:520px}
+.dmp-lede{color:var(--mut);font-size:17px;margin:0 0 30px;max-width:520px}
 .dmp-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:520px}
 .dmp-steps button{position:relative;overflow:hidden;width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--ink);font:inherit;cursor:pointer;transition:border-color .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
 .dmp-steps button.on{border-color:var(--acc);box-shadow:0 14px 30px -20px var(--shadow)}
@@ -1269,7 +1270,7 @@ details.setup-more .feat{margin:4px 0 0}
 .dmp-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--acc);transform-origin:left;animation:dmpBar var(--dur) linear both}
 @keyframes dmpBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .dmp-fine{font-size:12.5px;color:var(--mut);margin:16px 0 0;max-width:520px}
-.dmp-stage{position:relative;display:grid;justify-items:center;padding:20px 0 34px}
+.dmp-stage{position:relative;display:grid;justify-items:center;padding:24px 0 40px}
 .dmp-stage::before{content:"";position:absolute;inset:0 -10%;border-radius:50%;background:radial-gradient(closest-side,var(--hero),transparent);z-index:0}
 .dmp-phone{position:relative;z-index:1;width:272px;height:560px;border-radius:44px;background:#0b0b0c;padding:9px;box-shadow:0 50px 90px -30px #2a160d99,0 0 0 1px #ffffff14}
 .dmp-scr{position:relative;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);font-size:12px;line-height:1.35;color:var(--ink)}
@@ -1346,7 +1347,8 @@ details.setup-more .feat{margin:4px 0 0}
   .dmp-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "stage" "side";grid-template-rows:auto}
   .dmp-lede{margin-bottom:0}
   .dmp-steps{gap:6px}.dmp-steps button{padding:9px 12px}.dmp-st i{display:none}
-  .dmp-stage{padding:16px 0 22px}
+  .dmp-stage{padding:40px 0 36px}
+  .dmp-samp{margin-top:20px}
 }
 @media (prefers-reduced-motion:reduce){
   .dmp *,.dmp *::before{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}
