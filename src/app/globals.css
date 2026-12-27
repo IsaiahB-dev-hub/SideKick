@@ -1375,3 +1375,7 @@ details.setup-more .feat{margin:4px 0 0}
 .chips.nudge-chips.wrap{flex-wrap:wrap}
 @media (max-width:430px){.top .logo .wordmark{font-size:21px}}
 @media (max-width:360px){.shell .top .logo .wordmark{display:none}}
+/* Keep the bottom buttons clear of the iPhone home swipe, with even space above and below the icons. */
+.shell .tabs{padding:6px 0 calc(env(safe-area-inset-bottom) + 6px)}
+.shell .sheet{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.shell main{overscroll-behavior-y:contain}
