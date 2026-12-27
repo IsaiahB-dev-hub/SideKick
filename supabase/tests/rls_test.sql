@@ -128,6 +128,28 @@ do $$ begin
 end $$;
 reset role;
 
+-- Nudges: a barber logs their own, can't log someone else's, and other shops see nothing.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+insert into client_nudges (business_id, staff_id, client_id, kind)
+  select s.business_id, s.id, c.id, 'rebook' from staff s join clients c on c.business_id = s.business_id where s.slug = 'ben' limit 1;
+update clients set no_nudges_at = now();
+do $$ begin
+  if (select count(*) from client_nudges) <> 1 then raise exception 'barber should see their nudge'; end if;
+  begin
+    insert into client_nudges (business_id, staff_id, client_id, kind)
+      select s.business_id, s.id, c.id, 'gap' from staff s join clients c on c.business_id = s.business_id where s.role = 'owner' limit 1;
+    raise exception 'barber logged a nudge for someone else';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  if (select count(*) from client_nudges) <> 0 then raise exception 'nudges leak'; end if;
+  raise notice 'ok: nudges are guarded';
+end $$;
+reset role;
+
 -- Billing (service role) can change the plan.
 set role service_role;
 update businesses set plan = 'pro';

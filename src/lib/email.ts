@@ -19,6 +19,8 @@ export type BookingFacts = {
   manageUrl: string;
   calendarUrl: string;
   appUrl: string;
+  /** Cancelled, and the time is still ahead: where the pro can offer it to other clients. */
+  fillUrl?: string;
   note?: string;
   /** Products to have ready at the visit, e.g. "Pomade ($22), Comb ($8)". Paid in person. */
   products?: string;
@@ -71,7 +73,9 @@ export function proEmail(kind: EmailKind, to: string, f: BookingFacts): Email {
   ];
   if (f.products) lines.push(`Have ready: ${f.products} (client pays at the visit)`);
   if (f.note) lines.push(`Note: ${f.note}`);
-  return { to, subject: `${verb}: ${f.client}, ${f.when}`, text: text(lines, [`Open your calendar: ${f.appUrl}`]), html: wrap(lines, { href: f.appUrl, label: "Open calendar" }) };
+  const cal = { href: f.appUrl, label: "Open calendar" };
+  const fill = kind === "cancelled" && f.fillUrl ? { href: f.fillUrl, label: "Fill this spot" } : undefined;
+  return { to, subject: `${verb}: ${f.client}, ${f.when}`, text: text(lines, [...(fill ? [`Fill this spot: ${fill.href}`] : []), `Open your calendar: ${f.appUrl}`]), html: fill ? wrap(lines, fill, cal) : wrap(lines, cal) };
 }
 
 /**

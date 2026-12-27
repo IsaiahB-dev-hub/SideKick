@@ -4,25 +4,23 @@ import { myLinkPath, requireBusiness } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { CopyButton } from "@/components/CopyButton";
 import { connectionForStaff, dmsAllowed } from "@/lib/manychat-server";
+import { dueClients } from "@/lib/nudges";
+import { loadNudgeData } from "@/lib/nudges-server";
 
 export const metadata: Metadata = { title: "Grow" };
-
-const SOON = [
-  ["Fill empty spots", "Text clients when a time opens up"],
-  ["Rebooking reminders", "Remind clients when it’s time to come back"],
-];
 
 function Chev() {
   return <span className="chev" aria-hidden="true">›</span>;
 }
 
 export default async function GrowPage() {
-  const { business: b, me } = await requireBusiness();
+  const { supabase, business: b, me } = await requireBusiness();
   const link = `${siteUrl()}${myLinkPath(b, me)}`;
 
   // DM booking status for its row: on, ready to turn on, or needs a plan.
   let dm: { sub: string; pill: React.ReactNode };
-  if (!(await dmsAllowed(b))) {
+  const allowed = await dmsAllowed(b);
+  if (!allowed) {
     dm = { sub: "Clients DM “BOOK” and get your open times. Pro plan.", pill: <span className="pill d">Pro</span> };
   } else {
     const { conn, missing } = await connectionForStaff(me.id);
@@ -30,6 +28,11 @@ export default async function GrowPage() {
     else if (conn) dm = { sub: conn.last_used_at ? "Answering your Instagram and Facebook DMs" : "Finish setup in ManyChat", pill: <span className="pill a">On</span> };
     else dm = { sub: "Clients DM “BOOK” and get your open times", pill: <span className="pill">Off</span> };
   }
+
+  // How many clients are due back, for the rebooking row.
+  const nudges = allowed ? await loadNudgeData(supabase, b, me) : null;
+  const due = nudges && !nudges.missing ? dueClients(nudges.clients, nudges.services, nudges.today).due.length : 0;
+  const proPill = <span className="pill d">Pro</span>;
 
   return (
     <div className="pad">
@@ -60,6 +63,16 @@ export default async function GrowPage() {
 
       <h3 className="grp">Get more bookings</h3>
       <div className="menu">
+        <Link href="/app/grow/rebook">
+          <span className="t"><b>Rebooking reminders</b><span>Text clients when it&rsquo;s time to come back</span></span>
+          {!allowed ? proPill : due > 0 && <span className="pill a">{due} due</span>}
+          <Chev />
+        </Link>
+        <Link href="/app/grow/gaps">
+          <span className="t"><b>Fill empty spots</b><span>Offer an open time to the clients most likely to want it</span></span>
+          {!allowed && proPill}
+          <Chev />
+        </Link>
         <Link href="/app/grow/dm">
           <span className="t"><b>Instagram DM booking</b><span>{dm.sub}</span></span>
           {dm.pill}
@@ -69,16 +82,6 @@ export default async function GrowPage() {
           <span className="t"><b>Show your work</b><span>Photos with a &ldquo;Book this look&rdquo; button</span></span>
           <Chev />
         </Link>
-      </div>
-
-      <h3 className="grp">Coming soon</h3>
-      <div className="menu soon">
-        {SOON.map(([t, d]) => (
-          <div key={t}>
-            <span className="t"><b>{t}</b><span>{d}</span></span>
-            <span className="pill soon">Soon</span>
-          </div>
-        ))}
       </div>
       <div style={{ height: 24 }} />
     </div>

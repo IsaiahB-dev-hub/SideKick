@@ -4,19 +4,21 @@ import { notFound } from "next/navigation";
 import { requireBusiness } from "@/lib/data";
 import { saveClientNotesAction } from "@/lib/actions/calendar";
 import { deleteClientAction } from "@/lib/actions/clients";
+import { setNudgesAction } from "@/lib/actions/nudges";
 import { money } from "@/lib/money";
 import { fmtDay, fmtTime, zonedParts } from "@/lib/time";
 import type { Appointment, Client } from "@/lib/types";
 
 const STATUS: Record<string, string> = { booked: "Upcoming", done: "Done", no_show: "No-show", cancelled: "Cancelled" };
 
-export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
+export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; err?: string }> }) {
   const { id } = await params;
-  const { saved } = await searchParams;
+  const { saved, err } = await searchParams;
   const { supabase, business: b } = await requireBusiness();
   const { data: c } = await supabase.from("clients").select("*").eq("id", id).eq("business_id", b.id).maybeSingle();
   if (!c) notFound();
   const client = c as Client;
+  const stopped = !!client.no_nudges_at;
   const { data } = await supabase.from("appointments").select("*").eq("client_id", id).order("starts_at", { ascending: false }).limit(100);
   const appts = (data ?? []) as Appointment[];
   const done = appts.filter((a) => a.status === "done");
@@ -43,6 +45,16 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         {saved && <p className="good">Saved.</p>}
         <button className="btn ghost block mt8">Save</button>
       </form>
+      {/* Missing until the nudges SQL update is run, so the switch stays hidden until it works. */}
+      {client.no_nudges_at !== undefined && (
+        <form action={setNudgesAction} className="card mt16 row" style={{ flexWrap: "nowrap" }}>
+          <input type="hidden" name="id" value={client.id} />
+          <input type="hidden" name="stop" value={stopped ? "0" : "1"} />
+          <span className="sp"><b>Rebooking texts</b><br /><span className="mut sm">{stopped ? "Off. They won’t show up in Rebooking or Fill empty spots." : "On. Turn off if they ask you to stop."}</span></span>
+          <button className="btn ghost sm">{stopped ? "Turn on" : "Turn off"}</button>
+        </form>
+      )}
+      {err === "nudges" && <p className="err" role="alert">Couldn&rsquo;t save that. Try again.</p>}
       <h2 className="mt24">History</h2>
       {appts.length ? (
         <div className="list">

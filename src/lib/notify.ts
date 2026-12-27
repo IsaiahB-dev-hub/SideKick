@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl } from "@/lib/env";
 import { money } from "@/lib/money";
+import { planHasDms } from "@/lib/manychat";
 import { fmtDay, fmtTime, zonedParts } from "@/lib/time";
 import { clientEmail, isEmailConfigured, proEmail, reviewRequestEmail, sendEmail, type BookingFacts, type EmailKind } from "@/lib/email";
 import { savedList, type PickedProduct } from "@/lib/extras";
@@ -17,7 +18,7 @@ export async function notifyBooking(appointmentId: string, kind: EmailKind, opts
     const { data: a } = await db.from("appointments").select("*, clients(name, phone, email)").eq("id", appointmentId).maybeSingle();
     if (!a) return;
     const [{ data: b }, { data: s }] = await Promise.all([
-      db.from("businesses").select("business_name, phone, city, timezone").eq("id", a.business_id).single(),
+      db.from("businesses").select("business_name, phone, city, timezone, plan").eq("id", a.business_id).single(),
       db.from("staff").select("name, email, user_id").eq("id", a.staff_id).single(),
     ]);
     if (!b || !s) return;
@@ -39,6 +40,7 @@ export async function notifyBooking(appointmentId: string, kind: EmailKind, opts
       manageUrl: `${site}/b/${a.manage_token}`,
       calendarUrl: `${site}/b/${a.manage_token}/calendar`,
       appUrl: `${site}/app`,
+      fillUrl: planHasDms(b.plan) && Date.parse(a.starts_at) > Date.now() ? `${site}/app/grow/gaps?day=${z.day}&t=${z.minutes}` : undefined,
       note: a.client_note || undefined,
       products: savedList<PickedProduct>(a.products).map((p) => `${p.name} (${money(p.price_cents)})`).join(", ") || undefined,
     };

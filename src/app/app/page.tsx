@@ -3,8 +3,9 @@ import { savedList, type PickedProduct } from "@/lib/extras";
 import type { Metadata } from "next";
 import { loadTeam, requireBusiness } from "@/lib/data";
 import { money } from "@/lib/money";
+import { planHasDms } from "@/lib/manychat";
 import { firstName } from "@/lib/text";
-import { addDays, DAY_LONG, DAY_SHORT, fmtDay, fmtShortTime, fmtTime, isDay, toHHMM, weekdayOf, weekStart, zonedParts, zonedToUtc } from "@/lib/time";
+import { addDays, DAY_LONG, DAY_SHORT, fmtDay, fmtShortTime, fmtTime, fromHHMM, isDay, toHHMM, weekdayOf, weekStart, zonedParts, zonedToUtc } from "@/lib/time";
 import { hoursMap, type Appointment, type HoursMap, type Service, type Staff, type TimeBlock, type WorkingHours } from "@/lib/types";
 import { chargeNoShowAction, createAppointmentAction, createBlockAction, deleteBlockAction, moveAppointmentAction, setStatusAction } from "@/lib/actions/calendar";
 
@@ -121,6 +122,9 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
 
   // Who a new booking or block is for: the column tapped, else the calendar shown, else you.
   const newFor = team.find((t) => t.id === sp.for) ?? (everyone ? me : shown[0]);
+
+  // An empty time on your own calendar that hasn't passed: offer to fill it (plans with the gap filler).
+  const canFill = !!sp.new && newFor.id === me.id && day >= today && !(day === today && fromHHMM(sp.new) <= nowZ.minutes) && planHasDms(b.plan);
 
   const hourLines: number[] = [];
   for (let m = r0; m <= r1; m += 60) hourLines.push(m);
@@ -330,6 +334,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
             <button className="btn block mt16">Book it</button>
           </form>
           <Link className="btn ghost block mt8" href={q({ block: "1", for: newFor.id })} style={{ justifyContent: "center" }}>Block this time off instead</Link>
+          {canFill && <Link className="btn ghost block center mt8" href={`/app/grow/gaps?day=${day}&t=${fromHHMM(sp.new)}`}>Text clients to fill this spot</Link>}
         </Sheet>
       )}
 

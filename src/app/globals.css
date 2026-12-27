@@ -1353,3 +1353,19 @@ details.setup-more .feat{margin:4px 0 0}
 @media (prefers-reduced-motion:reduce){
   .dmp *,.dmp *::before{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}
 }
+
+/* Rebooking reminders and Fill empty spots */
+.nudge-msg summary{display:flex;align-items:center;cursor:pointer;list-style:none;min-height:32px}
+.nudge-msg summary::-webkit-details-marker{display:none}
+.nudge-msg .sw-msg{margin-top:10px}
+.nudge-preview{overflow-wrap:anywhere}
+.card.nudges{padding:0 14px}
+.nudge{padding:14px 0;border-bottom:1px solid var(--line)}
+.nudge:last-child{border-bottom:0}
+.nudge-top{display:flex;align-items:center;gap:12px}
+.nudge-top .t{flex:1;min-width:0;display:flex;flex-direction:column;color:inherit;text-decoration:none}
+.nudge-acts{display:flex;align-items:center;gap:8px;margin-top:10px}
+.nudge-acts .linkish{color:var(--mut)}
+.nudge-acts .good{margin:0;padding:8px 12px}
+.nudge-done{margin:10px 0 0}
+.chips.nudge-chips{padding:0 0 4px;border-bottom:0}
