@@ -63,6 +63,11 @@ export const FAQ: { q: string; a: string; link?: { href: string; label: string }
     link: { href: "/app/clients/import", label: "Import clients" },
   },
   {
+    q: "How do rebooking reminders and Fill empty spots work?",
+    a: "On the Pro, Shop and Elite plans, SideKick shows who's due back and who's likely to want an open time, with a text ready to go. Tap it and it opens in your own Messages app, and you press send. Mark visits done so clients show up.",
+    link: { href: "/app/grow/rebook", label: "See who's due" },
+  },
+  {
     q: "How do I add the people who work with me?",
     a: "On the Shop plan, open Team and send each person their join link. They get their own calendar and booking page.",
     link: { href: "/app/team", label: "Open Team" },

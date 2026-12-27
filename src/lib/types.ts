@@ -111,6 +111,8 @@ export type Client = {
   email: string;
   notes: string;
   created_at: string;
+  /** Asked not to get rebooking or opening texts. Missing before the nudges update. */
+  no_nudges_at?: string | null;
 };
 
 export type AppointmentStatus = "pending" | "booked" | "done" | "no_show" | "cancelled";

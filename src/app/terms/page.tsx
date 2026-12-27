@@ -84,7 +84,7 @@ export default function Terms() {
         <li>they are your own clients, or people who asked to hear from you, and not a purchased, rented or scraped list;</li>
         <li>you have their permission, or another lawful reason, to keep their details and to contact them about their appointments with you;</li>
         <li>you&rsquo;ll keep their details accurate, stop contacting anyone who asks you to, and honor requests to correct or delete their information; and</li>
-        <li>you&rsquo;re responsible for the messages you send them yourself, including any &ldquo;I&rsquo;ve moved my booking&rdquo; message you copy from SideKick and send by text, email or social media.</li>
+        <li>you&rsquo;re responsible for the messages you send them yourself, including any message SideKick writes for you to send, such as &ldquo;I&rsquo;ve moved my booking&rdquo;, rebooking reminders and offers of an open time, whether by text, email or social media.</li>
       </ul>
       <p>
         SideKick stores and processes your clients&rsquo; information for you, to run your bookings, and not for our own marketing.
@@ -103,7 +103,15 @@ export default function Terms() {
         with that Pro (confirmations, reminders and changes) sent on the Pro&rsquo;s behalf. Agreeing to texts is never required to book. These are appointment texts only, not marketing. Message frequency
         varies with your bookings. Message and data rates may apply. Reply STOP to opt out or HELP for help. Carriers aren&rsquo;t
         liable for delayed or undelivered messages. Pros may only use SideKick to text people about their own appointments, and
-        only people who agreed to get them, and must follow the law that applies to text messaging.
+        only people who agreed to get them, and must follow the law that applies to text messaging. This paragraph is about texts SideKick
+        sends, not texts Pros send themselves.
+      </p>
+      <p>
+        <b>Texts Pros send themselves.</b> Rebooking reminders and &ldquo;Fill empty spots&rdquo; suggest which of a Pro&rsquo;s own past
+        Clients to contact and write a draft. The Pro chooses whether to send it, from their own phone and number, and is the
+        sender. Pros must follow the laws on calling and texting customers (in the U.S., these include the Telephone Consumer
+        Protection Act, do-not-call rules and state law), text only between 8 AM and 9 PM in the Client&rsquo;s local time, and stop
+        right away when someone asks. We don&rsquo;t promise that a suggested message is right for every Client or place.
       </p>
 
       <h2>7. Connected services</h2>

@@ -25,6 +25,12 @@ describe("booking emails", () => {
     expect(e.html).toContain("&lt;b&gt;hi&lt;/b&gt;");
     expect(e.html).not.toContain("<b>hi</b>");
   });
+  it("offers to fill the spot only when a booking is cancelled", () => {
+    const g = { ...f, fillUrl: "https://x.test/app/grow/gaps?day=2026-12-12&t=870" };
+    expect(proEmail("cancelled", "m@x.test", g).text).toContain("Fill this spot: https://x.test/app/grow/gaps");
+    expect(proEmail("cancelled", "m@x.test", f).html).not.toContain("Fill this spot");
+    expect(proEmail("booked", "m@x.test", g).html).not.toContain("Fill this spot");
+  });
 });
 
 describe("calendar file", () => {

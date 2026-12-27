@@ -150,7 +150,7 @@ export function SetupWizard({ initial, siteHost, editStep }: Props) {
         {step === 1 && (
           <>
             <h1>What do you offer?</h1>
-            <p className="mut">Change the names, prices and times to match yours. Rebook is how many weeks until SideKick nudges a client to come back. Pick &ldquo;Pay at the shop&rdquo; for any service where clients book free and pay you in person.</p>
+            <p className="mut">Change the names, prices and times to match yours. Rebook is how many weeks until a client is due to come back. Pick &ldquo;Pay at the shop&rdquo; for any service where clients book free and pay you in person.</p>
             <div className="svhead"><span>Service</span><span>Price $</span><span>Minutes</span><span /></div>
             {d.services.map((s, i) => (
               <div key={i}>

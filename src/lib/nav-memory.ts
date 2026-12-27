@@ -39,6 +39,8 @@ const NAMES: [RegExp, string][] = [
   [/^\/app\/grow$/, "Grow"],
   [/^\/app\/grow\/dm$/, "DM booking"],
   [/^\/app\/grow\/switch$/, "Switching"],
+  [/^\/app\/grow\/rebook$/, "Rebooking"],
+  [/^\/app\/grow\/gaps$/, "Open times"],
   [/^\/app\/setup$/, "Setup"],
   [/^\/app\/setup\/look$/, "Page look"],
   [/^\/app\/settings$/, "Settings"],

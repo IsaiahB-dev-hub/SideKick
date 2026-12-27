@@ -60,6 +60,11 @@ export default function Privacy() {
         <li>To improve SideKick using overall usage patterns.</li>
         <li>To follow the law and enforce our terms.</li>
       </ul>
+      <p>
+        Pros can also use SideKick to see which of their own past Clients may be due for another visit, and to draft a text that the
+        Pro sends from their own phone. We keep the date a Pro opened a draft for a Client, and whether the Client asked not to be
+        contacted this way. To stop these texts, tell your Pro.
+      </p>
       <p>We don&rsquo;t use Clients&rsquo; information to market SideKick or anything else to them.</p>
 
       <h2>3. Who we share it with</h2>
