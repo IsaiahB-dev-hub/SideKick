@@ -107,7 +107,7 @@ export default async function GapsPage({ searchParams }: { searchParams: Promise
       <QuietNote minutes={d.minutes} />
 
       <h3 className="grp">Service</h3>
-      <div className="chips nudge-chips">
+      <div className="chips nudge-chips wrap">
         {fits.map((s) => <Link key={s.id} replace scroll={false} className={`chip${s.id === svc.id ? " on" : ""}`} href={url({ svc: s.id })}>{s.name}</Link>)}
       </div>
       {starts.length > 1 && (

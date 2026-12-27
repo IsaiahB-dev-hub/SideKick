@@ -127,17 +127,18 @@ export function NudgeList({ kind, template, groups }: { kind: NudgeKind; templat
   const saved = useSyncExternalStore(subscribe, () => readSaved(key), () => "");
   const text = saved.trim() ? saved : template;
   const sample = groups.find((g) => g.rows.length)?.rows[0];
+  const preview = sample ? fillTemplate(text, { ...sample.vars, name: firstName(sample.name) || "there" }) : "";
   const words = kind === "rebook" ? "{name}, {ago}, {service} and {link}" : "{name}, {when}, {service} and {link}";
   return (
     <>
       <details className="card mt16 nudge-msg">
-        <summary><b className="sp">Your message</b><span className="sm" style={{ color: "var(--acc)", fontWeight: 600 }}>Edit</span></summary>
+        <summary><span className="sp"><b>Your message</b>{sample && <span className="nudge-line">{preview}</span>}</span><span className="sm" style={{ color: "var(--acc)", fontWeight: 600 }}>See or edit</span></summary>
+        {sample && <div className="note mt8 nudge-preview">{preview}</div>}
         <textarea className="sw-msg" style={{ minHeight: 170 }} value={saved || template} onChange={(e) => save(key, e.target.value)} aria-label="Message wording" />
         <p className="mut sm" style={{ margin: "6px 0 0" }}>{words} fill in by themselves. Your wording is saved on this device.</p>
         {!text.includes("{link}") && <p className="err">Your message doesn&rsquo;t have {"{link}"} in it, so clients won&rsquo;t get your booking link.</p>}
         {saved && <button type="button" className="btn ghost sm mt8" onClick={() => save(key, "")}>Use the original</button>}
       </details>
-      {sample && <div className="note mt8 nudge-preview">{fillTemplate(text, { ...sample.vars, name: firstName(sample.name) || "there" })}</div>}
       {groups.map((g) =>
         g.rows.length ? (
           <section key={g.title}>
