@@ -52,7 +52,7 @@ export default function Privacy() {
 
       <h2>2. How we use information</h2>
       <ul>
-        <li>To run the Service: show booking pages, make and change appointments, prevent double booking, and send booking emails.</li>
+        <li>To run the Service: show booking pages, make and change appointments, prevent double booking, and send booking emails (confirmations, reminders, changes and cancellations).</li>
         <li>To process subscriptions, deposits and no-show fees through Stripe.</li>
         <li>To answer support messages, keep the Service secure, prevent fraud and abuse, and fix problems.</li>
         <li>After a visit is marked done, to email the Client one request to review it (only if they left an email).</li>

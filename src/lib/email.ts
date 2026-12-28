@@ -62,6 +62,28 @@ export function clientEmail(kind: EmailKind, to: string, f: BookingFacts): Email
   return { to, subject, text: text(lines, [`Change or cancel: ${f.manageUrl}`, ...(cal ? [`Add to calendar: ${f.calendarUrl}`] : [])]), html: wrap(lines, manage, cal) };
 }
 
+/**
+ * The client's reminder before their visit. Only about this appointment, with nothing promotional
+ * in it, so it stays an appointment email and not marketing.
+ */
+export function reminderEmail(to: string, f: BookingFacts & { freeUntil?: string }): Email {
+  const lines = [
+    `See you soon, ${f.client.split(" ")[0]}.`,
+    `${f.service} with ${f.pro} at ${f.shop}`,
+    `${f.when}${f.city ? ` · ${f.city}` : ""}`,
+    `${f.price}${f.deposit ? ` · ${f.deposit} deposit paid` : f.payAtShop ? " · pay at the shop" : ""}`,
+    ...(f.products ? [`Picking up at your visit: ${f.products} (pay in person)`] : []),
+    f.freeUntil ? `Can't make it? You can change or cancel for free until ${f.freeUntil}.` : `Can't make it? Use the link below to let ${f.pro} know.`,
+  ];
+  if (f.shopPhone) lines.push(`Questions? Call or text ${f.shopPhone}.`);
+  return {
+    to,
+    subject: `Reminder: ${f.service} with ${f.pro}, ${f.when}`,
+    text: text(lines, [`Change or cancel: ${f.manageUrl}`, `Add to calendar: ${f.calendarUrl}`]),
+    html: wrap(lines, { href: f.manageUrl, label: "Change or cancel" }, { href: f.calendarUrl, label: "Add to calendar" }),
+  };
+}
+
 /** The pro's heads-up. */
 export function proEmail(kind: EmailKind, to: string, f: BookingFacts): Email {
   const verb = kind === "booked" ? "New booking" : kind === "moved" ? "Booking moved" : "Booking cancelled";
@@ -99,20 +121,42 @@ export function reviewRequestEmail(to: string, f: { client: string; pro: string;
 
 export const isEmailConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 
-/** Sends one email. Never throws: a failed email must not break a booking. */
-export async function sendEmail(e: Email, opts: { replyTo?: string; from?: string } = {}) {
-  if (!isEmailConfigured() || !/^\S+@\S+\.\S+$/.test(e.to)) return false;
+/**
+ * What happened to an email. "retry": a hiccup, worth trying again. "limited": over Resend's
+ * sending limit. "rejected": it will never go out as is (e.g. a bad address).
+ */
+export type SendResult = "sent" | "retry" | "limited" | "rejected";
+type SendOpts = { replyTo?: string; from?: string; idempotencyKey?: string };
+
+/** Sends one email and says how it went. Never throws. With an idempotencyKey, Resend sends it only once a day. */
+export async function deliverEmail(e: Email, opts: SendOpts = {}): Promise<SendResult> {
+  if (!isEmailConfigured()) return "retry";
+  if (!/^\S+@\S+\.\S+$/.test(e.to)) return "rejected";
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+        ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
+      },
       body: JSON.stringify({ from: opts.from || process.env.EMAIL_FROM, to: [e.to], subject: e.subject, text: e.text, html: e.html, ...(opts.replyTo ? { reply_to: opts.replyTo } : {}) }),
       signal: AbortSignal.timeout(8000),
     });
-    if (!r.ok) console.error("email failed", r.status, await r.text().catch(() => ""));
-    return r.ok;
+    if (r.ok) return "sent";
+    const why = await r.text().catch(() => "");
+    console.error("email failed", r.status, why);
+    if (r.status === 429) return "limited";
+    // This key was already used, so an earlier try did go out (we just never heard back).
+    if (r.status === 409 && why.includes("invalid_idempotent_request")) return "sent";
+    return r.status === 400 || r.status === 422 ? "rejected" : "retry";
   } catch (err) {
     console.error("email failed", err);
-    return false;
+    return "retry";
   }
+}
+
+/** Sends one email. Never throws: a failed email must not break a booking. */
+export async function sendEmail(e: Email, opts: SendOpts = {}) {
+  return (await deliverEmail(e, opts)) === "sent";
 }

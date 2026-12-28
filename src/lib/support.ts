@@ -63,6 +63,11 @@ export const FAQ: { q: string; a: string; link?: { href: string; label: string }
     link: { href: "/app/clients/import", label: "Import clients" },
   },
   {
+    q: "Do clients get appointment reminders?",
+    a: "Yes, by email. SideKick emails each client about a day before their visit, with a link to change or cancel. It goes out before your free-cancel window closes, unless that window is close to 2 days or longer. Clients need an email on their profile, and you can add one from Clients.",
+    link: { href: "/app/clients", label: "Open Clients" },
+  },
+  {
     q: "How do rebooking reminders and Fill empty spots work?",
     a: "On the Pro, Shop and Elite plans, SideKick shows who's due back and who's likely to want an open time, with a text ready to go. Tap it and it opens in your own Messages app, and you press send. Mark visits done so clients show up.",
     link: { href: "/app/grow/rebook", label: "See who's due" },
