@@ -163,7 +163,7 @@ export async function BookingFlow({ pb, sp }: { pb: PublicBusiness; sp: BookingS
           <label className="f" htmlFor="bP">Mobile number</label>
           <input id="bP" name="phone" type="tel" inputMode="tel" autoComplete="tel" required defaultValue={sp.phone} placeholder="So you can be reached about your booking" />
           <label className="f" htmlFor="bE">Email (optional)</label>
-          <input id="bE" name="email" type="email" autoComplete="email" defaultValue={sp.email} placeholder="For your confirmation" />
+          <input id="bE" name="email" type="email" autoComplete="email" defaultValue={sp.email} placeholder="For your confirmation and reminder" />
           <label className="f" htmlFor="bT">Anything {pro} should know? (optional)</label>
           <textarea id="bT" name="note" maxLength={500} defaultValue={sp.note} placeholder="Same as last time, bring a photo, etc." />
           {products.length > 0 && (

@@ -28,7 +28,7 @@ export const PLANS: Plan[] = [
     monthly: 24,
     yearly: 240,
     blurb: "Everything one pro needs to stay booked.",
-    feats: ["Your own booking link and QR code", "Calendar, clients and notes", "Deposits and no-show fees", "Email confirmations and add to calendar", `Text reminders (${TEXTS_PER_CHAIR} texts a month)`],
+    feats: ["Your own booking link and QR code", "Calendar, clients and notes", "Deposits and no-show fees", "Email confirmations and appointment reminders", `Text reminders (${TEXTS_PER_CHAIR} texts a month)`],
     soon: [`Text reminders (${TEXTS_PER_CHAIR} texts a month)`],
   },
   {

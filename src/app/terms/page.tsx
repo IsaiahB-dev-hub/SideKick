@@ -93,7 +93,7 @@ export default function Terms() {
 
       <h2>6. Emails and text messages</h2>
       <p>
-        <b>Emails.</b> SideKick sends booking emails (confirmations, changes and cancellations) to Clients who give an email,
+        <b>Emails.</b> SideKick sends booking emails (confirmations, reminders, changes and cancellations) to Clients who give an email,
         and to their Pro, on the Pro&rsquo;s behalf. We also send Pros account emails, such as sign-in links, plan and billing
         notices, and founding member codes.
       </p>

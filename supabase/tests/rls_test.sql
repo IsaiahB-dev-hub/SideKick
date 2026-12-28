@@ -150,6 +150,45 @@ do $$ begin
 end $$;
 reset role;
 
+-- Email reminders: only the server can list or claim them, each start time is claimed once, and
+-- a moved or cancelled booking is handled.
+update clients set email = 'client@example.com';
+do $$
+declare a uuid; t timestamptz := now() + interval '30 hours';
+begin
+  insert into appointments (business_id, staff_id, client_id, service_name, starts_at, ends_at, blocked_until)
+    select s.business_id, s.id, c.id, 'Reminder test', t, t + interval '30 minutes', t + interval '30 minutes'
+      from staff s join clients c on c.business_id = s.business_id where s.slug = 'ben' limit 1
+    returning id into a;
+  perform set_config('test.appt', a::text, false);
+end $$;
+set role authenticated;
+do $$ begin
+  begin perform * from reminder_candidates(); raise exception 'browser listed reminders'; exception when insufficient_privilege then null; end;
+  begin perform claim_reminder(gen_random_uuid(), now()); raise exception 'browser claimed a reminder'; exception when insufficient_privilege then null; end;
+  begin perform check_reminder_key('x'); raise exception 'browser checked the key'; exception when insufficient_privilege then null; end;
+  begin perform * from reminder_settings; raise exception 'browser read the key'; exception when insufficient_privilege then null; end;
+end $$;
+set role service_role;
+do $$
+declare a uuid := current_setting('test.appt')::uuid; t timestamptz;
+begin
+  if check_reminder_key('wrong') or check_reminder_key(null) then raise exception 'wrong key accepted'; end if;
+  select starts_at into t from appointments where id = a;
+  if not exists (select 1 from reminder_candidates() c where c.id = a) then raise exception 'reminder not listed'; end if;
+  if claim_reminder(a, t + interval '1 hour') then raise exception 'claimed for the wrong time'; end if;
+  if not claim_reminder(a, t) then raise exception 'could not claim'; end if;
+  if claim_reminder(a, t) then raise exception 'claimed twice'; end if;
+  if exists (select 1 from reminder_candidates() c where c.id = a) then raise exception 'listed after it was sent'; end if;
+  update appointments set starts_at = t + interval '5 minutes' where id = a;
+  if not exists (select 1 from reminder_candidates() c where c.id = a) then raise exception 'moved booking not listed again'; end if;
+  update appointments set status = 'cancelled' where id = a;
+  if exists (select 1 from reminder_candidates() c where c.id = a) then raise exception 'cancelled booking listed'; end if;
+  if claim_reminder(a, t + interval '5 minutes') then raise exception 'claimed a cancelled booking'; end if;
+  raise notice 'ok: email reminders are claimed once and guarded';
+end $$;
+reset role;
+
 -- Billing (service role) can change the plan.
 set role service_role;
 update businesses set plan = 'pro';

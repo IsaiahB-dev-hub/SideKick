@@ -74,6 +74,15 @@ When a client books, moves or cancels, SideKick emails the client (if they left 
 
 Once these are set, booking emails and the welcome email start sending on their own. Branded Supabase sign-up emails: paste the templates from `email-templates` (Authentication > Email Templates).
 
+### Appointment reminders
+
+Clients who left an email also get a reminder about a day before their visit (a few hours before the free-cancel window closes, never at night). To turn it on, run `supabase/migrations/20261229000000_email_reminders.sql` in the Supabase SQL Editor once. It starts a timer inside Supabase that pings SideKick every 15 minutes. There are no keys to copy.
+
+- Is it running? In the SQL Editor run `select status_code, content, created from net._http_response order by created desc limit 5;`. You want `200`.
+- Turn it off: `select cron.unschedule('sidekick-email-reminders');`. Run the file again to turn it back on.
+- If your main address ever changes: `update public.reminder_settings set site_url = 'https://new-address.com';` (no slash at the end).
+- Resend's free plan sends up to 100 emails a day, counting confirmations, reminders and sign-up emails together. Reminders over the limit are tried again every 15 minutes until 2 hours before the visit.
+
 Tip: use the same Resend account for Supabase's sign-up and password emails (**Authentication > Emails > SMTP Settings**), so those stop hitting Supabase's few-an-hour limit.
 
 ## Booking pages need a plan
